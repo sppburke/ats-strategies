@@ -57,23 +57,25 @@ def _native_ticks(typ, side, stop, target):
 
 @njit(cache=True)
 def _eval_size(wide, native_stop, native_target, x, floor_rel, profit_target,
-               max_micros, cost, room_cost):
+               max_micros, cost, room_cost, tick_size=TICK, point_value=POINT, use_stop_ticks=False):
     """The uncapped yardstick share determines quantity. Cap ticks afterwards."""
     room = x - floor_rel
     if not wide > 0:
         return 0, 0, 0
-    nn = min(max_micros, floor(room / (wide * POINT)))
-    if nn < 1 and wide * POINT <= room:
+    tick_value = tick_size * point_value
+    wide_risk = native_stop * tick_value if use_stop_ticks else wide * point_value
+    nn = min(max_micros, floor(room / wide_risk))
+    if nn < 1 and wide_risk <= room:
         nn = 1
     if nn < 1:
         return 0, 0, 0
     fees = nn * room_cost
-    goal = (profit_target - x + fees) / (nn * POINT)
-    risk = min(wide, (room - fees) / (nn * POINT))
-    tg = min(ceil(goal / TICK - 1e-9), native_target)
-    st = min(floor(risk / TICK + 1e-9), native_stop)
+    goal = (profit_target - x + fees) / (nn * point_value)
+    risk = min(wide, (room - fees) / (nn * point_value))
+    tg = min(ceil(goal / tick_size - 1e-9), native_target)
+    st = min(floor(risk / tick_size + 1e-9), native_stop)
     # Live only. A rounding epsilon may never spend verified room.
-    if room_cost > cost and nn * st * TICK * POINT + fees > room:
+    if room_cost > cost and nn * st * tick_value + fees > room:
         st -= 1
     if st < 2 or tg < 1:
         return 0, 0, 0
@@ -82,17 +84,17 @@ def _eval_size(wide, native_stop, native_target, x, floor_rel, profit_target,
 
 @njit(cache=True)
 def _funded_size(wide, native_stop, native_target, room, risk_frac, min1_cap_frac,
-                 margin, max_micros, cost, room_cost):
+                 margin, max_micros, cost, room_cost, tick_size=TICK, point_value=POINT):
     if not wide > 0:
         return 0, 0, 0
-    st = min(floor(wide / TICK + 1e-9), native_stop)
+    st = min(floor(wide / tick_size + 1e-9), native_stop)
     if st < 1:
         return 0, 0, 0
-    goal = 2.0 * st * TICK
+    goal = 2.0 * st * tick_size
     if native_target > 0:
-        goal = min(goal, native_target * TICK)
-    tg = ceil(goal / TICK - 1e-9)
-    risk = st * TICK * POINT
+        goal = min(goal, native_target * tick_size)
+    tg = ceil(goal / tick_size - 1e-9)
+    risk = st * (tick_size * point_value)
     nn = min(max_micros, floor(risk_frac * room / risk))
     if nn < 1 and risk <= min1_cap_frac * room:
         nn = 1
@@ -105,7 +107,7 @@ def _funded_size(wide, native_stop, native_target, room, risk_frac, min1_cap_fra
 
 
 @njit(cache=True)
-def _bracket_exit(p, stp, tgp, o, h, l, c, at_end, limit_on_touch):
+def _bracket_exit(p, stp, tgp, o, h, l, c, at_end, limit_on_touch, target_first=False):
     """Driver.Replay, including Standard's low-first tie and gap improvement.
 
     Strict directional penetration (> 1e-12) matches tick-aligned 1-tick-through
@@ -124,7 +126,7 @@ def _bracket_exit(p, stp, tgp, o, h, l, c, at_end, limit_on_touch):
     else:
         ht = False
     up = (h - o) < (o - l)
-    if ht and (not hs or up == (p > 0)):
+    if ht and (not hs or target_first or up == (p > 0)):
         return tgp, 2
     if hs:
         return stp, 1

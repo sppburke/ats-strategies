@@ -1,4 +1,4 @@
-"""Portable unit tests and host integration proof (HostFlow) for Phase-1 orchestration.
+"""Portable unit tests and host integration proof (HostFlow) for phase-isolated orchestration.
 
 Portable tests run in `scripts/ci_local.sh --scope harness` and GitHub Actions without bwrap or /mnt/data.
 Run the full host integration suite with:
@@ -6,6 +6,7 @@ Run the full host integration suite with:
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -26,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from harness import data, fleet_sim, lucid_bridge, optimizer, registry, stats, studies, tbbo
-from harness.instruments import load_instrument
+from harness.instruments import load_calendar, load_instrument
 import query_papers_ro
 
 
@@ -1825,6 +1826,32 @@ class Phase1PortableTests(unittest.TestCase):
             self.assertEqual(r_disk.returncode, 42, (r_disk.stdout, r_disk.stderr))
             self.assertIn("BLOCKED_DISK_HEADROOM", r_disk.stderr)
 
+    def test_general_quick_and_build_isolate_phase3_and_registry(self):
+        sandbox = Path(__file__).resolve().parents[1] / "scripts/sandbox.sh"
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            state = root / "state"
+            phase3 = state / "data/phase3"
+            registries = state / "registry"
+            phase3.mkdir(parents=True)
+            registries.mkdir()
+            runner = root / "systemd-run"
+            runner.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
+            runner.chmod(0o700)
+            env = {**os.environ, "HARNESS_STATE": str(state), "PATH": f"{root}:{os.environ['PATH']}"}
+            for mode in ("quick", "build"):
+                cmd = [sandbox, f"--mode={mode}", "--phase"]
+                with self.subTest(mode=mode):
+                    proc = subprocess.run([*cmd, "phase1", "--", "true"], env=env,
+                                          capture_output=True, text=True, check=True)
+                    args = proc.stdout.splitlines()
+                    binds = args[args.index(str(state)) + 2:args.index("--chdir")]
+                    self.assertIn(("--tmpfs", str(phase3)), list(zip(binds, binds[1:])))
+                    self.assertIn(("--ro-bind", str(registries), str(registries)), list(zip(binds, binds[1:], binds[2:])))
+                    denied = subprocess.run([*cmd, "phase2", "--", "true"], env=env, capture_output=True, text=True)
+                    self.assertEqual(denied.returncode, 2)
+                    self.assertIn("requires --worker-pack", denied.stderr)
+
     def test_sandbox_and_worker_static_invariants_portable(self):
         ws = Path(__file__).resolve().parents[1]
         sb_txt = (ws / "scripts" / "sandbox.sh").read_text(encoding="utf-8")
@@ -1866,11 +1893,367 @@ class Phase1PortableTests(unittest.TestCase):
         self.assertIn("claude-da3 -p", wk_txt)
 
 
+class _PhaseStudyFixture:
+    ARMS = {"near": {"stop": 40}, "far": {"stop": 60}}
+    CASES = {"phase2": ("boxcar", "MNQ", 145.0, "FULL_DUAL_FEED"),
+             "phase3": ("lucid", "MGC", 156.10, "PROVISIONAL_SINGLE_FEED")}
+    WS = Path(__file__).resolve().parents[1]
+    REGISTRIES = {
+        "phase1": "phase1_lucid_mnq.jsonl",
+        "phase2": "phase2_multi_firm.jsonl",
+        "phase3": "phase3_multi_instrument.jsonl",
+    }
+    QUOTES = ("mnq_tbbo_windows_202601_05.parquet", "mnq_tbbo_boundaries_202601_05.parquet")
+
+    @staticmethod
+    def _digest(path):
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+
+    def _stage_synthetic_data(self, root):
+        (root / "phase3").mkdir(parents=True)
+        excluded = set(data.NT_CORRUPT)
+        for cal_name in ("cme_equity_index", "cme_comex_metals"):
+            cal = load_calendar(cal_name)
+            excluded.update(cal.early_closes, cal.full_holidays)
+        dates = []
+        for year in (2023, 2025):
+            days = pd.bdate_range(f"{year}-06-01", periods=95)
+            dates.extend([day for day in days if str(day.date()) not in excluded][:80])
+        self.assertEqual(len(dates), 160)
+        closed = pd.DatetimeIndex(dates).repeat(1380) - pd.Timedelta(hours=7)
+        minute = np.tile(np.arange(1, 1381), len(dates))
+        closed += pd.to_timedelta(minute, unit="m")
+        opened = closed.tz_localize("America/Chicago").tz_convert("UTC") - pd.Timedelta(minutes=1)
+        hashes = {}
+        for name, price in (
+            ("mnq_unadj_dev_2019_20260731.parquet", 18000.0),
+            ("mnq_nt_backadj_dev_2019_20260731.parquet", 18000.0),
+            ("phase3/mes_nt_backadj_dev_2019_20260731.parquet", 4800.0),
+            ("phase3/mes_unadj_dev_2025_20260731.parquet", 4800.0),
+            ("phase3/mgc_nt_backadj_dev_2023_20260731.parquet", 2500.0),
+        ):
+            stamp = {"ts": opened} if "unadj" in name else {"time": closed}
+            # One MNQ afternoon move triggers the incumbent after the flat morning test trades.
+            close = np.where((minute == 1110) & name.startswith("mnq"), price - 0.5, price)
+            bars = pd.DataFrame({**stamp, "open": price, "high": price + 1, "low": price - 1,
+                                 "close": close, "volume": 100.0})
+            if name.startswith("phase3/mes_unadj"):
+                bars = bars.iloc[80 * 1380:]
+            path = root / name
+            bars.to_parquet(path, index=False)
+            hashes[name] = self._digest(path)
+            data._write_manifest_entry(path.parent / "MANIFEST.sha256", path.name, hashes[name])
+        for name in self.QUOTES:
+            pd.DataFrame({"fixture": [name]}).to_parquet(root / name, index=False)
+        return hashes
+
+    def _write_quote_handoff(self, ws, state):
+        handoff = ws / "packs" / "mnq_fast50k" / "HANDOFF_TO_LIVE_OPS.md"
+        handoff.parent.mkdir(parents=True)
+        handoff.write_text("".join(f"{self._digest(state / 'data' / name)}  data/{name}\n" for name in self.QUOTES))
+
+    def _design(self, phase, mechanism=None):
+        firm, symbol, _, _ = self.CASES[phase]
+        return dict(phase=phase, firm=firm, symbol=symbol, mechanism_key=mechanism or "hostflow_" + phase,
+                    delta_min=500.0, max_ruin_prob=0.05, max_outlay=5000.0)
+
+    def _payload(self, phase, mechanism=None):
+        from harness.prop_bridge import build_prop_reservation_payload
+        return build_prop_reservation_payload(self.ARMS, list(self.ARMS), **self._design(phase, mechanism))
+
+    def _write_study(self, pack, phase):
+        design = self._design(phase)
+        (pack / "ledger").mkdir(parents=True)
+        (pack / "reports").mkdir()
+        (pack / "study.py").write_text(f"""
+import os
+from pathlib import Path
+import numpy as np
+from harness.prop_bridge import run_prop_study
+def events(grid, instrument, params):
+    return np.array([(d, 970, 1, 1, params['stop'], 80, 980) for d in range(len(grid.days))
+                     if np.isfinite(grid.C[d, 970])], dtype=np.int64).reshape(-1, 7)
+pack = Path(__file__).parent
+run_prop_study('hostflow', None, events, {self.ARMS!r}, {list(self.ARMS)!r}, **{design!r},
+               study_s=int(os.environ['HARNESS_STUDY_S']), ledger_path=pack / 'ledger/trials.jsonl',
+               report_path=pack / 'reports/decision.md')
+""")
+        return self._payload(phase)
+
+    def _assert_phase_outputs(self, pack, phase, reg, state, hashes):
+        firm, symbol, fee, coverage = self.CASES[phase]
+        self.assertEqual(reg.status()["open_reservations"], [])
+        rows = [json.loads(line) for line in reg.path.read_text().splitlines()]
+        self.assertEqual([r["event"] for r in rows], ["GENESIS", "RESERVE", "COMPLETE"])
+        _, res, done = rows
+        self.assertEqual((res["params"]["firm"], res["params"]["symbol"]), (firm, symbol))
+        self.assertEqual(res["dataset_hashes"], {k: v for k, v in hashes.items()
+                                                 if phase == "phase3" or k.startswith("mnq_")})
+        self.assertEqual(res.get("quote_hashes", {}), {} if phase == "phase3" else
+                         {name: self._digest(state / "data" / name) for name in self.QUOTES})
+        self.assertEqual(res["reservation_id"], done["reservation_id"])
+        ledger = stats.TrialLedger(pack / "ledger/trials.jsonl")
+        self.assertEqual(done["ledger_head"], ledger.verify_chain())
+        trials = [json.loads(line) for line in ledger.path.read_text().splitlines()]
+        registered = [r for r in trials if r["status"] == "PRE_REGISTERED"]
+        completed = [r for r in trials if r["status"] == "COMPLETED"]
+        self.assertEqual({r["hypothesis_id"] for r in registered}, set(self.ARMS))
+        self.assertEqual({r["trial_id"] for r in registered}, {r["trial_id"] for r in completed})
+        for trial in registered:
+            self.assertEqual(trial["git_sha"], res["code_version"])
+            self.assertEqual(trial["params"]["design"], res["params"])
+            self.assertEqual(trial["params"]["reservation_id"], res["reservation_id"])
+            self.assertEqual(trial["params"]["dataset_hashes"], res["dataset_hashes"])
+            self.assertEqual(trial["params"]["quote_hashes"], res.get("quote_hashes", {}))
+        for trial in completed:
+            self.assertEqual(trial["verdict"], "KEEP")
+            self.assertEqual(trial["metrics"]["evidence_coverage"], coverage)
+            self.assertFalse(trial["metrics"]["actionable_change"])
+            means = [v for key, v in trial["metrics"].items() if key.endswith("/mean_yr")]
+            self.assertEqual(len(means), 2)
+            # No winning days: three failed canary evaluations plus twelve server bills.
+            for mean in means:
+                self.assertAlmostEqual(mean, -3 * fee - 12 * 50)
+        report = (pack / "reports/decision.md").read_text()
+        self.assertNotIn("NaN", report)
+        for item in (f"Firm `{firm}`", f"Instrument `{symbol}`", "Statistical verdict `KEEP`",
+                     f"Evidence coverage `{coverage}`", "Actionable change `False`", f"Ledger head `{done['ledger_head']}`"):
+            self.assertIn(item, report)
+        base = [line.split(" | ") for line in report.splitlines()
+                if line.startswith("| primary | ") and " | base | " in line]
+        for arm in self.ARMS:
+            amounts = [float(row[5]) for row in base if row[4] == arm]
+            self.assertEqual(len(amounts), 4)  # Two eras, each priced at both block lengths.
+            for amount in amounts:
+                self.assertAlmostEqual(amount, -3 * fee - 12 * 50)
+        if phase == "phase3":
+            for key, count in {"aligned_sessions": 160, "candidate_days": 160, "mnq_days": 150,
+                               "overlap_days": 150}.items():
+                self.assertRegex(report, rf'"{key}":\s*{count}\b')
+
+
+class ReservedStudyTests(_PhaseStudyFixture, unittest.TestCase):
+    def test_reserved_synthetic_files_to_report(self):
+        import runpy
+        from harness import datasets
+
+        with tempfile.TemporaryDirectory() as td:
+            ws, state = Path(td) / "checkout", Path(td) / "state"
+            root = state / "data"
+            hashes = self._stage_synthetic_data(root)
+            self._write_quote_handoff(ws, state)
+            with mock.patch.multiple(data, STATE_ROOT=state, MNQ_PACK=ws / "packs/mnq_fast50k",
+                                     UNADJ_DEV=root / data.UNADJ_DEV.name, NT_BACKADJ_DEV=root / data.NT_BACKADJ_DEV.name):
+                for phase in self.CASES:
+                    with self.subTest(phase=phase):
+                        pack = ws / "packs" / phase
+                        payload = self._write_study(pack, phase)
+                        ledger = stats.TrialLedger(pack / "ledger/trials.jsonl")
+                        reg = registry.Phase1Registry(state / "registry" / self.REGISTRIES[phase], phase=phase)
+                        reservation = reg.reserve(payload["mechanism_key"], payload, pack_id=phase,
+                                                  code_version="a" * 40, pack_ledger_path=ledger.path,
+                                                  dataset_hashes=datasets.verified_dataset_hashes(phase),
+                                                  quote_hashes=datasets.verified_quote_hashes(phase),
+                                                  **payload["thresholds"])
+                        rid = reservation["reservation_id"]
+                        with mock.patch.dict(os.environ, HARNESS_STATE=str(state), HARNESS_PHASE=phase,
+                                             HARNESS_RESERVATION_ID=rid, HARNESS_CODE_VERSION=reservation["code_version"],
+                                             HARNESS_STUDY_S=str(reservation["study_s"])):
+                            primary = root / payload["feeds"]["primary"]
+                            original = primary.read_bytes()
+                            primary.write_bytes(original + b"changed")
+                            with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                                runpy.run_path(str(pack / "study.py"))
+                            self.assertFalse(ledger.path.exists())
+                            primary.write_bytes(original)
+                            runpy.run_path(str(pack / "study.py"))
+                            with self.assertRaisesRegex(ValueError, "already used"):
+                                runpy.run_path(str(pack / "study.py"))
+                        reg.complete(rid, "COMPLETED", {}, ledger_head=ledger.verify_chain())
+                        self._assert_phase_outputs(pack, phase, reg, state, hashes)
+
+
 @unittest.skipUnless(os.environ.get("PHASE1_HOST_TEST") == "1", "Set PHASE1_HOST_TEST=1 for host bwrap integration proof")
-class HostFlow(unittest.TestCase):
+class HostFlow(_PhaseStudyFixture, unittest.TestCase):
     """End-to-end host integration proof exercising real sandbox.sh, query_papers_ro, run_phase1_worker, and flock queue."""
 
-    WS = Path(__file__).resolve().parents[1]
+    def _prepare_checkout(self, ws, state):
+        import shutil
+        for sub in ("src", "scripts", "configs"):
+            shutil.copytree(self.WS / sub, ws / sub, ignore=shutil.ignore_patterns("__pycache__"))
+        self._write_quote_handoff(ws, state)
+
+    @staticmethod
+    def _commit_checkout(ws):
+        for args in (["init", "-q"], ["config", "user.email", "test@local"], ["config", "user.name", "Test"],
+                     ["add", "."], ["commit", "-q", "-m", "init"]):
+            subprocess.run(["git", *args], cwd=ws, check=True)
+
+    def _check_phase_mounts(self, ws, env, hashes):
+        probe = """
+import json, os
+from pathlib import Path
+state = Path(os.environ['HARNESS_STATE'])
+files = [p for sub in ('data', 'registry') for p in (state / sub).rglob('*') if p.is_file()]
+for path in files:
+    assert os.statvfs(path).f_flag & os.ST_RDONLY, path
+    with path.open('rb') as stream:
+        assert stream.read(1), path
+print(json.dumps([os.environ['HARNESS_PHASE'], (state / 'data/phase3').exists(),
+                  sorted(str(p.relative_to(state)) for p in files)]))
+"""
+        registries = {"registry/" + filename for filename in self.REGISTRIES.values()}
+        for phase in self.REGISTRIES:
+            if phase == "phase3":
+                data_files = {*hashes, "MANIFEST.sha256", "phase3/MANIFEST.sha256"}
+            else:
+                data_files = {"MANIFEST.sha256", *self.QUOTES, *(k for k in hashes if k.startswith("mnq_"))}
+            for mode in ("agent", "sweep"):
+                with self.subTest(phase=phase, mode=mode):
+                    cmd = [ws / "scripts/sandbox.sh", "--phase", phase, f"--mode={mode}",
+                           "--worker-pack", "hostflow_mounts", "--allow-high-load", "--", "python3", "-B", "-c", probe]
+                    proc = subprocess.run(cmd, env=env, capture_output=True, text=True)
+                    self.assertEqual(proc.returncode, 0, proc.stderr)
+                    expected = registries | ({"data/" + name for name in data_files} if mode == "sweep" else set())
+                    self.assertEqual(json.loads(proc.stdout), [phase, phase == "phase3" and mode == "sweep", sorted(expected)])
+
+    def _check_interruption(self, cmd, env, pack, reg):
+        marker = pack / "reports/registered"
+        with subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as proc:
+            try:
+                deadline = time.monotonic() + 30
+                while not marker.exists() and proc.poll() is None and time.monotonic() < deadline:
+                    time.sleep(0.05)
+                if proc.poll() is not None:
+                    self.fail(proc.communicate())
+                self.assertTrue(marker.exists())
+                self.assertEqual(len(reg.status()["open_reservations"]), 1)
+            finally:
+                if proc.poll() is None:
+                    proc.terminate()
+                    proc.communicate(timeout=15)
+        self.assertEqual(proc.returncode, 143)
+        self.assertEqual(reg.status()["open_reservations"], [])
+        self.assertEqual(reg.reconcile_abandoned()["count"], 0)
+        failed = json.loads(reg.path.read_text().splitlines()[-1])
+        self.assertEqual(failed["event"], "FAIL")
+        self.assertEqual(failed["metrics"]["reconciled_reason"], "stage2_exit_143")
+        ledger = stats.TrialLedger(pack / "ledger/trials.jsonl")
+        self.assertEqual(failed["ledger_head"], ledger.verify_chain())
+        trial = json.loads(ledger.path.read_text().splitlines()[-1])
+        self.assertEqual(trial["status"], "FAILED")
+        self.assertEqual(failed["metrics"]["closed_pack_trials"], [trial["trial_id"]])
+
+    def _prepare_host_phases(self, ws, state):
+        hashes = self._stage_synthetic_data(state / "data")
+        self._prepare_checkout(ws, state)
+        for folder in ("data", "data/phase3"):
+            (state / folder / "unpublished.parquet").write_bytes(b"HIDDEN")
+        empty = state / "empty.json"
+        empty.write_text('{"sessions":[]}')
+        tbbo.write_execution_physics(empty, state / "inputs/execution_physics.json")
+        env = {**os.environ, "HARNESS_STATE": str(state), "PYTHONPATH": str(ws / "src")}
+        launcher = [ws / "scripts/run_phase1_worker.sh", "--slot", "5"]
+        commands = {}
+        for phase in self.CASES:
+            payload = self._write_study(ws / "packs" / phase, phase)
+            commands[phase] = [*launcher, "--phase", phase, "--pack", phase, "--study-script", "study.py",
+                               "--mechanism", payload["mechanism_key"], "--params-json", json.dumps(payload)]
+        (ws / "packs/phase3/interrupt.py").write_text("""
+import os, time
+from pathlib import Path
+from harness.stats import TrialLedger
+pack = Path(__file__).parent
+ledger = TrialLedger(pack / 'ledger/trials.jsonl')
+ledger.preregister('interrupt', 'probe', {}, 'synthetic', os.environ['HARNESS_CODE_VERSION'])
+(pack / 'reports/registered').touch()
+time.sleep(60)
+""")
+        self._commit_checkout(ws)
+        return env, hashes, commands
+
+    def _init_registries(self, state):
+        regs = {phase: registry.Phase1Registry(state / "registry" / name, phase=phase)
+                for phase, name in self.REGISTRIES.items()}
+        for reg in regs.values():
+            reg.init()
+        return regs
+
+    def test_phase_admission(self):
+        with tempfile.TemporaryDirectory(prefix="hostflow_phases_") as td:
+            ws, state = Path(td) / "checkout", Path(td) / "state"
+            env, _, commands = self._prepare_host_phases(ws, state)
+            launcher = [ws / "scripts/run_phase1_worker.sh", "--slot", "5"]
+            for cmd in (launcher + ["--pack", "bad_phase", "--dry-run", "--phase", "phase4"],
+                        [ws / "scripts/sandbox.sh", "--mode=agent", "--worker-pack", "bad_phase",
+                         "--phase", "phase4", "--", "true"]):
+                proc = subprocess.run(cmd, env=env, capture_output=True)
+                self.assertEqual(proc.returncode, 2)
+                self.assertFalse((state / "registry").exists())
+                self.assertFalse((ws / "packs/bad_phase").exists())
+
+            regs = self._init_registries(state)
+            phase1_before = self._digest(regs["phase1"].path)
+            wrong_state = Path(td) / "wrong"
+            (wrong_state / "registry").mkdir(parents=True)
+            (wrong_state / "registry" / self.REGISTRIES["phase2"]).write_bytes(regs["phase1"].path.read_bytes())
+            for cmd in (launcher + ["--phase", "phase2", "--pack", "wrong", "--dry-run"],
+                        [ws / "scripts/sandbox.sh", "--mode=agent", "--worker-pack", "wrong",
+                         "--phase", "phase2", "--", "true"]):
+                proc = subprocess.run(cmd, env={**env, "HARNESS_STATE": str(wrong_state)},
+                                      capture_output=True, text=True)
+                self.assertNotEqual(proc.returncode, 0)
+                self.assertIn("phase mismatch", proc.stderr)
+
+            for phase, name in (("phase2", self.QUOTES[0]), ("phase2", "mnq_unadj_dev_2019_20260731.parquet"),
+                                ("phase3", "phase3/mgc_nt_backadj_dev_2023_20260731.parquet")):
+                path = state / "data" / name
+                original = path.read_bytes()
+                before = regs[phase].verify_chain()
+                for damage in ("tamper", "missing"):
+                    if damage == "tamper":
+                        path.write_bytes(original + b"changed")
+                    else:
+                        path.unlink()
+                    proc = subprocess.run(commands[phase], env=env, capture_output=True, text=True)
+                    self.assertNotEqual(proc.returncode, 0, (name, damage))
+                    self.assertIn(Path(name).name, proc.stderr)
+                    if damage == "tamper":
+                        self.assertIn("SHA-256 mismatch", proc.stderr)
+                    self.assertEqual(regs[phase].verify_chain(), before)
+                path.write_bytes(original)
+
+            self.assertEqual(self._digest(regs["phase1"].path), phase1_before)
+
+    def test_phase_workers(self):
+        reports = self.WS / "packs/mnq_fast50k/reports"
+        receipts = {reports / name: self._digest(reports / name) for name in
+                    ("gate_a_c_receipt.json", "gate_b_manifest.json", "gate_d_tbbo_receipt.json")}
+        with tempfile.TemporaryDirectory(prefix="hostflow_phases_") as td:
+            ws, state = Path(td) / "checkout", Path(td) / "state"
+            env, hashes, commands = self._prepare_host_phases(ws, state)
+            launcher = [ws / "scripts/run_phase1_worker.sh", "--slot", "5"]
+            regs = self._init_registries(state)
+            phase1_before = self._digest(regs["phase1"].path)
+            self._check_phase_mounts(ws, env, hashes)
+            for phase in self.CASES:
+                reg = regs[phase]
+                proc = subprocess.run(commands[phase], env=env, capture_output=True, text=True)
+                self.assertEqual(proc.returncode, 0, (phase, proc.stdout, proc.stderr))
+                self._assert_phase_outputs(ws / "packs" / phase, phase, reg, state, hashes)
+                before = reg.verify_chain()
+                duplicate = subprocess.run(commands[phase], env=env, capture_output=True, text=True)
+                self.assertNotEqual(duplicate.returncode, 0)
+                self.assertIn("Duplicate cell", duplicate.stderr)
+                self.assertEqual(reg.verify_chain(), before)
+
+            payload = self._payload("phase3", mechanism="hostflow_interrupt")
+            interrupt = [*launcher, "--phase", "phase3", "--pack", "phase3", "--study-script", "interrupt.py",
+                         "--mechanism", payload["mechanism_key"], "--params-json", json.dumps(payload)]
+            self._check_interruption(interrupt, env, ws / "packs/phase3", regs["phase3"])
+            self.assertEqual(self._digest(regs["phase1"].path), phase1_before)
+            for path, before in receipts.items():
+                self.assertEqual(self._digest(path), before)
 
     def _build_synthetic_papers_db(self, db_path: Path) -> None:
         conn = sqlite3.connect(db_path)
@@ -1906,10 +2289,9 @@ class HostFlow(unittest.TestCase):
             with tempfile.TemporaryDirectory(prefix="phase1_hostflow_") as td:
                 tdp = Path(td)
                 state = cstate_base / "state"
-                (state / "data").mkdir(parents=True)
+                dataset_hashes = self._stage_synthetic_data(state / "data")
                 (state / "inputs").mkdir(parents=True)
                 (state / "registry").mkdir(parents=True)
-                (state / "data" / "mnq_unadj_dev_2019_20260731.parquet").write_bytes(b"DEV_SENTINEL")
                 (state / "inputs" / "drift_latest.json").write_text(json.dumps({"sessions": [], "secret_pnl": 999}))
                 (state / "inputs" / "drift_cumulative.json").write_text(json.dumps({"sessions": [], "secret_pnl": 999}))
                 src_empty = tdp / "empty_drift.json"
@@ -1934,6 +2316,7 @@ class HostFlow(unittest.TestCase):
                 env_base = {
                     **os.environ,
                     "HARNESS_STATE": str(state),
+                    "PYTHONUSERBASE": str(Path.home() / ".local"),
                     "ACADEMIC_PAPERS_DB": str(db_path),
                     "HARNESS_MEMINFO_PATH": str(mem_high),
                     "HARNESS_MIN_DISK_FREE_GIB": "0.001",
@@ -1978,7 +2361,9 @@ echo "GENERAL_MASK_OK"
                 # unless explicitly added to HARNESS_QUARANTINE_FILES.
                 r0_sw = subprocess.run(
                     [str(self.WS / "scripts" / "sandbox.sh"), "--mode=sweep", "--allow-high-load", "--", "bash", "-c",
-                     f'set -e; test -c "{synth_mgc}"; test -c "{synth_mes}"; test -f "{synth_mnq}"; echo "SWEEP_RAW_MASK_OK"'],
+                     f'set -e; test -c "{synth_mgc}"; test -c "{synth_mes}"; test -f "{synth_mnq}"; '
+                     f'test -r "{state}/data/mnq_unadj_dev_2019_20260731.parquet"; test ! -e "{state}/data/phase3"; '
+                     f'test -r "{state}/registry/phase1_lucid_mnq.jsonl"; echo "SWEEP_RAW_MASK_OK"'],
                     env={**env_base, "HARNESS_BACKTESTS_DIR": str(synth_bt)},
                     capture_output=True, text=True, check=True,
                 )
@@ -1990,20 +2375,6 @@ echo "GENERAL_MASK_OK"
                     capture_output=True, text=True, check=True,
                 )
                 self.assertIn("SWEEP_MNQ_Q_OK", r0_sw_mnq.stdout)
-
-                # Populating isolated $HARNESS_STATE/data/phase3/ stays invisible in --worker-pack
-                # (--mode=agent and --mode=sweep) and never leaks into Phase1Registry dataset_hashes!
-                p1_h1 = "1" * 64
-                p1_h2 = "2" * 64
-                (state / "data" / "MANIFEST.sha256").write_text(
-                    f"{p1_h1}  mnq_unadj_dev_2019_20260731.parquet\n"
-                    f"{p1_h2}  mnq_nt_backadj_dev_2019_20260731.parquet\n",
-                    encoding="utf-8",
-                )
-                p3_dir = state / "data" / "phase3"
-                p3_dir.mkdir(parents=True, exist_ok=True)
-                (p3_dir / "mes_nt_backadj_dev_2019_20260731.parquet").write_bytes(b"PHASE3_SENTINEL")
-                (p3_dir / "MANIFEST.sha256").write_text(f"{'3' * 64}  mes_nt_backadj_dev_2019_20260731.parquet\n", encoding="utf-8")
 
                 # 1. Stage-1 agent confinement: denied reads + denied write outside pack + RO papers query & research-brief
                 check_cmd = f"""
@@ -2201,6 +2572,7 @@ echo "STAGE1_CONFINEMENT_OK"
                 # Checkout located beneath $REAL_HOME with pack-local custom credential root MUST still mask it!
                 home_ws = fake_home / "home_checkout_rh"
                 (home_ws / "scripts").mkdir(parents=True, mode=0o700)
+                shutil.copytree(self.WS / "src", home_ws / "src", ignore=shutil.ignore_patterns("__pycache__"))
                 shutil.copy2(self.WS / "scripts" / "sandbox.sh", home_ws / "scripts" / "sandbox.sh")
                 (home_ws / "scripts" / "sandbox.sh").chmod(0o700)
                 home_pack_cred = home_ws / "packs" / "home_pack" / ".pack_cred"
@@ -2615,9 +2987,7 @@ echo "STAGE1_CONFINEMENT_OK"
                 self.assertIn("BLOCKED_CODE_DRIFT", r_drift.stderr)
 
                 mini_ws = tdp / "mini_ws"
-                shutil.copytree(self.WS / "src", mini_ws / "src", ignore=shutil.ignore_patterns("__pycache__"))
-                shutil.copytree(self.WS / "scripts", mini_ws / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
-                shutil.copytree(self.WS / "configs", mini_ws / "configs")
+                self._prepare_checkout(mini_ws, state)
                 mini_pack = mini_ws / "packs" / "hostflow_stage2"
                 (mini_pack / "ledger").mkdir(parents=True)
                 (mini_pack / "reports").mkdir(parents=True)
@@ -2649,14 +3019,7 @@ echo "STAGE1_CONFINEMENT_OK"
                     "pathlib.Path(__file__).resolve().parent.joinpath('reports', 'sleep_started.flag').write_text('1')\n"
                     "time.sleep(30)\n"
                 )
-                for cmd in (
-                    ["git", "init", "-q"],
-                    ["git", "config", "user.email", "test@local"],
-                    ["git", "config", "user.name", "Test"],
-                    ["git", "add", "."],
-                    ["git", "commit", "-q", "-m", "init"],
-                ):
-                    subprocess.run(cmd, cwd=mini_ws, check=True)
+                self._commit_checkout(mini_ws)
 
                 # 6a. Headroom admission rejections (exit 46 memory & exit 42 disk) with --allow-high-load MUST NOT burn study_s or mutate registry!
                 reg_host = registry.Phase1Registry(state / "registry" / "phase1_lucid_mnq.jsonl")
@@ -2699,10 +3062,7 @@ echo "STAGE1_CONFINEMENT_OK"
                 res_row = [r for r in reg_rows if r.get("event") == "RESERVE"][0]
                 self.assertEqual(
                     res_row["dataset_hashes"],
-                    {
-                        "mnq_unadj_dev_2019_20260731.parquet": p1_h1,
-                        "mnq_nt_backadj_dev_2019_20260731.parquet": p1_h2,
-                    },
+                    {k: v for k, v in dataset_hashes.items() if k.startswith("mnq_")},
                 )
                 self.assertEqual(reg_host.status()["open_reservations"], [])
                 self.assertEqual(reg_host.status()["next_s"], 5)

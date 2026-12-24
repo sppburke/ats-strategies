@@ -26,7 +26,7 @@ scripts/sandbox.sh --mode=build -- env PYTHONPATH=src python3 -B tests/test_gene
   StudyTests.test_es_futures StudyTests.test_spy_equity
 ```
 
-To run it on real ES bars, follow [Phase 0](PLAYBOOK.md#phase-0-hypothesis-profile-and-holdout) and [Phase 4](PLAYBOOK.md#phase-4-the-study) of the playbook. No equity bars are included, so bring your own for SPY.
+For the staged MES example, follow [Phase 0](PLAYBOOK.md#phase-0-hypothesis-profile-and-holdout) and [Phase 4](PLAYBOOK.md#phase-4-the-study) of the playbook. No equity bars are included, so bring your own for SPY.
 
 **Verify a trial ledger.** This prints the head hash, or raises at the first broken row:
 
@@ -65,9 +65,9 @@ dollars ─▶ stats ─▶ paired bootstrap, verdict, ledger, report
 research-harness/
 ├── PLAYBOOK.md               the method, and the agent launch prompt
 ├── configs/
-│   ├── instruments/          MNQ, ES, SPY_EQUITY + dormant Phase-3 MES, MGC: tick, point value, fees, slippage, margin
-│   ├── calendars/            cme_equity_index, us_equities_nyse + dormant Phase-3 cme_comex_metals: hours, holidays, early closes
-│   └── firms/                active LucidPro MNQ contract + dormant Phase-2 boxcarprime_50k, myfundedfutures_50k
+│   ├── instruments/          MNQ, ES, SPY_EQUITY, MES, MGC: tick, point value, fees, slippage, margin
+│   ├── calendars/            cme_equity_index, us_equities_nyse, cme_comex_metals: hours, holidays, early closes
+│   └── firms/                LucidPro MNQ contract, boxcarprime_50k, myfundedfutures_50k
 ├── packs/
 │   ├── example_orb/          opening-range breakout, the template for a new strategy
 │   └── mnq_fast50k/          first production pack: spec, C# driver, ledger, reports, handoff
@@ -77,10 +77,13 @@ research-harness/
 │   ├── optimizer.py          fills, causality check, host-bound provenance, run_generic_study
 │   ├── account.py            direct brokerage account: size, margin, fees, tax
 │   ├── stats.py              bootstrap, selection control, verdict, trial ledger
-│   ├── registry.py           host-owned Phase-1 dedup, alpha-spending, and holdout lock ledger
+│   ├── registry.py           host-owned phase registries, alpha-spending, and holdout lock ledger
+│   ├── prop_bridge.py        multi-firm and multi-instrument studies, confirmation and evidence gates
+│   ├── mffu_sim.py           MyFundedFutures Rapid EOD v3 lifecycle and dated news limits
+│   ├── datasets.py           phase-specific files and digest verification
 │   ├── lucid_bridge.py       generic/composite -> 5-slot LucidPro $50K lifecycle scorer
 │   ├── gate_b_verify.py      trade-list and bar-linkage comparisons
-│   ├── signals.py, sim_core.py, fleet_sim.py     MNQ signals and contractual prop-firm engine
+│   ├── signals.py, sim_core.py, fleet_sim.py     MNQ signals and whole-tick prop-firm execution
 │   └── studies.py, tbbo.py                       MNQ studies, TBBO replay, execution_physics.v1
 ├── scripts/                  sandbox.sh (--worker-pack, flock queue), query_papers_ro.py, run_phase1_worker.sh, parity gates
 └── tests/
@@ -106,6 +109,29 @@ Start with these:
   - `s=11` [phase1_r2_slot03_boyarchenko_night_comp](packs/phase1_r2_slot03_boyarchenko_night_comp/reports/decision.md) (composite Boyarchenko `23:00–03:00 CT` overnight down-day drift + relaxed P1 cap, `B=1320`, `+$878` / `-$11/yr`, `KEEP`)
   - `s=12` [phase1_r2_slot10_bipower_jump_regime](packs/phase1_r2_slot10_bipower_jump_regime/reports/decision.md) (composite pre-US bipower-variation jump reversion + relaxed P1 cap, `B=1560`, `+$856` / `-$598/yr`, `KEEP`)
 
+## Concurrent prop studies
+
+**Concurrent development research (Issue #32, 2026-12-24).** Phase 1 keeps the five-slot LucidPro MNQ baseline. Phase 2 adds MNQ on BoxcarPrime (five slots), the combined LucidPro and BoxcarPrime fleet (ten), and MyFundedFutures Rapid EOD (three). Phase 3 scores standalone MES and MGC on each individual firm with date-aligned MNQ diversification checks. These phases share ten workers and one sweep slot. Phase 4 stays locked. No new holdout access, parity approval or live deployment is authorized.
+
+From `research-harness/`, select one mission per pack. The default is `phase1`.
+
+```bash
+scripts/run_phase1_worker.sh --phase phase1 --slot 1 --pack lucid_candidate
+scripts/run_phase1_worker.sh --phase phase2 --slot 5 --pack boxcar_candidate
+scripts/run_phase1_worker.sh --phase phase3 --slot 9 --pack metals_candidate
+PYTHONPATH=src python3 -B -m harness.registry --phase phase3 status
+```
+
+For a committed study, add `--study-script run_study.py --mechanism "$KEY" --params-json "$DESIGN"` to the worker command. Generate the design with `harness.prop_bridge.build_prop_reservation_payload` and serialize it with `json.dumps`. Match the threshold flags and optional `--hypothesis-family` to that design. Pass `primary_grid=None` to `run_prop_study` so the worker loads the verified feeds. Use the host's `HARNESS_STUDY_S` and the pack's `ledger/trials.jsonl`.
+
+The host locks the registry directory during admission. A mechanism keeps its original family across phases, including exploratory transfers. Each family shares one study counter across registries. The `mnq_incumbent` family requires at least 113,231 prior trials. Independent families keep a zero starting count on retries. The host checks the pack ledger and the one-gibibyte index budget before allocating a study number. The study checks the complete design, code version and input digests before scoring.
+
+Agents see no market data. General `quick` and `build` commands hide Phase 3 data and mount the registry read-only. Phase 1 and 2 sweeps see only the two staged MNQ bar files, their manifest and the two quote files under the state data directory. This also applies to a Phase 1 sweep without a worker pack. Phase 3 sweeps see the same MNQ bars and manifest plus the three staged MES and MGC bar files and their own manifest. Use a worker pack for every reservation and for all Phase 2 and 3 work.
+
+Use `lucid_bridge.run_phase1_lucid_study` for existing Phase 1 packs. The shared runner uses whole-tick generic fills and the selected firm’s size limit. Run both incumbent and zero comparisons for MNQ, and only the zero comparison for standalone MES and MGC. Keep price-dependent evidence off back-adjusted feeds and set `relative_half_edge=False`. MyFundedFutures uses a provisional $165 promotional evaluation fee as of 2026-12-23, 30 micros, and a 15:05 Chicago deadline. Its funded entries stop six minutes before each covered release and positions close five minutes before.
+
+Keep statistical verdicts separate from evidence coverage. Only `FULL_DUAL_FEED` can support an actionable `CHANGE`. MES has `PROVISIONAL_PARTIAL_CONFIRMATION` on common dates from 2025-05-21 through 2026-07-31. MGC has `PROVISIONAL_SINGLE_FEED`. Missing historical news (`PROVISIONAL_INCOMPLETE_NEWS`) and unverified transfers (`EXPLORATORY_TRANSFER`) also veto action. Report `KEEP` and `INSUFFICIENT_EVIDENCE` unchanged.
+
 ## State and limits
 
 Bars, vendored sources and build output stay out of git, in the folder named by `HARNESS_STATE`. Set it on a new machine. Don't create a `data/` folder in this checkout: without `HARNESS_STATE`, the harness would switch to using the checkout as its state folder.
@@ -113,11 +139,11 @@ Bars, vendored sources and build output stay out of git, in the folder named by 
 | | Today |
 |---|---|
 | Instruments | Any futures or equity symbol with a profile and a calendar |
-| Accounts | Direct brokerage for any profile. Prop-firm accounts for MNQ only |
+| Accounts | Direct brokerage for any profile. Prop-firm accounts for the combinations above |
 | Holding period | Intraday only. Overnight trades raise an error |
-| Research data | Sessions through 2026-07-31. Later ones are refused as holdout. Active Phase-1 MNQ slices live in `$HARNESS_STATE/data/` (`MANIFEST.sha256`); dormant pre-staged Phase-3 slices (`MES`, `MGC`) extracted via physically byte-bounded `extract_instrument_dev` live in isolated `$HARNESS_STATE/data/phase3/` (`phase3/MANIFEST.sha256`), invisible to `--worker-pack` Phase-1 workers and excluded from `Phase1Registry` hashes |
+| Research data | Sessions through 2026-07-31. Later ones are refused as holdout. Shared MNQ slices live in `$HARNESS_STATE/data/` (`MANIFEST.sha256`); Phase 3 slices (`MES`, `MGC`) extracted via physically byte-bounded `extract_instrument_dev` live in isolated `$HARNESS_STATE/data/phase3/` (`phase3/MANIFEST.sha256`), visible only to Phase 3 sweep workers and excluded from Phase 1 and 2 bar hashes |
 | Funded & fleet hooks | `FleetPolicy` supports `f_day_cap_p1`, `f_day_cap_repeat`, `f_risk1`, `f_risk2`, and the seven 5-slot coordination controls (`canary_gate`, `stagger`, `rebuy_cooldown`, `freeze_after_fails`, `freeze_sessions`, `stop_after_fails`, `sync_law3_max_pause`); `lucid_bridge.run_phase1_lucid_study(..., arm_policies=..., eval_mode="same" or "incumbent_v48", bootstrap_stride=None, outlay_budget=0.0)` binds resolved per-arm policies, optional decoupled incumbent-only evaluation mode, and optional scoring controls (`bootstrap_stride` defaulting to `horizon` while preserving `B` as replicate count, plus relative worst-5% `outlay_budget` distinct from absolute `max_outlay`) — including normalized `horizon` whenever either scoring control is active — to `Phase1Registry` via `build_policy_reservation_payload(...)` (symmetric digest and fleet-presence verification plus `MAX_BOOTSTRAP_INDEX_BYTES` = `1 GiB` per-index-matrix enforcement before causality, followed by existing-ledger descendant-genesis verification before preregistration and scoring). Host admission planning must independently verify `B * max(ceil(scored_sessions / effective_stride)) * horizon * 8 <= 2**30` across all eras and feeds before spending a `Phase1Registry` reservation, because a post-reservation rejection still consumes study counter `s`. Non-default `bootstrap_stride` decision studies require prior reproducible path-dependent fleet calibration across both block lengths. Existing `account_setting_grids` and `Q2` families remain closed. |
 | Parity gates | The C# and quote-replay tools are wired to the pinned MNQ incumbent (`FastEval50K v48` / `FastFunded50K v9`). Existing Gates A/B parity evidence applies only to that pinned incumbent; any changed strategy, fleet/funded policy, or decoupled funded candidate requires its own independent parity verification before promotion |
 | Outcome-blind physics (`execution_physics.v1`) | Closed-schema live execution calibration (`drift_audit.py --write-physics` and `harness.tbbo`): pooled `entry`/`exit` slippage only (split exit keys rejected), fixed `30`-signal publication cadence preserving valid snapshots byte-for-byte between multiples, per-slot (`VORB`, `VBreak2`, optional `Night`) and per-size (`1-5`, `6-19`, `20-40`; `<= 0` and `> 40` excluded) `>= 10` finite-contributor sufficiency with single-snapshot complementary suppression, and clock-bounded (`<= 50.0 ms`) fill latency. General and worker sandboxes kernel-mask raw `drift_latest.json` and `drift_cumulative.json` to `/dev/null`. |
 | Measured archive slippage (`SPD-082`) | `studies.py` (`FRICTION_VERSION = 2`) and `lucid_bridge.py` share Jan–May 2026 pre-holdout Databento tick-archive per-leg slippage constants (`MEASURED_1`: VORB `6.85 / 0.57 / 0.00`, VBreak2 `1.71 / 2.73 / 0.22`; `MEASURED_6`: VORB `7.52 / 0.89 / 0.39`, VBreak2 `2.18 / 3.02 / 0.55` entry/timed/stop ticks at `$1.00` RT fee). Q1/Q2 policy studies run `measured_1` and `measured_6`; Q3 adds `measured_1_vorb_low` and `measured_1_vorb_high` (95% CI on VORB entry mean); `lucid_bridge.py` runs `measured_1` only (applying the VBreak2 intraday profile as a documented proxy for non-VORB generic sleeves). All archive scenarios are diagnostic only (never added to `stats.STRESSES` or `lucid_bridge.MANDATORY_STRESSES`, and never establish live Gate D calibration). |
-| Sandbox admission & worker isolation | `scripts/sandbox.sh --mode=sweep` runs around the clock (`12h` wall cap, strictly `HARNESS_SWEEP_SLOTS=1`), gated on free disk (`>= 10 GiB`, exit `42`), `MemAvailable` (`>= 8 GiB`, exit `46`), code drift (`45`), and manual `load1 <= 16.0` (`44`, skipped by `--allow-high-load`, default in `run_phase1_worker.sh` with `--strict-load` override), and automatically pauses/resumes running sweeps in-place via `systemctl --user freeze`/`thaw` when memory or disk headroom tightens. General mode masks post-cutoff exchange files, `{es,mes,mnq,nq}_session_volume_2010_20261028.parquet`, raw drift files, and (in `--mode=sweep`) per-future and `2026-11-24-replication/_data/*_1min.csv` raw files (preserving `MNQ_m1.parquet` unless added to `HARNESS_QUARANTINE_FILES`). `--worker-pack` enforces a positive-allowlist worker-home boundary (`--tmpfs "$REAL_HOME"` concealing all host home credentials, persistent/temporary/backup/late-created `.claude.json*`, and local telemetry/fleet directories while selectively RO-binding only verified runtime directories inside `$REAL_HOME` plus `PYTHONUSERBASE`), masks custom credential roots outside `$REAL_HOME`, mounts `--tmpfs "$STATE/.build/workers"` with cache-only binds (`tmp`, `dotnet`, `numba`), isolates `$HARNESS_STATE/data/phase3/`, and invokes `claude-da3` (Opus 5.6 max) inside `CLAUDE_DA3_HOME="$AGENT_CONFIG_DIR"` with isolated effective-`HOME` `multicodex` failover. |
+| Sandbox admission & worker isolation | `scripts/sandbox.sh --mode=sweep` runs around the clock (`12h` wall cap, strictly `HARNESS_SWEEP_SLOTS=1`), gated on free disk (`>= 10 GiB`, exit `42`), `MemAvailable` (`>= 8 GiB`, exit `46`), code drift (`45`), and manual `load1 <= 16.0` (`44`, skipped by `--allow-high-load`, default in `run_phase1_worker.sh` with `--strict-load` override), and automatically pauses/resumes running sweeps in-place via `systemctl --user freeze`/`thaw` when memory or disk headroom tightens. General mode masks post-cutoff exchange files, `{es,mes,mnq,nq}_session_volume_2010_20261028.parquet`, raw drift files, and (in `--mode=sweep`) per-future and `2026-11-24-replication/_data/*_1min.csv` raw files (preserving `MNQ_m1.parquet` unless added to `HARNESS_QUARANTINE_FILES`). `--worker-pack` enforces a positive-allowlist worker-home boundary (`--tmpfs "$REAL_HOME"` concealing all host home credentials, persistent/temporary/backup/late-created `.claude.json*`, and local telemetry/fleet directories while selectively RO-binding only verified runtime directories inside `$REAL_HOME` plus `PYTHONUSERBASE`), masks custom credential roots outside `$REAL_HOME`, mounts `--tmpfs "$STATE/.build/workers"` with cache-only binds (`tmp`, `dotnet`, `numba`), restricts `$HARNESS_STATE/data/phase3/` to Phase 3 sweeps, and invokes `claude-da3` (Opus 5.6 max) inside `CLAUDE_DA3_HOME="$AGENT_CONFIG_DIR"` with isolated effective-`HOME` `multicodex` failover. |

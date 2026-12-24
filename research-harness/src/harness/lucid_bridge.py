@@ -30,10 +30,10 @@ from .fleet_sim import (
 from .gate_b_verify import _sanitize_text
 from .instruments import InstrumentSpec, load_instrument
 from .optimizer import GENERIC_EVENT_COLUMNS, assert_causal_strategy, resolve_code_version
-from .registry import PRIOR_MNQ_TRIALS, Phase1Registry, alpha_for_study, min_bootstrap_for_study, params_digest
+from .registry import MAX_BOOTSTRAP_INDEX_BYTES, PRIOR_MNQ_TRIALS, Phase1Registry, alpha_for_study, min_bootstrap_for_study, params_digest
 from .signals import build_events, compute_yardstick
 from .sim_core import _V9
-from .studies import MEASURED_1, _leg_slip_arrays
+from .studies import MEASURED_1, _leg_slip_arrays, one_micro_trades
 
 LUCID = load_firm_spec("lucidpro_50k_dll_off.json")
 MAX_EXIT_M = 1365  # 15:45 CT flat on a 1380-minute CME session starting at 17:00 CT
@@ -68,7 +68,6 @@ FLEET_COORD_KEYS = frozenset({
 ALLOWED_ARM_POLICY_KEYS = FUNDED_POLICY_KEYS | FLEET_COORD_KEYS
 RESERVED_BASELINE_ARMS = frozenset({"incumbent_v9", "no_trade"})
 VALID_EVAL_MODES = frozenset({"same", "incumbent_v48"})
-MAX_BOOTSTRAP_INDEX_BYTES = 1 << 30  # 1 GiB per (B, K, horizon) int64 index matrix
 
 MANDATORY_STRESSES = ("half_edge", "all_in_3.30", "track2_2tick", "track2_4tick", "list_223")
 SCENARIOS: dict[str, dict[str, Any]] = {
@@ -510,6 +509,9 @@ def price_phase1_tape(
     max_exit_m: int = MAX_EXIT_M,
     eval_incumbent_only: bool = False,
     funded_generic_only: bool = False,
+    instrument: InstrumentSpec | None = None,
+    max_micros: int | None = None,
+    news_flatten_m: np.ndarray | None = None,
 ) -> tuple[np.ndarray, Any, dict[str, Any]]:
     """Precompute funded paths and eval outcomes for one friction scenario."""
     max_code = max([3, *sleeve_names.keys()])
@@ -537,31 +539,32 @@ def price_phase1_tape(
     stop_first = bool(scenario.get("stop_first", True))
     rt_fee = float(scenario["rt_fee"])
 
+    execution = dict(instrument=instrument, max_micros=max_micros)
+
     def _causal_shift(P_src: np.ndarray, row_mask: np.ndarray | None = None) -> np.ndarray:
-        # Filter to book-active rows BEFORE independent per-session non-overlap scanning.
-        keep_idx: list[int] = []
-        free_at = np.full(len(grid.days), -1.0)
-        for k in range(len(E)):
-            if row_mask is not None and not row_mask[k]:
-                continue
-            if P_src[k, 0] > 0:
-                d = int(E[k, 0])
-                if E[k, 1] >= free_at[d]:
-                    keep_idx.append(k)
-                    free_at[d] = P_src[k, 1]
-        if not keep_idx:
+        if row_mask is None:
+            ki = one_micro_trades(E, P_src)
+        else:
+            ki = np.flatnonzero(row_mask)[one_micro_trades(E[row_mask], P_src[row_mask])]
+        if not len(ki):
             return zeros_s
-        ki = np.asarray(keep_idx, dtype=np.int64)
+        gains = P_src[ki, 2]
+        if instrument is not None:
+            gains = np.rint(gains / instrument.tick_size).astype(np.int64)
         h_s, _ = stats.compute_causal_half_edge_shift(
             grid.dates,
             E[ki, 0].astype(np.int64),
             E[ki, 2].astype(np.int64),
-            P_src[ki, 2],
+            gains,
             warmup_end_date=warmup_end_date,
             sleeve_names=sleeve_names,
             relative=False,
         )
-        return h_s
+        if instrument is not None:
+            h_s = np.rint(h_s) * instrument.tick_size
+        shift = np.zeros_like(zeros_s)
+        shift[:, :h_s.shape[1]] = h_s
+        return shift
 
     h_shift_funded = zeros_s
     h_shift_eval = zeros_s
@@ -569,13 +572,21 @@ def price_phase1_tape(
         P_raw = precompute_generic_funded_paths(
             grid.O, grid.H, grid.L, grid.C, grid.session_end, A, eo, E, inc_flag,
             np.zeros(max_code + 1), np.zeros(max_code + 1), np.zeros(max_code + 1),
-            zeros_s, False, stop_first, max_exit_m,
+            zeros_s, False, stop_first, max_exit_m, **execution,
         )
         funded_mask = (inc_flag == 0) if funded_generic_only else None
-        h_shift_funded = _causal_shift(P_raw, funded_mask)
+        if news_flatten_m is None:
+            h_shift_funded = _causal_shift(P_raw, funded_mask)
+        else:
+            funded_raw = precompute_generic_funded_paths(
+                grid.O, grid.H, grid.L, grid.C, grid.session_end, A, eo, E, inc_flag,
+                entry_vec, timed_vec, stop_vec, zeros_s, False, stop_first, max_exit_m,
+                news_flatten_m=news_flatten_m, **execution,
+            )
+            h_shift_funded = _causal_shift(funded_raw, funded_mask)
         if eval_incumbent_only:
             h_shift_eval = _causal_shift(P_raw, inc_flag != 0)
-        elif funded_generic_only:
+        elif funded_generic_only or news_flatten_m is not None:
             h_shift_eval = _causal_shift(P_raw, None)
         else:
             h_shift_eval = h_shift_funded
@@ -583,20 +594,20 @@ def price_phase1_tape(
     P = precompute_generic_funded_paths(
         grid.O, grid.H, grid.L, grid.C, grid.session_end, A, eo, E, inc_flag,
         entry_vec, timed_vec, stop_vec, h_shift_funded, False, stop_first, max_exit_m,
-        funded_generic_only,
+        funded_generic_only, news_flatten_m=news_flatten_m, **execution,
     )
     ev = precompute_generic_eval_outcomes(
         grid.O, grid.H, grid.L, grid.C, grid.session_end, A, eo, E, inc_flag,
         entry_vec, timed_vec, stop_vec, h_shift_eval, False, stop_first,
         real_rt_fee=rt_fee, internal_cost_per_micro=2.0, max_exit_m=max_exit_m,
-        eval_incumbent_only=eval_incumbent_only,
+        eval_incumbent_only=eval_incumbent_only, **execution,
     )
     return P, ev, {"n_events": len(E), "n_filled_funded": int((P[:, 0] > 0).sum())}
 
 
 def _simulate_fleet_matrix(years: np.ndarray, A: np.ndarray, eo: np.ndarray, E: np.ndarray,
-                           P: np.ndarray, ev: Any, policy: FleetPolicy) -> tuple[np.ndarray, dict[str, Any]]:
-    out = simulate_fleet_batch(years.reshape(-1, years.shape[-1]), A, eo, E, P, ev, policy)
+                           P: np.ndarray, ev: Any, policy: FleetPolicy, *, simulate=None) -> tuple[np.ndarray, dict[str, Any]]:
+    out = (simulate or simulate_fleet_batch)(years.reshape(-1, years.shape[-1]), A, eo, E, P, ev, policy)
     cash = out[:, 0].reshape(years.shape[:2])
     outlay = policy.opening_wallet - out[:, 7]
     row = stats.annual_outcomes(out[:, 0], out[:, 16], out[:, 10], outlay)
@@ -605,7 +616,7 @@ def _simulate_fleet_matrix(years: np.ndarray, A: np.ndarray, eo: np.ndarray, E: 
 
 
 def _yearly_diagnostics(grid: BarGrid, A: np.ndarray, eo: np.ndarray, E: np.ndarray,
-                        P: np.ndarray, ev: Any, policy: FleetPolicy, scored_mask: np.ndarray) -> dict[str, Any]:
+                        P: np.ndarray, ev: Any, policy: FleetPolicy, scored_mask: np.ndarray, *, simulate=None) -> dict[str, Any]:
     """Consecutive-year stability, worst-year, leave-one-year-out, and non-overlapping N_years cohorts."""
     dates = np.asarray(grid.dates)
     idx_scored = np.flatnonzero(scored_mask)
@@ -621,7 +632,7 @@ def _yearly_diagnostics(grid: BarGrid, A: np.ndarray, eo: np.ndarray, E: np.ndar
         if len(seq) < 20:
             continue
         arr = np.asarray(seq, dtype=np.int64)[None, :]
-        out = simulate_fleet_batch(arr, A, eo, E, P, ev, policy)
+        out = (simulate or simulate_fleet_batch)(arr, A, eo, E, P, ev, policy)
         by_year[yr] = float(out[0, 0])
     vals = list(by_year.values())
     loyo = {
@@ -633,7 +644,7 @@ def _yearly_diagnostics(grid: BarGrid, A: np.ndarray, eo: np.ndarray, E: np.ndar
     if len(idx_scored) >= 252:
         starts = np.arange(0, len(idx_scored) - 252 + 1, 252)
         seqs = np.stack([idx_scored[s:s + 252] for s in starts])
-        cohorts_cash = [float(x) for x in simulate_fleet_batch(seqs, A, eo, E, P, ev, policy)[:, 0]]
+        cohorts_cash = [float(x) for x in (simulate or simulate_fleet_batch)(seqs, A, eo, E, P, ev, policy)[:, 0]]
     return {
         "by_year": by_year,
         "positive_years": sum(1 for v in vals if v > 0),
@@ -659,6 +670,99 @@ def _composite_overlap_diagnostics(inc_events: np.ndarray, gen_events: np.ndarra
         "overlap_frac_of_generic": (len(inter) / len(gen_days)) if gen_days else 0.0,
         "jaccard_overlap": (len(inter) / len(union)) if union else 0.0,
     }
+
+
+def _paired_cell(cash, rows, candidates, horizon, incumbent, *, include_incumbent_vs_zero=False):
+    baselines = {}
+    cell = {}
+    if incumbent:
+        baselines["inc"] = cash[incumbent]
+        cell[incumbent] = {**rows[incumbent], "delta_vs_inc": 0.0, "delta_vs_zero": rows[incumbent]["mean"]}
+    baselines["zero"] = np.zeros_like(cash[next(iter(candidates))])
+    cell["no_trade"] = {"mean": 0.0, "mean_per_day": 0.0, "p_ruin": 0.0, "worst5_outlay": 0.0}
+    for key, baseline in baselines.items():
+        family = (*candidates, incumbent) if key == "zero" and include_incumbent_vs_zero else candidates
+        rw = stats.romano_wolf_max_t(np.column_stack([(cash[a] - baseline).mean(axis=1) for a in family]))
+        for i, arm in enumerate(family):
+            pair = stats.paired_bootstrap_summary(cash[arm], baseline)
+            gain = float(pair["expected_delta"])
+            cell.setdefault(arm, rows[arm].copy()).update({
+                f"delta_vs_{key}": gain, f"delta_vs_{key}_per_day": gain / horizon,
+                f"ci90_vs_{key}": pair["ci90_expected_delta"],
+                f"adj_lower_vs_{key}": float(rw["lower"][i]), f"p_adj_vs_{key}": float(rw["p_adj"][i]),
+            })
+    return cell
+
+
+def _study_verdicts(cells, arms, layout, eras, blocks, stresses, alpha_s, delta_min, max_ruin_prob,
+                    max_outlay, outlay_budget, descendant, incumbent, *, require_secondary):
+    main = blocks[0]
+    baselines = {"inc": incumbent, "zero": "no_trade"} if incumbent else {"zero": "no_trade"}
+    gains = {k: {a: min(cells["primary", "base", e, main][a][f"delta_vs_{k}"] for e in eras)
+                 for a in arms} for k in baselines}
+    grids = [np.array([g.get(a, np.nan) for a in layout.flat]).reshape(layout.shape) for g in gains.values()]
+
+    def judge(arm, world):
+        coords = np.argwhere(layout == arm)
+        neighbors = len(coords) == 1 and all(stats.adjacent_grid_check(g, tuple(coords[0])) for g in grids)
+        decisions, reasons, alpha_reasons = [], [], []
+        for key, baseline in baselines.items():
+            delta = f"delta_vs_{key}"
+            primary, risk, secondary = {}, {}, {}
+            stress = {s: {} for s in stresses}
+            for era in eras:
+                primary[era] = {}
+                for L in blocks:
+                    row = cells["primary", world if L == main else "base", era, L][arm]
+                    primary[era][L] = {"mean": row[delta], "adj_lower": row[f"adj_lower_vs_{key}"],
+                                       "upper": row[f"ci90_vs_{key}"][1]}
+                base = cells["primary", world, era, main]
+                risk[era] = {"cand": base[arm], "base": base[baseline]}
+                for s in stresses:
+                    row = cells["primary", s, era, main][arm]
+                    stress[s][era] = {"net_cash": row["mean"], "delta": row[delta]}
+                confirmations = [cells[feed, "base", era, main][arm][delta]
+                                 for feed in ("secondary", "primary_overlap") if (feed, "base", era, main) in cells]
+                if confirmations:
+                    secondary[era] = min(confirmations)
+            caps = (dict(budget=outlay_budget) if key == "inc"
+                    else dict(max_ruin_prob=max_ruin_prob, max_outlay=max_outlay))
+            v, why = stats.evaluate_verdict(
+                delta_min, primary, secondary if len(secondary) == len(eras) else None, stress, risk, neighbors,
+                eras=eras, blocks=blocks, stresses_list=stresses, require_secondary=require_secondary, **caps,
+            )
+            if len(secondary) < len(eras):
+                why.extend(f"{e}: secondary series disagrees" for e, val in secondary.items() if not val >= 0)
+            decisions.append(v)
+            reasons.extend(f"[vs_{key}] {x}" for x in why)
+        if stats.KEEP in decisions:
+            return stats.KEEP, reasons
+        for e in eras:
+            for L in blocks:
+                row = cells["primary", world if L == main else "base", e, L][arm]
+                for key in baselines:
+                    p = row[f"p_adj_vs_{key}"]
+                    if not p <= alpha_s:
+                        alpha_reasons.append(f"{e} L={L}: p_adj_vs_{key}={p:.6g} > alpha_s={alpha_s:.6g}")
+        if reasons or alpha_reasons or any(v != stats.CHANGE for v in decisions):
+            return stats.INSUFFICIENT, reasons + alpha_reasons
+        return (stats.CHANGE if descendant else "CHANGE"), []
+
+    verdicts = {}
+    for arm in arms:
+        v, reasons = judge(arm, "base")
+        other, _ = judge(arm, "target_first")
+        if v != other:
+            reasons.append(f"target_first decision flip ({v} -> {other})")
+            v = stats.INSUFFICIENT
+        verdicts[arm] = v, reasons
+
+    def rank(arm):
+        v = verdicts[arm][0]
+        tier = 2 if v.startswith("CHANGE") else (1 if v == stats.INSUFFICIENT else 0)
+        return tier, gains["inc" if incumbent else "zero"][arm]
+
+    return max(arms, key=rank), verdicts
 
 
 def run_phase1_lucid_study(
@@ -954,35 +1058,9 @@ def run_phase1_lucid_study(
                             cash_by_arm[arm_key] = c_mat
                             row_by_arm[arm_key] = r_dict
 
-                        zero_cash = np.zeros_like(cash_by_arm[incumbent_label])
-                        rw_inc = stats.romano_wolf_max_t(np.column_stack(
-                            [(cash_by_arm[a] - cash_by_arm[incumbent_label]).mean(axis=1) for a in cand_keys]
-                        ))
-                        rw_zero = stats.romano_wolf_max_t(np.column_stack(
-                            [(cash_by_arm[a] - zero_cash).mean(axis=1) for a in cand_keys]
-                        ))
-
-                        cell: dict[str, dict[str, Any]] = {
-                            incumbent_label: {**row_by_arm[incumbent_label], "delta_vs_inc": 0.0, "delta_vs_zero": row_by_arm[incumbent_label]["mean"]},
-                            "no_trade": {"mean": 0.0, "mean_per_day": 0.0, "p_ruin": 0.0, "worst5_outlay": 0.0},
-                        }
-                        for i, arm in enumerate(cand_keys):
-                            p_inc = stats.paired_bootstrap_summary(cash_by_arm[arm], cash_by_arm[incumbent_label])
-                            p_zero = stats.paired_bootstrap_summary(cash_by_arm[arm], zero_cash)
-                            cell[arm] = {
-                                **row_by_arm[arm],
-                                "delta_vs_inc": float(p_inc["expected_delta"]),
-                                "delta_vs_inc_per_day": float(p_inc["expected_delta"] / horizon),
-                                "ci90_vs_inc": p_inc["ci90_expected_delta"],
-                                "adj_lower_vs_inc": float(rw_inc["lower"][i]),
-                                "p_adj_vs_inc": float(rw_inc["p_adj"][i]),
-                                "delta_vs_zero": float(p_zero["expected_delta"]),
-                                "delta_vs_zero_per_day": float(p_zero["expected_delta"] / horizon),
-                                "ci90_vs_zero": p_zero["ci90_expected_delta"],
-                                "adj_lower_vs_zero": float(rw_zero["lower"][i]),
-                                "p_adj_vs_zero": float(rw_zero["p_adj"][i]),
-                            }
-                        cells[(series, sc_name, era, L)] = cell
+                        cells[(series, sc_name, era, L)] = _paired_cell(
+                            cash_by_arm, row_by_arm, cand_keys, horizon, incumbent_label
+                        )
                     del years
 
         era_names = tuple(eras.keys())
@@ -990,103 +1068,11 @@ def run_phase1_lucid_study(
         def _get(arm_k: str, era: str, L: int = main_block, world: str = "base", series: str = "primary") -> dict[str, Any]:
             return cells[(series, world, era, L)][arm_k]
 
-        gains_inc = {a: min(_get(a, e)["delta_vs_inc"] for e in era_names) for a in param_grid}
-        gains_zero = {a: min(_get(a, e)["delta_vs_zero"] for e in era_names) for a in param_grid}
-        deltas_inc_grid = np.array([gains_inc.get(a, np.nan) for a in layout_arr.flat]).reshape(layout_arr.shape)
-        deltas_zero_grid = np.array([gains_zero.get(a, np.nan) for a in layout_arr.flat]).reshape(layout_arr.shape)
-
-        def _judge_arm(arm: str, primary_world: str = "base") -> tuple[str, list[str]]:
-            coords = np.argwhere(layout_arr == arm)
-            neigh_ok = (
-                len(coords) == 1
-                and stats.adjacent_grid_check(deltas_inc_grid, tuple(coords[0]))
-                and stats.adjacent_grid_check(deltas_zero_grid, tuple(coords[0]))
-            )
-
-            # 1. Versus incumbent baseline (relative risk + delta_min + stresses + secondary)
-            prim_inc = {
-                e: {
-                    L: {
-                        "mean": _get(arm, e, L, primary_world if L == main_block else "base")["delta_vs_inc"],
-                        "adj_lower": _get(arm, e, L, primary_world if L == main_block else "base")["adj_lower_vs_inc"],
-                        "upper": _get(arm, e, L, primary_world if L == main_block else "base")["ci90_vs_inc"][1],
-                    }
-                    for L in blocks
-                }
-                for e in era_names
-            }
-            sec_inc = {e: _get(arm, e, main_block, "base", "secondary")["delta_vs_inc"] for e in era_names} if secondary_grid is not None else None
-            stress_inc = {
-                s: {e: {"net_cash": _get(arm, e, main_block, s)["mean"], "delta": _get(arm, e, main_block, s)["delta_vs_inc"]}
-                    for e in era_names}
-                for s in MANDATORY_STRESSES
-            }
-            risk_inc = {e: {"cand": _get(arm, e, main_block, primary_world), "base": _get(incumbent_label, e, main_block, primary_world)} for e in era_names}
-            v_inc, r_inc = stats.evaluate_verdict(
-                delta_min, prim_inc, sec_inc, stress_inc, risk_inc, neigh_ok,
-                budget=ob,
-                eras=era_names, blocks=blocks, stresses_list=MANDATORY_STRESSES,
-                require_secondary=True,
-            )
-
-            # 2. Versus no_trade baseline (absolute max_ruin_prob & max_outlay + stresses + secondary)
-            prim_zero = {
-                e: {
-                    L: {
-                        "mean": _get(arm, e, L, primary_world if L == main_block else "base")["delta_vs_zero"],
-                        "adj_lower": _get(arm, e, L, primary_world if L == main_block else "base")["adj_lower_vs_zero"],
-                        "upper": _get(arm, e, L, primary_world if L == main_block else "base")["ci90_vs_zero"][1],
-                    }
-                    for L in blocks
-                }
-                for e in era_names
-            }
-            sec_zero = {e: _get(arm, e, main_block, "base", "secondary")["delta_vs_zero"] for e in era_names} if secondary_grid is not None else None
-            stress_zero = {
-                s: {e: {"net_cash": _get(arm, e, main_block, s)["mean"], "delta": _get(arm, e, main_block, s)["delta_vs_zero"]}
-                    for e in era_names}
-                for s in MANDATORY_STRESSES
-            }
-            risk_zero = {e: {"cand": _get(arm, e, main_block, primary_world), "base": _get("no_trade", e, main_block, primary_world)} for e in era_names}
-            v_zero, r_zero = stats.evaluate_verdict(
-                delta_min, prim_zero, sec_zero, stress_zero, risk_zero, neigh_ok,
-                eras=era_names, blocks=blocks, stresses_list=MANDATORY_STRESSES,
-                require_secondary=True, max_ruin_prob=max_ruin_prob, max_outlay=max_outlay,
-            )
-
-            # 3. Unrounded family alpha_s gate across every era and block length for BOTH baselines
-            alpha_reasons: list[str] = []
-            for e in era_names:
-                for L in blocks:
-                    w = primary_world if L == main_block else "base"
-                    row = _get(arm, e, L, w)
-                    if not (row["p_adj_vs_inc"] <= alpha_s):
-                        alpha_reasons.append(f"{e} L={L}: p_adj_vs_inc={row['p_adj_vs_inc']:.6g} > alpha_s={alpha_s:.6g}")
-                    if not (row["p_adj_vs_zero"] <= alpha_s):
-                        alpha_reasons.append(f"{e} L={L}: p_adj_vs_zero={row['p_adj_vs_zero']:.6g} > alpha_s={alpha_s:.6g}")
-
-            if v_inc == stats.KEEP or v_zero == stats.KEEP:
-                return stats.KEEP, [*(f"[vs_inc] {x}" for x in r_inc), *(f"[vs_zero] {x}" for x in r_zero)]
-            if v_inc != stats.CHANGE or v_zero != stats.CHANGE or alpha_reasons:
-                return stats.INSUFFICIENT, [*(f"[vs_inc] {x}" for x in r_inc), *(f"[vs_zero] {x}" for x in r_zero), *alpha_reasons]
-            label = stats.CHANGE if incumbent_descendant else "CHANGE"
-            return label, []
-
-        verdicts: dict[str, tuple[str, list[str]]] = {}
-        for arm in param_grid:
-            v_base, r_base = _judge_arm(arm, "base")
-            v_tf, _ = _judge_arm(arm, "target_first")
-            if v_base != v_tf:
-                verdicts[arm] = (stats.INSUFFICIENT, [*r_base, f"target_first decision flip ({v_base} -> {v_tf})"])
-            else:
-                verdicts[arm] = (v_base, r_base)
-
-        def _rank(arm: str) -> tuple[int, float]:
-            v = verdicts[arm][0]
-            tier = 2 if v.startswith("CHANGE") else (1 if v == stats.INSUFFICIENT else 0)
-            return tier, gains_inc[arm]
-
-        lead = max(param_grid.keys(), key=_rank)
+        lead, verdicts = _study_verdicts(
+            cells, param_grid, layout_arr, era_names, blocks, MANDATORY_STRESSES, alpha_s,
+            delta_min, max_ruin_prob, max_outlay, ob, incumbent_descendant, incumbent_label,
+            require_secondary=True,
+        )
         receipt = None
         for arm in list(trials.keys()):
             v_label = verdicts[arm][0]

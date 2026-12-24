@@ -1,4 +1,4 @@
-"""Contractual MNQ accounts and bank-settled owner cash on a shared session clock.
+"""Contractual futures accounts and bank-settled owner cash on a shared session clock.
 
 Use the sim_core grid and event layout (day, decision, type, side, stop ticks,
 target ticks, ...). Prepare both tables once in historical order for a friction
@@ -16,10 +16,14 @@ from typing import NamedTuple
 import numpy as np
 from numba import njit, prange
 
+from .instruments import InstrumentSpec, load_instrument, round_trip_fee, to_ticks
 from .sim_core import (
     POINT, TICK, _V9, _V48, _bracket_exit, _eval_size, _funded_size,
     _native_ticks, _ratchet,
 )
+
+_MNQ = load_instrument("MNQ")
+_to_ticks = njit(cache=True)(to_ticks)
 
 
 @dataclass(frozen=True)
@@ -185,73 +189,63 @@ def _check_inputs(O, H, L, C, end, A, eo, E, entry, timed, stop, shifts):
 
 
 @njit
-def _entry(O, end, d, event, slip, shift):
+def _entry(O, end, d, event, slip, shift, incumbent=True, tick_size=TICK, whole_ticks=False):
     m, typ, side = int(event[1]), int(event[2]), int(event[3])
-    if not ((typ == 2 and 945 <= m + 1 < 1050) or (typ == 3 and 1110 <= m + 1 < 1275)):
+    if incumbent and not ((typ == 2 and 945 <= m + 1 < 1050) or (typ == 3 and 1110 <= m + 1 < 1275)):
         return -1, 0.0
     if m < end and isfinite(O[d, m]):
         for bar in range(m + 1, end + 1):
-            if isfinite(O[d, bar]):
-                return bar, O[d, bar] + side * (shift[d, typ] + slip[typ] * TICK)
+            o = O[d, bar]
+            if not isfinite(o):
+                continue
+            if whole_ticks:
+                offset = int(slip[typ]) + _to_ticks(shift[d, typ], tick_size, True)
+                return bar, (_to_ticks(o, tick_size) + side * offset) * tick_size
+            return bar, o + side * (shift[d, typ] + slip[typ] * tick_size)
     return -1, 0.0
 
 
 @njit
-def _walk_with_cutoff(O, H, L, C, end, d, bar, typ, side, entry, st, tg, timed, stop, touch, cutoff, stop_first):
-    """Bracket walk with explicit cutoff minute (<= min(1365, end) for generic mode) and tie order."""
+def _walk(O, H, L, C, end, d, bar, typ, side, entry, st, tg, timed, stop, touch, target_first=False):
+    """MNQ incumbents flatten on the next callback after their timed signal."""
     stp, tgp = entry - side * st * TICK, entry + side * tg * TICK
-    if cutoff < 0:
-        cutoff = 1095 if typ == 2 else 1290
-        flatten = False
-        for m in range(bar, end + 1):
-            o = O[d, m]
-            if not isfinite(o):
-                continue
-            if flatten:
-                return m, o - side * timed[typ] * TICK, 3
-            px, why = _bracket_exit(side, stp, tgp, o, H[d, m], L[d, m], C[d, m],
-                                    m == end, touch)
-            if why:
-                slip = stop[typ] if why == 1 else (timed[typ] if why == 3 else 0.0)
-                return m, px - side * slip * TICK, why
-            flatten = m >= cutoff
-        raise ValueError("Open position at a missing session endpoint")
-
-    # Generic / LucidPro mode: scheduled AND actual exit must occur at or before cutoff (<= min(1365, end)).
-    if cutoff == 0 or cutoff > end:
-        raise ValueError("Generic exit cutoff must be in 1..session_end")
-    tgp = (entry + side * tg * TICK) if tg > 0 else 0.0
-    for m in range(bar, cutoff + 1):
-        o, hi, lo, cl = O[d, m], H[d, m], L[d, m], C[d, m]
-        if not (isfinite(o) and isfinite(hi) and isfinite(lo) and isfinite(cl)):
+    cutoff = 1095 if typ == 2 else 1290
+    flatten = False
+    for m in range(bar, end + 1):
+        o = O[d, m]
+        if not isfinite(o):
             continue
-        if side * (o - stp) <= 0:
-            return m, o - side * stop[typ] * TICK, 1
-        if tg > 0 and side * (o - tgp) > 1e-12:
-            px = max(tgp, lo) if side > 0 else min(tgp, hi)
-            return m, px, 2
-        hs = lo <= stp if side > 0 else hi >= stp
-        if tg > 0:
-            ht = (hi >= tgp if touch else hi - tgp > 1e-12) if side > 0 else (lo <= tgp if touch else tgp - lo > 1e-12)
-        else:
-            ht = False
-        if hs and ht:
-            if stop_first:
-                return m, stp - side * stop[typ] * TICK, 1
-            return m, tgp, 2
-        if hs:
-            return m, stp - side * stop[typ] * TICK, 1
-        if ht:
-            return m, tgp, 2
-        if m == cutoff:
-            return m, cl - side * timed[typ] * TICK, 3
-    raise ValueError("Missing exit bar at or before scheduled cutoff")
+        if flatten:
+            return m, o - side * timed[typ] * TICK, 3
+        px, why = _bracket_exit(side, stp, tgp, o, H[d, m], L[d, m], C[d, m], m == end, touch, target_first)
+        if why:
+            slip = stop[typ] if why == 1 else (timed[typ] if why == 3 else 0.0)
+            return m, px - side * slip * TICK, why
+        flatten = m >= cutoff
+    raise ValueError("Open position at a missing session endpoint")
 
 
 @njit
-def _walk(O, H, L, C, end, d, bar, typ, side, entry, st, tg, timed, stop, touch):
-    """Bracket distances in ticks, anchored to the actual fill on both books."""
-    return _walk_with_cutoff(O, H, L, C, end, d, bar, typ, side, entry, st, tg, timed, stop, touch, -1, True)
+def _generic_bar(side, entry, st, tg, o, hi, lo, cl, timed, stop, touch, stop_first, at_end, whole_ticks):
+    """Specializes to integer ticks, or legacy MNQ prices with fractional measured slippage."""
+    epsilon = 0 if whole_ticks else 1e-12
+    stp, tgp = entry - side * st, entry + side * tg
+    if side * (o - stp) <= 0:
+        return o - side * stop, 1
+    if tg > 0 and side * (o - tgp) > epsilon:
+        if whole_ticks:
+            return tgp, 2
+        return (max(tgp, lo) if side > 0 else min(tgp, hi)), 2
+    hs = lo <= stp if side > 0 else hi >= stp
+    through = hi - tgp if side > 0 else tgp - lo
+    ht = tg > 0 and (through >= 0 if touch else through > epsilon)
+    if hs and (stop_first or not ht):
+        return stp - side * stop, 1
+    if ht:
+        return tgp, 2
+    if at_end:
+        return cl - side * timed, 3
+    return 0, 0
 
 
 @njit
@@ -303,6 +297,52 @@ class EvalOutcomes(NamedTuple):
     stop_first: bool
     incumbent_flag: np.ndarray
     cutoff_m: np.ndarray
+    tick_size: float
+    point_value: float
+    max_micros: int
+    whole_ticks: bool
+
+
+@njit
+def _gross_dollars(raw_pts_per_micro, tick_size, point_value, whole_ticks):
+    if whole_ticks:
+        return _to_ticks(raw_pts_per_micro, tick_size) * (tick_size * point_value)
+    return raw_pts_per_micro * point_value
+
+
+@njit
+def _walk_event(ev, d, k, typ, side, st, tg):
+    bar, entry = int(ev.fills[k, 0]), ev.fills[k, 1]
+    cutoff = int(ev.cutoff_m[k]) if ev.generic_mode else int(ev.end[d])
+    if ev.incumbent_flag[k]:
+        xb, xp, why = _walk(ev.O, ev.H, ev.L, ev.C, cutoff, d, bar, typ, side, entry,
+                            st, tg, ev.timed, ev.stop, ev.touch, ev.whole_ticks and not ev.stop_first)
+        return xb, xp, why, side * (xp - entry)
+
+    tick = ev.tick_size
+    entry_ticks = _to_ticks(entry, tick) if ev.whole_ticks else 0
+    for m in range(bar, cutoff + 1):
+        o, hi, lo, cl = ev.O[d, m], ev.H[d, m], ev.L[d, m], ev.C[d, m]
+        if not (isfinite(o) and isfinite(hi) and isfinite(lo) and isfinite(cl)):
+            continue
+        if ev.whole_ticks:
+            xt, reason = _generic_bar(
+                side, entry_ticks, st, tg, _to_ticks(o, tick), _to_ticks(hi, tick), _to_ticks(lo, tick),
+                _to_ticks(cl, tick), int(ev.timed[typ]), int(ev.stop[typ]), ev.touch, ev.stop_first, m == cutoff, True)
+            if reason:
+                return m, xt * tick, reason, side * (xt - entry_ticks) * tick
+        else:
+            xp, why = _generic_bar(side, entry, st * tick, tg * tick, o, hi, lo, cl, ev.timed[typ] * tick,
+                                   ev.stop[typ] * tick, ev.touch, ev.stop_first, m == cutoff, False)
+            if why:
+                return m, xp, why, side * (xp - entry)
+    raise ValueError("Missing exit bar at or before scheduled cutoff")
+
+
+@njit
+def _eval_walk(ev, d, k, typ, side, st, tg):
+    busy, _, _, pts = _walk_event(ev, d, k, typ, side, st, tg)
+    return busy, _gross_dollars(pts, ev.tick_size, ev.point_value, ev.whole_ticks)
 
 
 @njit
@@ -313,29 +353,26 @@ def eval_step_day(d, cash, floor_rel, A, eo, E, ev):
     model = cash
     busy = -1
     for k in range(eo[d], eo[d + 1]):
-        bar, px = int(ev.fills[k, 0]), ev.fills[k, 1]
-        if bar < 0 or E[k, 1] < busy:
+        if ev.fills[k, 0] < 0 or E[k, 1] < busy:
             continue
         typ, side = int(E[k, 2]), int(E[k, 3])
-        if ev.generic_mode and ev.incumbent_flag[k] == 0:
+        generic = ev.generic_mode and ev.incumbent_flag[k] == 0
+        if generic:
             ns = float(E[k, 4])
             # Zero disables the strategy target; the evaluation profit target still applies.
             nt = float(E[k, 5]) if E[k, 5] > 0 else np.inf
             if ns < 2:
                 continue
-            wide = ns * TICK
-            cutoff = int(ev.cutoff_m[k])
+            wide = ns * ev.tick_size
         else:
             ns, nt = _native_ticks(typ, side, E[k, 4], E[k, 5])
             wide = A[d] * (0.30 if typ == 2 else 0.20)
-            cutoff = -1
         n, st, tg = _eval_size(wide, ns, nt, min(model, cash), floor_rel, _AIM,
-                               _MAX_N, ev.internal, max(ev.internal, ev.real_fee))
+                               ev.max_micros, ev.internal, max(ev.internal, ev.real_fee),
+                               ev.tick_size, ev.point_value, generic)
         if n == 0:
             continue
-        busy, xp, _ = _walk_with_cutoff(ev.O, ev.H, ev.L, ev.C, int(ev.end[d]), d, bar, typ,
-                                        side, px, st, tg, ev.timed, ev.stop, ev.touch, cutoff, ev.stop_first)
-        gross = side * (xp - px) * POINT
+        busy, gross = _eval_walk(ev, d, k, typ, side, st, tg)
         model += n * (gross - ev.internal)
         cash += n * (gross - ev.real_fee)
         if cash >= _PASS - 1e-6:
@@ -356,7 +393,8 @@ def precompute_eval_outcomes(O, H, L, C, session_end, A, eo, E, slip_entry_ticks
     ev = EvalOutcomes(np.empty((len(A), 3)), O, H, L, C, session_end,
                       np.empty((len(E), 2)), slip_exit_ticks_by_type.copy(), slip_stop_ticks_by_type.copy(),
                       limit_on_touch, real_rt_fee, internal_cost_per_micro,
-                      False, True, np.ones(len(E), dtype=np.int8), np.full(len(E), -1, dtype=np.int64))
+                      False, True, np.ones(len(E), dtype=np.int8), np.full(len(E), -1, dtype=np.int64),
+                      TICK, POINT, _MAX_N, False)
     for d in range(len(A)):
         for k in range(eo[d], eo[d + 1]):
             ev.fills[k, 0], ev.fills[k, 1] = _entry(
@@ -367,100 +405,115 @@ def precompute_eval_outcomes(O, H, L, C, session_end, A, eo, E, slip_entry_ticks
 
 
 @njit
-def _entry_generic(O, end, d, event, slip, shift, is_incumbent, max_exit_m):
-    if is_incumbent:
-        return _entry(O, end, d, event, slip, shift)
-    m, typ, side, cutoff = int(event[1]), int(event[2]), int(event[3]), int(event[6])
-    limit = min(end, max_exit_m)
-    if cutoff <= 0 or cutoff > limit or m < 1 or m >= cutoff:
-        raise ValueError("Generic event decision/exit violates 0 < exit_m <= min(1365, session_end)")
-    if isfinite(O[d, m]):
-        for bar in range(m + 1, cutoff + 1):
-            if isfinite(O[d, bar]):
-                return bar, O[d, bar] + side * (shift[d, typ] + slip[typ] * TICK)
-    return -1, 0.0
+def _fill_entries(ev, A, eo, E, slip, shift, incumbent_only, generic_only):
+    for d in range(len(A)):
+        for k in range(eo[d], eo[d + 1]):
+            inc = ev.incumbent_flag[k] != 0
+            if (inc and (generic_only or not A[d] > 0)) or (incumbent_only and not inc):
+                ev.fills[k, 0], ev.fills[k, 1] = -1., 0.
+            else:
+                ev.fills[k, 0], ev.fills[k, 1] = _entry(
+                    ev.O, ev.cutoff_m[k], d, E[k], slip, shift, inc, ev.tick_size, ev.whole_ticks)
+
+
+def _generic_cache(O, H, L, C, session_end, A, eo, E, incumbent_flag, slip_entry, slip_exit, slip_stop,
+                   shift, touch, stop_first, max_exit_m, instrument, max_micros, news_flatten_m,
+                   real_rt_fee=None, internal=2.0, incumbent_only=False, generic_only=False):
+    nd = len(A)
+    whole_ticks = instrument is not None
+    spec = instrument or _MNQ
+    cap = _MAX_N if max_micros is None else max_micros
+    if (O.shape != H.shape or O.shape != L.shape or O.shape != C.shape or O.shape[0] != nd
+            or len(session_end) != nd or np.any(session_end >= O.shape[1]) or len(eo) != nd + 1
+            or eo[0] != 0 or eo[-1] != len(E) or np.any(eo[1:] < eo[:-1]) or len(incumbent_flag) != len(E)
+            or E.shape[1] < 7 or shift.shape != (nd, len(slip_entry)) or np.any(shift < 0)
+            or not np.isfinite(shift).all() or not 1 <= cap <= _MAX_N or cap != int(cap)):
+        raise ValueError("Inconsistent generic/composite grid, events or size limit")
+    for slip in (slip_entry, slip_exit, slip_stop):
+        if (slip.shape != (shift.shape[1],) or not np.isfinite(slip).all() or np.any(slip < 0)
+                or (whole_ticks and np.any(slip != np.floor(slip)))):
+            raise ValueError("Expected nonnegative slippage in whole ticks per sleeve")
+    inc = incumbent_flag != 0
+    if inc.any() and spec != _MNQ:
+        raise ValueError("Incumbent events require MNQ")
+    generic = E[~inc]
+    if (not np.isfinite(generic).all() or np.any(generic != np.floor(generic))
+            or np.any(generic[:, 4] < 1) or np.any(generic[:, 5] < 0)
+            or np.any(generic[:, 1] < 1) or np.any(generic[:, 1] >= generic[:, 6])
+            or np.any(E[:, 2] < 1) or np.any(E[:, 2] >= len(slip_entry)) or np.any(np.abs(E[:, 3]) != 1)):
+        raise ValueError("Expected whole-tick generic events with positive stop_ticks and dec_m < exit_m")
+
+    cutoff = np.repeat(np.minimum(session_end, max_exit_m), np.diff(eo)).astype(np.int64)
+    if not whole_ticks and news_flatten_m is None and np.any(generic[:, 6] > cutoff[~inc]):
+        raise ValueError("Generic event exit_m exceeds min(max_exit_m, session_end)")
+    cutoff[~inc] = np.minimum(cutoff[~inc], generic[:, 6])
+    if whole_ticks or news_flatten_m is not None:
+        # Incumbent column 6 holds raw risk. Its timed signal fills on the next open.
+        cutoff[inc] = np.minimum(cutoff[inc], np.where(E[inc, 2] == 2, 1096, 1291))
+    if news_flatten_m is not None:
+        if np.shape(news_flatten_m) != (len(E),):
+            raise ValueError("Expected a news limit for each event")
+        cutoff = np.minimum(cutoff, news_flatten_m).astype(np.int64)
+    fee = round_trip_fee(spec, 0., 0., 1, fee_per_unit_rt=real_rt_fee)
+    ev = EvalOutcomes(np.empty((nd, 3)), O, H, L, C, session_end, np.empty((len(E), 2)),
+                      slip_exit.copy(), slip_stop.copy(), touch, fee, internal, True, stop_first,
+                      incumbent_flag.copy(), cutoff, spec.tick_size, spec.point_value, int(cap), whole_ticks)
+    _fill_entries(ev, A, eo, E, slip_entry, shift, incumbent_only, generic_only)
+    return ev
 
 
 @njit
-def precompute_generic_funded_paths(O, H, L, C, session_end, A, eo, E, incumbent_flag,
-                                    slip_entry, slip_exit, slip_stop, half_edge_shift_pts,
-                                    limit_on_touch=False, stop_first=True, max_exit_m=1365,
-                                    funded_generic_only=False):
-    """Precompute funded paths for generic or composite (incumbent + generic) MNQ tapes."""
-    nd = len(A)
-    if (O.shape != H.shape or O.shape != L.shape or O.shape != C.shape
-            or O.shape[0] != nd or len(session_end) != nd or len(eo) != nd + 1
-            or eo[0] != 0 or eo[-1] != len(E) or len(incumbent_flag) != len(E) or E.shape[1] < 7):
-        raise ValueError("Inconsistent generic/composite grid or event inputs")
+def _generic_paths(A, eo, E, ev):
     paths = np.zeros((len(E), len(PATH_COLUMNS)))
-    for d in range(nd):
-        end = int(session_end[d])
+    for d in range(len(A)):
         for k in range(eo[d], eo[d + 1]):
-            inc = incumbent_flag[k] != 0
-            if (funded_generic_only and inc) or (inc and not A[d] > 0):
-                continue
-            bar, px = _entry_generic(O, end, d, E[k], slip_entry, half_edge_shift_pts, inc, max_exit_m)
-            if bar < 0:
+            if ev.fills[k, 0] < 0:
                 continue
             typ, side = int(E[k, 2]), int(E[k, 3])
-            if inc:
+            if ev.incumbent_flag[k]:
                 ns, nt = _native_ticks(typ, side, E[k, 4], E[k, 5])
                 wide = A[d] * (0.30 if typ == 2 else 0.20)
-                st = int(min(floor(wide / TICK + 1e-9), ns))
+                st = int(min(floor(wide / ev.tick_size + 1e-9), ns))
                 if st < 1:
                     continue
                 tg = min(2 * st, int(nt)) if nt > 0 else 2 * st
-                cutoff = -1
             else:
-                st = int(E[k, 4])
-                if st < 1:
-                    raise ValueError("Generic events require positive whole-tick stop_ticks >= 1")
-                tg = int(E[k, 5])
-                if tg < 0:
-                    raise ValueError("Generic events require nonnegative target_ticks")
-                cutoff = int(E[k, 6])
-                if cutoff <= 0 or cutoff > min(end, max_exit_m):
-                    raise ValueError("Generic event exit_m exceeds min(1365, session_end)")
-            xb, xp, why = _walk_with_cutoff(O, H, L, C, end, d, bar, typ, side, px, st, tg,
-                                            slip_exit, slip_stop, limit_on_touch, cutoff, stop_first)
-            if not inc and xb > min(end, max_exit_m):
-                raise ValueError("Actual generic exit exceeded min(1365, session_end)")
-            paths[k, 0], paths[k, 1], paths[k, 2] = st * TICK, xb, side * (xp - px)
-            paths[k, 3], paths[k, 4], paths[k, 5] = why, px, xp
+                st, tg = int(E[k, 4]), int(E[k, 5])
+            xb, xp, why, pts = _walk_event(ev, d, k, typ, side, st, tg)
+            paths[k, 0], paths[k, 1], paths[k, 2] = st * ev.tick_size, xb, pts
+            paths[k, 3], paths[k, 4], paths[k, 5] = why, ev.fills[k, 1], xp
     return paths
 
 
+def precompute_generic_funded_paths(O, H, L, C, session_end, A, eo, E, incumbent_flag,
+                                    slip_entry, slip_exit, slip_stop, half_edge_shift_pts,
+                                    limit_on_touch=False, stop_first=True, max_exit_m=1365,
+                                    funded_generic_only=False, *, instrument: InstrumentSpec | None = None,
+                                    max_micros: int | None = None, news_flatten_m=None):
+    """Funded fills in points. Each news limit is an exit minute, or zero to block that event."""
+    ev = _generic_cache(O, H, L, C, session_end, A, eo, E, incumbent_flag, slip_entry, slip_exit, slip_stop,
+                        half_edge_shift_pts, limit_on_touch, stop_first, max_exit_m, instrument,
+                        max_micros, news_flatten_m, generic_only=funded_generic_only)
+    return _generic_paths(A, eo, E, ev)
+
+
 @njit
+def _cache_first(A, eo, E, ev):
+    for d in range(len(A)):
+        ev.first[d, 0], ev.first[d, 1], ev.first[d, 2] = eval_step_day(d, 0.0, -_DD, A, eo, E, ev)
+
+
 def precompute_generic_eval_outcomes(O, H, L, C, session_end, A, eo, E, incumbent_flag,
                                      slip_entry, slip_exit, slip_stop, half_edge_shift_pts,
-                                     limit_on_touch=False, stop_first=True, real_rt_fee=1.0,
+                                     limit_on_touch=False, stop_first=True, real_rt_fee=None,
                                      internal_cost_per_micro=2.0, max_exit_m=1365,
-                                     eval_incumbent_only=False):
-    """Cache launch-day eval outcomes for generic or composite MNQ tapes using fleet_sim."""
-    nd = len(A)
-    cutoff_m = np.full(len(E), -1, dtype=np.int64)
-    for k in range(len(E)):
-        if incumbent_flag[k] == 0:
-            d = int(E[k, 0])
-            c = int(E[k, 6])
-            if c <= 0 or c > min(int(session_end[d]), max_exit_m):
-                raise ValueError("Generic eval exit_m exceeds min(1365, session_end)")
-            cutoff_m[k] = c
-    ev = EvalOutcomes(np.empty((nd, 3)), O, H, L, C, session_end,
-                      np.empty((len(E), 2)), slip_exit.copy(), slip_stop.copy(),
-                      limit_on_touch, real_rt_fee, internal_cost_per_micro,
-                      True, stop_first, incumbent_flag.copy(), cutoff_m)
-    for d in range(nd):
-        end = int(session_end[d])
-        for k in range(eo[d], eo[d + 1]):
-            inc = incumbent_flag[k] != 0
-            if (eval_incumbent_only and not inc) or (inc and not A[d] > 0):
-                ev.fills[k, 0], ev.fills[k, 1] = -1.0, 0.0
-            else:
-                ev.fills[k, 0], ev.fills[k, 1] = _entry_generic(
-                    O, end, d, E[k], slip_entry, half_edge_shift_pts, inc, max_exit_m)
-        ev.first[d, 0], ev.first[d, 1], ev.first[d, 2] = eval_step_day(
-            d, 0.0, -_DD, A, eo, E, ev)
+                                     eval_incumbent_only=False, *, instrument: InstrumentSpec | None = None,
+                                     max_micros: int | None = None, news_flatten_m=None):
+    """Cache fresh-day evaluations and the execution terms for state-dependent replays."""
+    ev = _generic_cache(O, H, L, C, session_end, A, eo, E, incumbent_flag, slip_entry, slip_exit, slip_stop,
+                        half_edge_shift_pts, limit_on_touch, stop_first, max_exit_m, instrument,
+                        max_micros, news_flatten_m, real_rt_fee, internal_cost_per_micro, eval_incumbent_only)
+    _cache_first(A, eo, E, ev)
     return ev
 
 
@@ -477,15 +530,16 @@ _NEW = _Account(0., -_DD, 0., 0., 0, 0)
 
 
 @njit
-def _retirement_room(yard, policy):
+def _retirement_room(yard, policy, tick_size=TICK, point_value=POINT):
     if policy.stuck_room_mode == 0:
         return policy.stuck_room_fixed
-    risk = min(100.0, 0.30 * yard) * POINT if yard > 0 else 0.0
+    risk = min(400 * tick_size, 0.30 * yard) * point_value if yard > 0 else 0.0
     return min(_DD - 0.01, policy.stuck_room_mult * risk)
 
 
 @njit
-def _funded_day(d, eo, E, P, state, policy):
+def _funded_day(d, eo, E, P, state, policy, tick_size=TICK, point_value=POINT, max_micros=_MAX_N,
+                whole_ticks=False):
     """Reconcile at the open, size from both books, then settle on firm cash."""
     cash = model = state.cash
     modeled_day = net = 0.
@@ -505,15 +559,15 @@ def _funded_day(d, eo, E, P, state, policy):
         # The precomputed stop is already capped and tick-aligned. Reuse the
         # exact Ledger 1 size and verified-room checks with that distance.
         n, _, _ = _funded_size(st, np.inf, 0., room, risk_frac, policy.f_min1_cap_frac,
-                               _V9.margin, _MAX_N, cost, room_cost)
+                               _V9.margin, max_micros, cost, room_cost, tick_size, point_value)
         if n == 0:
-            if st * POINT > policy.f_min1_cap_frac * room:
+            if _gross_dollars(st, tick_size, point_value, whole_ticks) > policy.f_min1_cap_frac * room:
                 vorb_block |= E[k, 2] == 2
                 vbreak_block |= E[k, 2] == 3
             continue
         vorb_taken |= E[k, 2] == 2
         busy = int(P[k, 1])
-        gross = P[k, 2] * POINT
+        gross = _gross_dollars(P[k, 2], tick_size, point_value, whole_ticks)
         modeled = n * (gross - cost)
         confirmed = n * (gross - policy.real_rt_fee)
         model += modeled
@@ -686,8 +740,21 @@ def _settle(receipt, wallet, settled, fees, escrow, rate, deduct):
     return wallet + receipt - extra, settled, escrow + extra
 
 
+@njit
+def _bank_approval(approvals, bank, j, lag, wallet, settled, fees, escrow, tax, tax_deduct, pending):
+    due = j + lag
+    if due == j:
+        wallet, settled, escrow = _settle(approvals, wallet, settled, fees, escrow, tax, tax_deduct)
+    elif due < len(bank):
+        bank[due] += approvals
+    else:
+        pending += approvals
+    return wallet, settled, escrow, pending
+
+
 @njit(cache=True)
-def _run_fleet(session_seq, A, eo, E, P, ev, p):
+def _run_fleet(session_seq, A, eo, E, P, ev, p, terms):
+    tick_size, point_value, max_micros, whole_ticks = terms
     horizon, n = len(session_seq), p.n_slots
     opening = p.opening_wallet if p.opening_wallet >= 0 else (2000. if n == 1 else 5000.)
     wallet = low = opening
@@ -739,7 +806,7 @@ def _run_fleet(session_seq, A, eo, E, P, ev, p):
         p5[:] = False
         # Retire below-threshold funded accounts before constructing the sibling snapshot
         # so a terminal sibling cannot force a P4 leader into a Law #3 pause.
-        ret_room = _retirement_room(A[d], p)
+        ret_room = _retirement_room(A[d], p, tick_size, point_value)
         for s in range(n):
             f = s // 5
             if phase[s] == _FUNDED and states[s].cash - states[s].floor < ret_room:
@@ -805,7 +872,8 @@ def _run_fleet(session_seq, A, eo, E, P, ev, p):
                     pauses += 1
                 else:
                     traded += 1
-                    state, net, amount, _, _, _ = _funded_day(d, eo, E, P, state, p)
+                    state, net, amount, _, _, _ = _funded_day(
+                        d, eo, E, P, state, p, tick_size, point_value, max_micros, whole_ticks)
                     states[s] = state
                     if net >= _ACTIVE_MIN:
                         idle[s] = 0
@@ -848,14 +916,8 @@ def _run_fleet(session_seq, A, eo, E, P, ev, p):
                             closures += 1
                             phase[s] = _EMPTY
         if approvals > 0:
-            due = j + p.settlement_lag
-            if due == j:
-                wallet, settled, escrow = _settle(approvals, wallet, settled, fees, escrow,
-                                                   tax, p.tax_deduct_fees)
-            elif due < horizon:
-                bank[due] += approvals
-            else:
-                pending += approvals
+            wallet, settled, escrow, pending = _bank_approval(
+                approvals, bank, j, p.settlement_lag, wallet, settled, fees, escrow, tax, p.tax_deduct_fees, pending)
 
     # Only live funded slots retain tickets and equity. Neither enters cash.
     tickets = 0
@@ -875,29 +937,46 @@ def _run_fleet(session_seq, A, eo, E, P, ev, p):
                        float(inactive), float(traded))
 
 
-@njit
-def simulate_fleet_path(session_seq, A, eo, E, P, evals, policy):
+def _fleet_terms(session_seq, A, eo, E, P, ev, policy, instrument, max_micros):
+    _validate(A, eo, E, P, ev, policy)
+    if np.any(session_seq < 0) or np.any(session_seq >= len(A)):
+        raise ValueError("Session index outside the precomputed grid")
+    if ev is not None:
+        if ((instrument is not None and (instrument.tick_size, instrument.point_value) != (ev.tick_size, ev.point_value))
+                or (max_micros is not None and max_micros != ev.max_micros)):
+            raise ValueError("Evaluation and funded execution terms must match")
+        return ev.tick_size, ev.point_value, ev.max_micros, ev.whole_ticks
+    spec = instrument or _MNQ
+    cap = _MAX_N if max_micros is None else max_micros
+    if not 1 <= cap <= _MAX_N or cap != int(cap):
+        raise ValueError("Invalid contract limit")
+    return spec.tick_size, spec.point_value, int(cap), instrument is not None
+
+
+def simulate_fleet_path(session_seq, A, eo, E, P, evals, policy, *, instrument: InstrumentSpec | None = None,
+                        max_micros: int | None = None):
     """Run one shared timeline. Set start_funded=True for one funded life per slot (evals may then be None).
 
     Counts refer to approvals. Pending dollars are split-adjusted and untaxed.
     Cooldowns skip full subsequent sessions. Peak draw counts replacement fees
     only. Retained equity is signed funded cash relative to the original balance.
     """
-    _validate(A, eo, E, P, evals, policy)
-    if np.any(session_seq < 0) or np.any(session_seq >= len(A)):
-        raise ValueError("Session index outside the precomputed grid")
-    return _run_fleet(session_seq, A, eo, E, P, evals, policy)
+    terms = _fleet_terms(session_seq, A, eo, E, P, evals, policy, instrument, max_micros)
+    return _run_fleet(session_seq, A, eo, E, P, evals, policy, terms)
+
+
+def simulate_fleet_batch(session_seqs, A, eo, E, P, evals, policy, *, instrument: InstrumentSpec | None = None,
+                         max_micros: int | None = None):
+    """B independent fleets in FLEET_COLUMNS order. Set NUMBA_NUM_THREADS=4."""
+    terms = _fleet_terms(session_seqs, A, eo, E, P, evals, policy, instrument, max_micros)
+    return _fleet_batch(session_seqs, A, eo, E, P, evals, policy, terms)
 
 
 @njit(parallel=True)
-def simulate_fleet_batch(session_seqs, A, eo, E, P, evals, policy):
-    """B independent fleets in FLEET_COLUMNS order. Set NUMBA_NUM_THREADS=4."""
-    _validate(A, eo, E, P, evals, policy)
-    if np.any(session_seqs < 0) or np.any(session_seqs >= len(A)):
-        raise ValueError("Session index outside the precomputed grid")
+def _fleet_batch(session_seqs, A, eo, E, P, evals, policy, terms):
     out = np.empty((len(session_seqs), len(FLEET_COLUMNS)))
     for b in prange(len(session_seqs)):
-        row = _run_fleet(session_seqs[b], A, eo, E, P, evals, policy)
+        row = _run_fleet(session_seqs[b], A, eo, E, P, evals, policy, terms)
         for col in range(len(FLEET_COLUMNS)):
             out[b, col] = row[col]
     return out

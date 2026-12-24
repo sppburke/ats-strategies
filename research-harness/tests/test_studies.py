@@ -18,8 +18,9 @@ import pyarrow.parquet as pq
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from harness import studies, tbbo
+from harness import data, fleet_sim as fleet, studies, tbbo
 from harness.data import RESEARCH, BarGrid, QuarantineError
+from harness.instruments import load_instrument, to_ticks
 from harness.stats import CHANGE, INSUFFICIENT, KEEP, TrialLedger
 
 SHA = "0" * 40
@@ -209,6 +210,37 @@ class RuleTests(unittest.TestCase):
 
 
 class LedgerTests(unittest.TestCase):
+    def test_open_registration_from_before_instrument_terms_resumes_unchanged(self):
+        # Serialized from studies._setup(studies.fleet_policy()) at 22dd4b46.
+        legacy = {
+            "policy": {
+                "reserves_5": [2000., 2000., 2000., 2000., 0.], "min_request": 500.,
+                "qualifying_days_req": 0, "payout_downtime_sessions": 1, "post_p5_close_firm": True,
+                "sibling_closure_on_p5": True, "sync_law3_max_pause": 10, "f_min1_cap_frac": 0.2,
+                "stuck_room_mode": 0, "stuck_room_fixed": 400., "stuck_room_mult": 5.,
+                "internal_cost_per_micro": 2., "opening_wallet": 5000., "vps_monthly_usd": 50.,
+                "tax_rate": 0.39, "tax_deduct_fees": True, "settlement_lag": 2, "canary_gate": True,
+                "stagger": 3, "rebuy_cooldown": 3, "freeze_after_fails": 2, "freeze_sessions": 5,
+                "stop_after_fails": 3, "inactivity_sessions": 21, "start_funded": False,
+                "dual_book_payout_check": False, "f_day_cap_p1": 300., "f_day_cap_repeat": 300.,
+                "f_risk1": 0.075, "f_risk2": 0.10,
+            },
+            "fleets": {"lucid": {"n_slots": 5, "lucid_eval_fee": 156.10},
+                       "boxcar": {"n_slots": 5, "lucid_eval_fee": 145.},
+                       "combined": {"n_slots": 10, "lucid_eval_fee": 156.10, "boxcar_eval_fee": 145.}},
+            "B": 8, "seed": 20261222, "blocks": [21, 63], "horizon": 252, "friction_version": 2,
+        }
+        years = {(studies.SCORED[0], studies.MAIN_BLOCK): np.zeros((8, 1, 252))}
+        inputs = {"unadj_dev": SimpleNamespace(grid=SimpleNamespace(cutoff_utc=RESEARCH[1]), years=years)}
+        with tempfile.TemporaryDirectory() as folder:
+            ledger = TrialLedger(Path(folder) / "trials.jsonl")
+            ledger.seed_prior_trials()
+            trial = ledger.preregister("Q1", "baseline", legacy, "unadj_dev < 2026-08-01T00:00:00Z", SHA)
+            before = ledger.path.read_bytes()
+            arms = {"baseline": studies._setup(studies.fleet_policy())}
+            self.assertEqual(studies.register_trials(ledger, "Q1", arms, inputs, "f" * 40), {"baseline": trial})
+            self.assertEqual(ledger.path.read_bytes(), before)
+
     def test_registering_twice_adds_nothing_and_a_new_design_does(self):
         def inputs(B):
             years = {(studies.SCORED[0], studies.MAIN_BLOCK): np.zeros((B, 1, 252))}
@@ -230,6 +262,150 @@ class LedgerTests(unittest.TestCase):
             self.assertFalse(set(rerun.values()) & set(trials.values()))
             other = studies.register_trials(ledger, "Q1", arms, inputs(9), SHA)
             self.assertFalse(set(other.values()) & set(trials.values()))
+
+
+class PropExecutionTests(unittest.TestCase):
+    @staticmethod
+    def tape(n, price, end=4):
+        bars = np.full((4, n, end + 1), price, dtype=float)
+        events = np.column_stack((np.arange(n), np.tile([1, 1, 1, 3, 5, end], (n, 1)))).astype(float)
+        return (*bars, np.full(n, end), np.full(n, 400.), np.arange(n + 1), events, np.zeros(n, np.int8),
+                np.zeros(4), np.zeros(4), np.zeros(4), np.zeros((n, 4)))
+
+    def test_legacy_phase1_fractional_pricing_and_fleet_cash(self):
+        args = self.tape(24, 15000.)
+        _, H, _, C, _, A, eo, E, _, entry, timed, stop, shift = args
+        H[:, 3] = C[:, 3] = 15125.
+        E[:, 4:] = (200, 0, 3)
+        entry[1], timed[1], stop[1], shift[:, 1] = 1.71, 2.73, 0.22, 0.127
+        P = fleet.precompute_generic_funded_paths(*args)
+        ev = fleet.precompute_generic_eval_outcomes(*args)
+        np.testing.assert_array_equal(P[0], [50., 3., 123.76299999999901, 3., 15000.5545, 15124.3175])
+        np.testing.assert_array_equal(ev.first[0], [3050., -2000., 1.])
+        policy = studies.fleet_policy(reserves=(2000.,) * 5, n_slots=5, dual_book_payout_check=True)
+        out = fleet.simulate_fleet_batch(np.arange(24)[None, :], A, eo, E, P, ev, policy)
+        np.testing.assert_array_equal(out[0], [
+            2633.081705999978, 5022.894599999966, 0., 624.4, 50., 1715.4128939999869, 7633.081705999978,
+            4843.9, 0., 0., 0., 0., 17., 10936.247999999905, 4., 0., 3., 0., 0., 0., 0., 0., 35.,
+        ])
+
+    def test_six_hand_worked_trades_on_both_books(self):
+        for symbol, price, dollars in (("MNQ", 15000., 0.50), ("MES", 5000., 1.25), ("MGC", 2567.7, 1.)):
+            with self.subTest(symbol=symbol):
+                spec = load_instrument(symbol)
+                tick = spec.tick_size
+                args = self.tape(6, price)
+                O, H, L, C, end, A, eo, E = args[:8]
+                L[0, 2] = 2567.4 if symbol == "MGC" else price - 3 * tick
+                H[1, 2] = price + 6 * tick
+                O[2, 3] = L[2, 3] = price - 8 * tick
+                H[3, 2], L[3, 2] = price + 6 * tick, L[0, 2]
+                C[4, 4] = H[4, 4] = price + 2 * tick
+                end[5], E[5, 3] = 3, -1
+                C[5, 3] = L[5, 3] = price - tick
+                P = fleet.precompute_generic_funded_paths(*args, instrument=spec, max_micros=3)
+                ev = fleet.precompute_generic_eval_outcomes(*args, instrument=spec, max_micros=3)
+                deltas = np.array([-3, 5, -8, -3, 2, 1])
+                np.testing.assert_array_equal(P[:, 1], [2, 2, 3, 2, 4, 3])
+                np.testing.assert_array_equal(P[:, 2], deltas * tick)
+                np.testing.assert_array_equal(P[:, 3], [1, 2, 1, 1, 3, 3])
+                self.assertEqual(to_ticks(P[0, 5], tick), to_ticks(L[0, 2], tick))
+                expected = 3 * (deltas * dollars - spec.fee_per_unit_rt)
+                np.testing.assert_array_equal(ev.first[:, 0], expected)
+                pol = studies.fleet_policy(start_funded=True, real_rt_fee=spec.fee_per_unit_rt)
+                out = fleet.simulate_fleet_batch(np.arange(6)[:, None], A, eo, E, P, ev, pol)
+                np.testing.assert_array_equal(out[:, fleet.FLEET_COLUMNS.index("retained_account_equity")], expected)
+                target = fleet.precompute_generic_funded_paths(*args, instrument=spec, stop_first=False)
+                self.assertEqual(target[3, 2], 5 * tick)
+
+    def test_fractional_shift_and_whole_tick_distances(self):
+        spec = load_instrument("MGC")
+        args = self.tape(1, 2567.7)
+        E, _, entry, timed, stop, shift = args[7:]
+        E[0, 4], shift[0, 1], entry[1], timed[1], stop[1] = 10, 0.16, 1, 3, 2
+        P = fleet.precompute_generic_funded_paths(*args, instrument=spec)
+        self.assertEqual([to_ticks(px, 0.1) for px in P[0, 4:]], [25680, 25674])
+        self.assertEqual(to_ticks(P[0, 2], 0.1), -6)
+        for field in (E[:, 4], E[:, 5], entry, timed, stop):
+            field[0] += 0.5
+            for price in (fleet.precompute_generic_funded_paths, fleet.precompute_generic_eval_outcomes):
+                with self.assertRaises(ValueError):
+                    price(*args, instrument=spec)
+            field[0] -= 0.5
+
+    def test_incumbent_ambiguous_bar_target_first_sensitivity(self):
+        args = self.tape(1, 100., end=1096)
+        _, high, low, _, _, _, _, events, flags = args[:9]
+        events[0, 1:] = (944, 2, 1, 4, 4, 0)
+        flags[0] = 1
+        high[0, 945], low[0, 945] = 102., 99.
+        spec = load_instrument("MNQ")
+        legacy = fleet.precompute_funded_paths(*args[:8], *args[9:])
+        np.testing.assert_array_equal(legacy[0], [1., 945., -1., 1., 100., 99.])
+        for first, expected in ((True, legacy), (False, [[1., 945., 1., 2., 100., 101.]])):
+            paths = fleet.precompute_generic_funded_paths(*args, instrument=spec, stop_first=first)
+            np.testing.assert_array_equal(paths, expected)
+            ev = fleet.precompute_generic_eval_outcomes(*args, instrument=spec, stop_first=first)
+            self.assertEqual(ev.first[0, 0], 8 * ((-2. if first else 2.) - 1.))
+        np.testing.assert_array_equal(fleet.precompute_generic_funded_paths(*args, stop_first=False), legacy)
+
+    def test_whole_tick_target_gaps_fill_at_the_limit(self):
+        args = self.tape(2, 100.)
+        O, H, L, C = args[:4]
+        args[7][:, 5] = 4
+        args[7][1, 3] = -1
+        O[:, 3], H[:, 3], L[:, 3], C[:, 3] = [103., 97.], [104., 98.], [102., 96.], [103., 97.]
+        spec = load_instrument("MES")
+        paths = fleet.precompute_generic_funded_paths(*args, instrument=spec)
+        np.testing.assert_array_equal(paths[:, 1:], [[3., 1., 2., 100., 101.], [3., 1., 2., 100., 99.]])
+        ev = fleet.precompute_generic_eval_outcomes(*args, instrument=spec, max_micros=1)
+        np.testing.assert_array_equal(ev.first[:, 0], [5. - spec.fee_per_unit_rt] * 2)
+        legacy = fleet.precompute_generic_funded_paths(*args)
+        np.testing.assert_array_equal(legacy[:, 5], [102., 98.])
+
+    def test_dollar_risk_and_firm_limit_on_funded_replay(self):
+        for symbol, contracts in (("MNQ", 40), ("MES", 20), ("MGC", 25)):
+            with self.subTest(symbol=symbol):
+                spec = load_instrument(symbol)
+                args = self.tape(1, 5000.)
+                _, H, _, C, _, A, eo, E = args[:8]
+                E[0, 4:6] = (6, 0)
+                H[0, 4] = C[0, 4] = 5000. + 10 * spec.tick_size
+                P = fleet.precompute_generic_funded_paths(*args, instrument=spec)
+                ev = fleet.precompute_generic_eval_outcomes(*args, instrument=spec)
+                policy = studies.fleet_policy(start_funded=True, real_rt_fee=spec.fee_per_unit_rt)
+                result = fleet.simulate_fleet_path(np.array([0]), A, eo, E, P, ev, policy)
+                net = 10 * (spec.tick_size * spec.point_value) - spec.fee_per_unit_rt
+                self.assertEqual(result.retained_account_equity, contracts * net)
+                with self.assertRaisesRegex(ValueError, "execution terms"):
+                    fleet.simulate_fleet_path(np.array([0]), A, eo, E, P, ev, policy, max_micros=3)
+
+    def test_firm_and_news_ceiling_apply_to_both_event_types(self):
+        args = self.tape(5, 15000., end=1155)
+        E, flags = args[7:9]
+        flags[:2] = 1
+        E[:2, 1:] = (944, 2, 1, 400, 0, 0)
+        args[-1][:, 2] = 0.18
+        terms = dict(instrument=load_instrument("MNQ"), max_exit_m=1100,
+                     news_flatten_m=np.array([980, 1155, 980, 1155, 0]))
+        P = fleet.precompute_generic_funded_paths(*args, **terms)
+        ev = fleet.precompute_generic_eval_outcomes(*args, **terms)
+        np.testing.assert_array_equal(ev.cutoff_m, [980, 1096, 980, 1100, 0])
+        np.testing.assert_array_equal(P[:, 1], ev.cutoff_m)
+        self.assertEqual(ev.fills[4, 0], -1)
+
+    def test_adjustment_provenance_survives_loaders(self):
+        bars = pd.DataFrame({"time": [pd.Timestamp("2026-07-30 09:30")],
+                             "ts": [pd.Timestamp("2026-07-30 14:29Z")],
+                             **{col: [5000.] for col in data.OHLCV}})
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bars.parquet"
+            bars.to_parquet(path)
+            self.assertEqual(data.load_nt_backadj("research", path).price_adjustment, "back_adjusted")
+            self.assertEqual(data.load_unadj_dev(path).price_adjustment, "unadjusted")
+            for adjustment in ("back_adjusted", "unadjusted"):
+                grid = data.load_instrument_bars(path, load_instrument("MES"), price_adjustment=adjustment)
+                self.assertEqual(grid.price_adjustment, adjustment)
 
 
 class StudyTests(unittest.TestCase):
