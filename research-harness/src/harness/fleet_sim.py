@@ -192,23 +192,27 @@ def _check_inputs(O, H, L, C, end, A, eo, E, entry, timed, stop, shifts):
 def _entry(O, end, d, event, slip, shift, incumbent=True, tick_size=TICK, whole_ticks=False):
     m, typ, side = int(event[1]), int(event[2]), int(event[3])
     if incumbent and not ((typ == 2 and 945 <= m + 1 < 1050) or (typ == 3 and 1110 <= m + 1 < 1275)):
-        return -1, 0.0
+        return -1, 0.0, 0.0
     if m < end and isfinite(O[d, m]):
         for bar in range(m + 1, end + 1):
             o = O[d, bar]
             if not isfinite(o):
                 continue
             if whole_ticks:
-                offset = int(slip[typ]) + _to_ticks(shift[d, typ], tick_size, True)
-                return bar, (_to_ticks(o, tick_size) + side * offset) * tick_size
-            return bar, o + side * (shift[d, typ] + slip[typ] * tick_size)
-    return -1, 0.0
+                anchor_ticks = _to_ticks(o, tick_size) + side * int(slip[typ])
+                shift_ticks = _to_ticks(shift[d, typ], tick_size, True)
+                return bar, (anchor_ticks + side * shift_ticks) * tick_size, anchor_ticks * tick_size
+            # Preserve the exact fractional fill expression so zero-shift and legacy prices stay ULP-identical.
+            fill_px = o + side * (shift[d, typ] + slip[typ] * tick_size)
+            anchor_px = o + side * slip[typ] * tick_size
+            return bar, fill_px, anchor_px
+    return -1, 0.0, 0.0
 
 
 @njit
-def _walk(O, H, L, C, end, d, bar, typ, side, entry, st, tg, timed, stop, touch, target_first=False):
+def _walk(O, H, L, C, end, d, bar, typ, side, anchor, st, tg, timed, stop, touch, target_first=False):
     """MNQ incumbents flatten on the next callback after their timed signal."""
-    stp, tgp = entry - side * st * TICK, entry + side * tg * TICK
+    stp, tgp = anchor - side * st * TICK, anchor + side * tg * TICK
     cutoff = 1095 if typ == 2 else 1290
     flatten = False
     for m in range(bar, end + 1):
@@ -226,10 +230,10 @@ def _walk(O, H, L, C, end, d, bar, typ, side, entry, st, tg, timed, stop, touch,
 
 
 @njit
-def _generic_bar(side, entry, st, tg, o, hi, lo, cl, timed, stop, touch, stop_first, at_end, whole_ticks):
+def _generic_bar(side, anchor, st, tg, o, hi, lo, cl, timed, stop, touch, stop_first, at_end, whole_ticks):
     """Specializes to integer ticks, or legacy MNQ prices with fractional measured slippage."""
     epsilon = 0 if whole_ticks else 1e-12
-    stp, tgp = entry - side * st, entry + side * tg
+    stp, tgp = anchor - side * st, anchor + side * tg
     if side * (o - stp) <= 0:
         return o - side * stop, 1
     if tg > 0 and side * (o - tgp) > epsilon:
@@ -261,7 +265,7 @@ def precompute_funded_paths(O, H, L, C, session_end, A, eo, E, slip_entry_ticks_
             continue
         end = int(session_end[d])
         for k in range(eo[d], eo[d + 1]):
-            bar, px = _entry(O, end, d, E[k], slip_entry_ticks_by_type, half_edge_shift_pts)
+            bar, px, anchor = _entry(O, end, d, E[k], slip_entry_ticks_by_type, half_edge_shift_pts)
             if bar < 0:
                 continue
             typ, side = int(E[k, 2]), int(E[k, 3])
@@ -271,7 +275,7 @@ def precompute_funded_paths(O, H, L, C, session_end, A, eo, E, slip_entry_ticks_
             if st < 1:
                 continue
             tg = min(2 * st, int(nt)) if nt > 0 else 2 * st
-            xb, xp, why = _walk(O, H, L, C, end, d, bar, typ, side, px, st, tg,
+            xb, xp, why = _walk(O, H, L, C, end, d, bar, typ, side, anchor, st, tg,
                                 slip_exit_ticks_by_type, slip_stop_ticks_by_type, limit_on_touch)
             paths[k, 0], paths[k, 1], paths[k, 2] = st * TICK, xb, side * (xp - px)
             paths[k, 3], paths[k, 4], paths[k, 5] = why, px, xp
@@ -301,6 +305,7 @@ class EvalOutcomes(NamedTuple):
     point_value: float
     max_micros: int
     whole_ticks: bool
+    anchor_px: np.ndarray
 
 
 @njit
@@ -312,27 +317,28 @@ def _gross_dollars(raw_pts_per_micro, tick_size, point_value, whole_ticks):
 
 @njit
 def _walk_event(ev, d, k, typ, side, st, tg):
-    bar, entry = int(ev.fills[k, 0]), ev.fills[k, 1]
+    bar, entry, anchor = int(ev.fills[k, 0]), ev.fills[k, 1], ev.anchor_px[k]
     cutoff = int(ev.cutoff_m[k]) if ev.generic_mode else int(ev.end[d])
     if ev.incumbent_flag[k]:
-        xb, xp, why = _walk(ev.O, ev.H, ev.L, ev.C, cutoff, d, bar, typ, side, entry,
+        xb, xp, why = _walk(ev.O, ev.H, ev.L, ev.C, cutoff, d, bar, typ, side, anchor,
                             st, tg, ev.timed, ev.stop, ev.touch, ev.whole_ticks and not ev.stop_first)
         return xb, xp, why, side * (xp - entry)
 
     tick = ev.tick_size
     entry_ticks = _to_ticks(entry, tick) if ev.whole_ticks else 0
+    anchor_ticks = _to_ticks(anchor, tick) if ev.whole_ticks else 0
     for m in range(bar, cutoff + 1):
         o, hi, lo, cl = ev.O[d, m], ev.H[d, m], ev.L[d, m], ev.C[d, m]
         if not (isfinite(o) and isfinite(hi) and isfinite(lo) and isfinite(cl)):
             continue
         if ev.whole_ticks:
             xt, reason = _generic_bar(
-                side, entry_ticks, st, tg, _to_ticks(o, tick), _to_ticks(hi, tick), _to_ticks(lo, tick),
+                side, anchor_ticks, st, tg, _to_ticks(o, tick), _to_ticks(hi, tick), _to_ticks(lo, tick),
                 _to_ticks(cl, tick), int(ev.timed[typ]), int(ev.stop[typ]), ev.touch, ev.stop_first, m == cutoff, True)
             if reason:
                 return m, xt * tick, reason, side * (xt - entry_ticks) * tick
         else:
-            xp, why = _generic_bar(side, entry, st * tick, tg * tick, o, hi, lo, cl, ev.timed[typ] * tick,
+            xp, why = _generic_bar(side, anchor, st * tick, tg * tick, o, hi, lo, cl, ev.timed[typ] * tick,
                                    ev.stop[typ] * tick, ev.touch, ev.stop_first, m == cutoff, False)
             if why:
                 return m, xp, why, side * (xp - entry)
@@ -394,10 +400,10 @@ def precompute_eval_outcomes(O, H, L, C, session_end, A, eo, E, slip_entry_ticks
                       np.empty((len(E), 2)), slip_exit_ticks_by_type.copy(), slip_stop_ticks_by_type.copy(),
                       limit_on_touch, real_rt_fee, internal_cost_per_micro,
                       False, True, np.ones(len(E), dtype=np.int8), np.full(len(E), -1, dtype=np.int64),
-                      TICK, POINT, _MAX_N, False)
+                      TICK, POINT, _MAX_N, False, np.empty(len(E)))
     for d in range(len(A)):
         for k in range(eo[d], eo[d + 1]):
-            ev.fills[k, 0], ev.fills[k, 1] = _entry(
+            ev.fills[k, 0], ev.fills[k, 1], ev.anchor_px[k] = _entry(
                 O, int(session_end[d]), d, E[k], slip_entry_ticks_by_type, half_edge_shift_pts)
         ev.first[d, 0], ev.first[d, 1], ev.first[d, 2] = eval_step_day(
             d, 0.0, -_DD, A, eo, E, ev)
@@ -410,9 +416,9 @@ def _fill_entries(ev, A, eo, E, slip, shift, incumbent_only, generic_only):
         for k in range(eo[d], eo[d + 1]):
             inc = ev.incumbent_flag[k] != 0
             if (inc and (generic_only or not A[d] > 0)) or (incumbent_only and not inc):
-                ev.fills[k, 0], ev.fills[k, 1] = -1., 0.
+                ev.fills[k, 0], ev.fills[k, 1], ev.anchor_px[k] = -1., 0., 0.
             else:
-                ev.fills[k, 0], ev.fills[k, 1] = _entry(
+                ev.fills[k, 0], ev.fills[k, 1], ev.anchor_px[k] = _entry(
                     ev.O, ev.cutoff_m[k], d, E[k], slip, shift, inc, ev.tick_size, ev.whole_ticks)
 
 
@@ -457,7 +463,8 @@ def _generic_cache(O, H, L, C, session_end, A, eo, E, incumbent_flag, slip_entry
     fee = round_trip_fee(spec, 0., 0., 1, fee_per_unit_rt=real_rt_fee)
     ev = EvalOutcomes(np.empty((nd, 3)), O, H, L, C, session_end, np.empty((len(E), 2)),
                       slip_exit.copy(), slip_stop.copy(), touch, fee, internal, True, stop_first,
-                      incumbent_flag.copy(), cutoff, spec.tick_size, spec.point_value, int(cap), whole_ticks)
+                      incumbent_flag.copy(), cutoff, spec.tick_size, spec.point_value, int(cap), whole_ticks,
+                      np.empty(len(E)))
     _fill_entries(ev, A, eo, E, slip_entry, shift, incumbent_only, generic_only)
     return ev
 
@@ -725,7 +732,7 @@ def _validate(A, eo, E, P, ev, p):
     if not p.start_funded:
         if ev is None:
             raise ValueError("Evaluation outcomes required for clean starts")
-        if (len(ev.first) != len(A) or len(ev.fills) != len(E)
+        if (len(ev.first) != len(A) or len(ev.fills) != len(E) or len(ev.anchor_px) != len(E)
                 or ev.real_fee != p.real_rt_fee or ev.internal != p.internal_cost_per_micro):
             raise ValueError("Evaluation outcomes must match the grid and fee scenario")
 

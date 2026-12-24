@@ -95,8 +95,10 @@ def compute_causal_half_edge_shift(dates, trade_session, trade_sleeve, trade_pts
 def realized_haircut_summary(raw_pts, shifted_pts, sleeves, era_mask, *, sleeve_names=None):
     """Realized haircut per sleeve, as % of the raw mean, over the trades in one era's mask.
 
-    A shifted entry moves its stop and target too, so the haircut is measured, not assumed
-    to be 50%. NaN when the raw mean is not positive.
+    Stops and targets stay anchored to the unshifted slip-adjusted entry while the causal
+    shift lags era means, starts after warmup, and rounds to whole ticks in whole-tick
+    modes, so the realized haircut is measured rather than assumed to be 50%. NaN when the
+    raw mean is not positive.
     """
     raw = np.asarray(raw_pts, dtype=np.float64)
     shifted = np.asarray(shifted_pts, dtype=np.float64)

@@ -115,6 +115,8 @@ class PropStudies(unittest.TestCase):
         self.assertIn(result["lead"], ARMS)
 
     def test_gold_half_edge_uses_prior_whole_ticks(self):
+        from harness.instruments import to_ticks
+
         g = grid("MGC", self.dates[:3], True)
         spec = load_instrument("MGC")
         yard = np.full(3, 400.)
@@ -123,11 +125,134 @@ class PropStudies(unittest.TestCase):
         for gains in ([43, 43], [42, 44]):
             with self.subTest(gains=gains):
                 g.H[:2, 971] = g.C[:2, 971] = g.O[:2, 971] + np.array(gains) * spec.tick_size
+                g.L[2, 971] = g.O[2, 971] - 80 * spec.tick_size
+                g.H[2, 971] = g.C[2, 971] = g.O[2, 971] + 30 * spec.tick_size
+                p_base, ev_base, _ = lucid_bridge.price_phase1_tape(
+                    g, yard, *tape, lucid_bridge.SCENARIOS["base"], instrument=spec, warmup_end_date=g.dates[2])
                 paths, ev, _ = lucid_bridge.price_phase1_tape(
                     g, yard, *tape, lucid_bridge.SCENARIOS["half_edge"], instrument=spec, warmup_end_date=g.dates[2])
                 expected = (25677 + 22) * spec.tick_size
+                self.assertEqual(ev.fills.shape, (3, 2))
+                self.assertEqual(ev.anchor_px.shape, (3,))
                 self.assertEqual(paths[2, 4], expected)
                 self.assertEqual(ev.fills[2, 1], expected)
+                self.assertEqual(ev.anchor_px[2], 25677 * spec.tick_size)
+                # 80-tick dip survives the unshifted 100-tick stop (moved stop at -78 ticks would stop out).
+                np.testing.assert_array_equal(paths[2, [0, 1, 3, 5]], p_base[2, [0, 1, 3, 5]])
+                self.assertEqual(to_ticks(paths[2, 2], spec.tick_size), to_ticks(p_base[2, 2], spec.tick_size) - 22)
+                st_base, _ = sim._eval_day(2, yard, tape[0], tape[1], ev_base, sim._NEW)
+                st_half, _ = sim._eval_day(2, yard, tape[0], tape[1], ev, sim._NEW)
+                # 5 contracts * 22 ticks * $1/tick = $110 exact deduction on MFFU evaluation replay.
+                self.assertAlmostEqual(st_half.confirmed_profit, st_base.confirmed_profit - 110.0)
+
+    def test_half_edge_execution(self):
+        from harness.instruments import to_ticks
+
+        mnq = load_instrument("MNQ")
+        tick = mnq.tick_size
+        # Include 2026-01-28 (FOMC 1200) so MFFU funded news blackout diverges causally from MFFU evaluation.
+        dates = [str(d.date()) for d in pd.bdate_range("2023-05-19", periods=12)] + [
+            str(d.date()) for d in pd.bdate_range("2026-01-19", periods=12)
+        ]
+        self.assertIn("2026-01-28", dates)
+        fomc_d = dates.index("2026-01-28")
+
+        def dip_grid(adjusted=False):
+            g = grid("MNQ", dates, adjusted=adjusted)
+            g.L[:, 1190] = g.O[:, 1190] - 60 * tick
+            g.H[:, 1190] = g.C[:, 1190] = g.O[:, 1190] + 80 * tick
+            g.O[:, 1191:1206] = g.H[:, 1191:1206] = g.L[:, 1191:1206] = g.C[:, 1191:1206] = g.C[:, 1190:1191]
+            # Move FOMC day after minute 1195 so funded blackout (+80t) and eval (+160t) produce distinct causal shifts.
+            g.O[fomc_d, 1196:1206] = g.H[fomc_d, 1196:1206] = g.L[fomc_d, 1196:1206] = g.C[fomc_d, 1196:1206] = (
+                g.O[fomc_d, 1190] + 160 * tick
+            )
+            return g
+
+        def dip_strat(g, instrument, params):
+            return np.asarray([(d, 1189, 1, 1, params["stop"], 0, 1205) for d in range(len(g.days))
+                               if np.isfinite(g.C[d, 1189])], dtype=np.int64).reshape(-1, 7)
+
+        arms = {"s100": {"stop": 100}, "s120": {"stop": 120}}
+        for firm in ("boxcar", "mffu"):
+            with self.subTest(firm=firm):
+                lpath = self.root / f"he_{firm}.jsonl"
+                rpath = self.root / f"he_{firm}.md"
+                res = prop.run_prop_study(
+                    f"he_{firm}_mnq", dip_grid(False), dip_strat, arms, list(arms),
+                    phase="phase2", firm=firm, symbol="MNQ", study_s=4, B=4, blocks=(2, 4), horizon=21,
+                    secondary_grid=dip_grid(True), ledger_path=lpath, report_out=rpath,
+                    allow_small_b_synthetic=True, git_sha="b" * 40, warmup_sessions=1, **CAPS,
+                )
+                self.assertEqual(res["ledger_head"], stats.TrialLedger(lpath).verify_chain())
+                rows = [r for r in lpath.read_text().splitlines() if r.strip()]
+                self.assertEqual(sum('"PRE_REGISTERED"' in r for r in rows), sum('"COMPLETED"' in r for r in rows))
+                he_rows = [r for r in res["rows"] if r["series"] == "primary" and r["scenario"] == "half_edge" and r["arm"] == "s100"]
+                self.assertEqual(len(he_rows), 2)
+
+        # Direct MFFU verification: FOMC blackout flattens funded at 1195 while eval survives -60-tick dip under half_edge.
+        g = dip_grid(False)
+        yard = np.full(len(dates), 400.)
+        E = dip_strat(g, mnq, {"stop": 100})
+        tape = lucid_bridge.build_phase1_tape(g, yard, E, mode="standalone")
+        eo, E_t = tape[0], tape[1]
+        limits = sim.news_flatten_m(dates, E_t, g.O)
+        self.assertEqual(limits[fomc_d], 1195)
+        sc_base = {**lucid_bridge.SCENARIOS["base"], "rt_fee": 1.90}
+        sc_half = {**lucid_bridge.SCENARIOS["half_edge"], "rt_fee": 1.90}
+        p_b, ev_b, _ = lucid_bridge.price_phase1_tape(
+            g, yard, *tape, sc_base, instrument=mnq, max_micros=30, max_exit_m=1325,
+            news_flatten_m=limits, warmup_end_date=dates[1])
+        p_h, ev_h, _ = lucid_bridge.price_phase1_tape(
+            g, yard, *tape, sc_half, instrument=mnq, max_micros=30, max_exit_m=1325,
+            news_flatten_m=limits, warmup_end_date=dates[1])
+        self.assertEqual((int(p_h[fomc_d, 1]), int(ev_h.cutoff_m[fomc_d])), (1195, 1205))
+        np.testing.assert_array_equal(p_h[1:, [0, 1, 3, 5]], p_b[1:, [0, 1, 3, 5]])
+        self.assertTrue(all(to_ticks(p_h[d, 2], tick) == to_ticks(p_b[d, 2], tick) - 40 for d in range(1, len(dates))))
+        # Next session reflects distinct causal histories: funded shift stays 40 ticks while eval shift rises to 42 ticks.
+        self.assertEqual(to_ticks(p_h[fomc_d + 1, 4] - p_b[fomc_d + 1, 4], tick), 40)
+        self.assertEqual(to_ticks(ev_h.fills[fomc_d + 1, 1] - ev_h.anchor_px[fomc_d + 1], tick), 42)
+        st_b_next, _ = sim._eval_day(fomc_d + 1, yard, eo, E_t, ev_b, sim._NEW)
+        st_h_next, _ = sim._eval_day(fomc_d + 1, yard, eo, E_t, ev_h, sim._NEW)
+        self.assertAlmostEqual(st_h_next.confirmed_profit, st_b_next.confirmed_profit - 210.0)
+        # Under half_edge (h=40t), 10-micro MFFU eval survives -60-tick dip and earns +$181/day (base +$381/day).
+        st_b, _ = sim._eval_day(1, yard, eo, E_t, ev_b, sim._NEW)
+        st_h, _ = sim._eval_day(1, yard, eo, E_t, ev_h, sim._NEW)
+        self.assertAlmostEqual(st_b.confirmed_profit, 381.0)
+        self.assertAlmostEqual(st_h.confirmed_profit, 181.0)
+        batch_no_fail = sim.simulate_mffu_batch(np.full((1, 10), 1, dtype=np.int64), yard, eo, E_t, p_h, ev_h, sim.MffuPolicy())
+        self.assertEqual(fleet.FleetResult(*batch_no_fail[0]).eval_fails, 0.0)
+        # Observable simulate_mffu_batch pass where old moved stop (-94t) stops out on a -96t dip while unshifted (-100t) passes.
+        g_pass = grid("MNQ", dates[:2], adjusted=False)
+        g_pass.H[0, 1190] = g_pass.C[0, 1190] = g_pass.O[0, 1190] + 12 * tick
+        g_pass.L[1, 1190] = g_pass.O[1, 1190] - 96 * tick
+        g_pass.H[1, 1190] = g_pass.C[1, 1190] = g_pass.O[1, 1190] + 180 * tick
+        g_pass.O[:, 1191:1206] = g_pass.H[:, 1191:1206] = g_pass.L[:, 1191:1206] = g_pass.C[:, 1191:1206] = g_pass.C[:, 1190:1191]
+        y_pass = np.full(2, 400.)
+        E_pass = dip_strat(g_pass, mnq, {"stop": 100})
+        t_pass = lucid_bridge.build_phase1_tape(g_pass, y_pass, E_pass, mode="standalone")
+        p_pass, ev_pass, _ = lucid_bridge.price_phase1_tape(
+            g_pass, y_pass, *t_pass, sc_half, instrument=mnq, max_micros=30, max_exit_m=1325, warmup_end_date=dates[1])
+        batch_pass = sim.simulate_mffu_batch(
+            np.full((1, 5), 1, dtype=np.int64), y_pass, t_pass[0], t_pass[1], p_pass, ev_pass, sim.MffuPolicy())
+        res_pass = fleet.FleetResult(*batch_pass[0])
+        self.assertEqual((res_pass.eval_passes, res_pass.eval_fails), (3.0, 0.0))
+
+        # Stateful Boxcar evaluation stall: 40 micros * (+80 - 40 = +40t -> $19/micro = $760/day) reaches $2,280
+        # on day 3; day-4 target recomputes to 42 ticks -> (42 - 40)*$0.50 - $1.00 = $0.00 net -> inactivity closure.
+        sc_box = lucid_bridge.SCENARIOS["half_edge"]
+        p_box, ev_box, _ = lucid_bridge.price_phase1_tape(
+            g, yard, *tape, sc_box, instrument=mnq, max_micros=40, max_exit_m=1365, warmup_end_date=dates[1])
+        c, f, status = 0.0, -2000.0, 0
+        for _ in range(3):
+            c, f, status = fleet.eval_step_day(1, c, f, yard, eo, E_t, ev_box)
+        self.assertEqual((c, f, status), (2280.0, 100.0, 0))
+        c4, f4, status4 = fleet.eval_step_day(1, c, f, yard, eo, E_t, ev_box)
+        self.assertEqual((c4, f4, status4), (2280.0, 100.0, 0))
+        box_pol = fleet.FleetPolicy(n_slots=1, reserves_5=np.zeros(5), canary_gate=False, stagger=0,
+                                    lucid_eval_fee=145., vps_monthly_usd=0.)
+        box_res = fleet.simulate_fleet_path(np.full(24, 1, dtype=np.int64), yard, eo, E_t, p_box, ev_box, box_pol,
+                                            instrument=mnq, max_micros=40)
+        self.assertEqual((box_res.eval_passes, box_res.inactivity_closures, box_res.eval_fails), (0.0, 1.0, 1.0))
 
     def test_coverage_does_not_rewrite_verdict(self):
         for symbol, news, transfer in (("MGC", None, False), ("MES", None, False),

@@ -352,8 +352,8 @@ def generate_events(grid, instrument, params):
 | `dec_m` | The minute whose close made the decision |
 | `sleeve` | A code from `SLEEVES`, 1 or higher |
 | `side` | 1 for long, -1 for short |
-| `stop_ticks` | Whole ticks from the fill. 0 means no stop, and the direct account skips those trades because it sizes from the stop |
-| `target_ticks` | Whole ticks from the fill. 0 means no target |
+| `stop_ticks` | Whole ticks from the slip-adjusted entry anchor (unshifted under `half_edge`). 0 means no stop, and the direct account skips those trades because it sizes from the stop |
+| `target_ticks` | Whole ticks from the slip-adjusted entry anchor (unshifted under `half_edge`). 0 means no target |
 | `exit_m` | Close the trade at this minute's close, at the latest. 0 means the session close |
 
 [`packs/example_orb/strategy.py`](packs/example_orb/strategy.py) is a complete example in under 60 lines, and it runs unchanged on ES, MNQ and SPY.
@@ -361,7 +361,7 @@ def generate_events(grid, instrument, params):
 **How the engine fills**
 
 - **Entry:** the open of the next bar after `dec_m`, plus slippage. Without a later bar there's no trade.
-- **Stop and target:** measured from the actual fill. The entry bar itself can already hit them.
+- **Stop and target:** measured from the slip-adjusted execution fill (`open + side * slippage`); during the `half_edge` stress test they stay anchored to that unshifted price so `half_edge` deducts the full causal shift without shrinking stops or letting targets escape. The entry bar itself can already hit them.
 - **Stop:** fills at the stop price, or at the open if the bar opens beyond it, plus slippage. Gap losses are never capped.
 - **Target:** a limit order. Price has to trade one tick through it. It gets no slippage and no price improvement.
 - **Both in one bar:** the stop counts first.
@@ -576,7 +576,7 @@ Then commit the ledger and the report together, with `ledger_head` in the commit
    | Run | What changes |
    |---|---|
    | `base` | Nothing. The profile's fees, no slippage |
-   | `half_edge` | Entries get worse by half the average gain per trade so far (rounded to whole ticks), using earlier sessions only. The report gives the realized haircut |
+   | `half_edge` | Entries get worse by half the average gain per trade so far (rounded to whole ticks), using earlier sessions only, while stops and targets stay anchored to the unshifted opening price (leaving `slippage_1x`/`slippage_2x` fill-anchored). The report gives the realized haircut |
    | `stress_fee` | The all-in stress fee replaces the per-unit fee |
    | `slippage_1x`, `slippage_2x` | One and two times the profile's slippage |
    | `target_first` | A bar that touches both counts as a win |
