@@ -162,6 +162,10 @@ class PropStudies(unittest.TestCase):
             g.L[:, 1190] = g.O[:, 1190] - 60 * tick
             g.H[:, 1190] = g.C[:, 1190] = g.O[:, 1190] + 80 * tick
             g.O[:, 1191:1206] = g.H[:, 1191:1206] = g.L[:, 1191:1206] = g.C[:, 1191:1206] = g.C[:, 1190:1191]
+            # Move FOMC day after minute 1195 so funded blackout (+80t) and eval (+160t) produce distinct causal shifts.
+            g.O[fomc_d, 1196:1206] = g.H[fomc_d, 1196:1206] = g.L[fomc_d, 1196:1206] = g.C[fomc_d, 1196:1206] = (
+                g.O[fomc_d, 1190] + 160 * tick
+            )
             return g
 
         def dip_strat(g, instrument, params):
@@ -204,6 +208,12 @@ class PropStudies(unittest.TestCase):
         self.assertEqual((int(p_h[fomc_d, 1]), int(ev_h.cutoff_m[fomc_d])), (1195, 1205))
         np.testing.assert_array_equal(p_h[1:, [0, 1, 3, 5]], p_b[1:, [0, 1, 3, 5]])
         self.assertTrue(all(to_ticks(p_h[d, 2], tick) == to_ticks(p_b[d, 2], tick) - 40 for d in range(1, len(dates))))
+        # Next session reflects distinct causal histories: funded shift stays 40 ticks while eval shift rises to 42 ticks.
+        self.assertEqual(to_ticks(p_h[fomc_d + 1, 4] - p_b[fomc_d + 1, 4], tick), 40)
+        self.assertEqual(to_ticks(ev_h.fills[fomc_d + 1, 1] - ev_h.anchor_px[fomc_d + 1], tick), 42)
+        st_b_next, _ = sim._eval_day(fomc_d + 1, yard, eo, E_t, ev_b, sim._NEW)
+        st_h_next, _ = sim._eval_day(fomc_d + 1, yard, eo, E_t, ev_h, sim._NEW)
+        self.assertAlmostEqual(st_h_next.confirmed_profit, st_b_next.confirmed_profit - 210.0)
         # Under half_edge (h=40t), 10-micro MFFU eval survives -60-tick dip and earns +$181/day (base +$381/day).
         st_b, _ = sim._eval_day(1, yard, eo, E_t, ev_b, sim._NEW)
         st_h, _ = sim._eval_day(1, yard, eo, E_t, ev_h, sim._NEW)

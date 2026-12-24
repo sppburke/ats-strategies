@@ -96,8 +96,9 @@ def realized_haircut_summary(raw_pts, shifted_pts, sleeves, era_mask, *, sleeve_
     """Realized haircut per sleeve, as % of the raw mean, over the trades in one era's mask.
 
     Stops and targets stay anchored to the unshifted slip-adjusted entry while the causal
-    shift lags era means, starts after warmup, and rounds to whole ticks, so the realized
-    haircut is measured rather than assumed to be 50%. NaN when the raw mean is not positive.
+    shift lags era means, starts after warmup, and rounds to whole ticks in whole-tick
+    modes, so the realized haircut is measured rather than assumed to be 50%. NaN when the
+    raw mean is not positive.
     """
     raw = np.asarray(raw_pts, dtype=np.float64)
     shifted = np.asarray(shifted_pts, dtype=np.float64)

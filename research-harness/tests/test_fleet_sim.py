@@ -249,9 +249,12 @@ class ExecutionTests(unittest.TestCase):
         ev1 = precompute_eval_outcomes(*s.args())
         c0_h, f0_h, st0_h = ev1.first[0]
         self.assertLess(c0_h, c0_b)
-        # Base day 1 target is 37.0 pts (fills at 10037.25 -> pass); post-haircut day 1 needs 39.0 pts (-> open).
-        self.assertEqual(eval_step_day(1, c0_b, f0_b, *s.args()[5:8], ev0)[2], 1)
-        self.assertEqual(eval_step_day(1, c0_h, f0_h, *s.args()[5:8], ev1)[2], 0)
+        # Base day 1 target is 37.0 pts (fills at 10037.0 on high=10037.25 -> pass, $3,069);
+        # post-haircut day 1 needs 39.0 pts (falls through to timed exit -> open, $1,023).
+        res_b = eval_step_day(1, c0_b, f0_b, *s.args()[5:8], ev0)
+        res_h = eval_step_day(1, c0_h, f0_h, *s.args()[5:8], ev1)
+        self.assertEqual((res_b[0], res_b[2]), (3069.0, 1))
+        self.assertEqual((res_h[0], res_h[2]), (1023.0, 0))
         # Real measured_1 entry slip (6.85 ticks = 1.7125 pts) moves tgp to 10041.7125 (needs high > 10041.7125).
         ms = Bars(1, 300.)
         ms.entry[2], ms.timed[2], ms.stop[2] = 6.85, 0.57, 0.0

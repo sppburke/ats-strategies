@@ -939,6 +939,7 @@ class StudyTests(unittest.TestCase):
     def test_half_edge_execution(self):
         # 1. Breakout ES study with absolute half_edge: all 8 early trades pay causal whole-tick shift (40.0%).
         res = self.study("ES", relative_half_edge=False)
+        self.check_study(res, "no_trade")
         cut = res["haircut"]["longer"]["early"]["ORB"]
         self.assertEqual((cut["n"], cut["raw_mean"], cut["shifted_mean"]), (8, 3.125, 1.875))
         self.assertAlmostEqual(cut["haircut_pct"], 40.0)
