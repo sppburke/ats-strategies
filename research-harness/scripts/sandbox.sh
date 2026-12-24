@@ -21,6 +21,7 @@ fi
 REAL_HOME="$HOME"
 INCOMING_CRED_ROOTS=(
     "${CLAUDE_CONFIG_DIR:-}"
+    "${CLAUDE_DA3_HOME:-}"
     "${MULTICODEX_HOME:-}"
     "${MULTICODEX_DEFAULT_CODEX_HOME:-}"
     "${CODEX_HOME:-}"
@@ -596,6 +597,7 @@ if [[ -n "$WORKER_PACK" ]]; then
         if [[ -n "$AGENT_CONFIG_DIR" ]]; then
             CLEAN_ENV+=(
                 CLAUDE_CONFIG_DIR="$AGENT_CONFIG_DIR"
+                CLAUDE_DA3_HOME="$AGENT_CONFIG_DIR"
                 CODEX_HOME="$AGENT_CONFIG_DIR"
             )
         fi

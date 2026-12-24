@@ -1454,6 +1454,99 @@ class Suite(Harness):
             self.assertNotIn("completedByReader", out.stdout)
             self.assertNotIn("1987.65", out.stdout)
 
+    def test_forensic_opus_launcher_uses_claude_da3_and_fails_over_to_multicodex(self):
+        opus_path = ROOT / "forensic_opus_agent.sh"
+        opus_src = opus_path.read_text(encoding="utf-8")
+        self.assertIn("claude-da3", opus_src)
+        self.assertIsNone(
+            re.search(r"\bclaude-da(?!3\b)\w*\b", opus_src),
+            "forensic_opus_agent.sh must not reference claude-da4 or unnumbered claude-da anywhere",
+        )
+
+        with tempfile.TemporaryDirectory(prefix="forensic_da3_e2e_") as td:
+            tdp = Path(td)
+            fake_home = tdp / "home"
+            fake_state = tdp / "state"
+            fake_bin = tdp / "bin"
+            for d in (fake_home, fake_state, fake_bin):
+                d.mkdir(mode=0o700)
+            trace_file = tdp / "trace.log"
+
+            for decoy in ("claude-da4", "claude-da", "claude"):
+                p = fake_bin / decoy
+                p.write_text(f"#!/usr/bin/env bash\necho DECOY_{decoy} >> '{trace_file}'\nexit 99\n", encoding="utf-8")
+                p.chmod(0o700)
+
+            da3_bin = fake_bin / "claude-da3"
+            da3_bin.write_text(
+                "#!/usr/bin/env bash\n"
+                f"echo claude-da3 >> '{trace_file}'\n"
+                "cat <<'EOF'\n"
+                "# Fake Opus Report\n"
+                "DA3_PRIMARY_REPORT_OK\n"
+                "```json\n"
+                "[{\"id\":\"SPD-TEST\",\"status\":\"VERIFIED\"}]\n"
+                "```\n"
+                "EOF\n"
+                "exit 0\n",
+                encoding="utf-8",
+            )
+            da3_bin.chmod(0o700)
+
+            mc_bin = fake_bin / "multicodex"
+            mc_bin.write_text(
+                "#!/usr/bin/env bash\n"
+                f"echo multicodex >> '{trace_file}'\n"
+                "OUT=''\n"
+                "while [[ $# -gt 0 ]]; do\n"
+                "  if [[ \"$1\" == '-o' ]]; then OUT=\"$2\"; shift 2; else shift; fi\n"
+                "done\n"
+                "cat <<'EOF' > \"$OUT\"\n"
+                "# Fake Astra Failover Report\n"
+                "MULTICODEX_FAILOVER_REPORT_OK\n"
+                "```json\n"
+                "[{\"id\":\"SPD-FALLBACK\",\"status\":\"VERIFIED\"}]\n"
+                "```\n"
+                "EOF\n"
+                "exit 0\n",
+                encoding="utf-8",
+            )
+            mc_bin.chmod(0o700)
+
+            env = {
+                **os.environ,
+                "HOME": str(fake_home),
+                "ATS_TELEMETRY_DIR": str(fake_state),
+                "ATS_FORENSIC_ALLOW_TRADING_HOURS": "1",
+                "PATH": f"{fake_bin}:/usr/bin:/bin",
+            }
+            history_log = fake_state / "forensic" / "history.log"
+            latest_md = fake_state / "forensic" / "LATEST.md"
+
+            r1 = subprocess.run(["bash", str(opus_path)], env=env, capture_output=True, text=True, timeout=30)
+            self.assertEqual(r1.returncode, 0, (r1.stdout, r1.stderr))
+            self.assertEqual(trace_file.read_text(encoding="utf-8").splitlines(), ["claude-da3"])
+            h1 = history_log.read_text(encoding="utf-8").splitlines()[-1]
+            self.assertIn("RC=0 runner=claude-da3:opus-5.6-max", h1)
+            self.assertIn("DA3_PRIMARY_REPORT_OK", latest_md.read_text(encoding="utf-8"))
+
+            trace_file.unlink()
+            da3_bin.write_text(
+                "#!/usr/bin/env bash\n"
+                f"echo claude-da3_limit >> '{trace_file}'\n"
+                "echo 'You have hit your limit'\n"
+                "exit 0\n",
+                encoding="utf-8",
+            )
+            da3_bin.chmod(0o700)
+
+            r2 = subprocess.run(["bash", str(opus_path)], env=env, capture_output=True, text=True, timeout=30)
+            self.assertEqual(r2.returncode, 0, (r2.stdout, r2.stderr))
+            self.assertEqual(trace_file.read_text(encoding="utf-8").splitlines(), ["claude-da3_limit", "multicodex"])
+            h2 = history_log.read_text(encoding="utf-8").splitlines()[-1]
+            self.assertIn("RC=0 runner=multicodex:astra-6.3-ultra", h2)
+            self.assertIn("MULTICODEX_FAILOVER_REPORT_OK", latest_md.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()
