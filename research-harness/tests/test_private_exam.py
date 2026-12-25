@@ -292,6 +292,20 @@ class DevTrainAndPrivateExamTests(unittest.TestCase):
         with self.assertRaises(AssertionError):
             lucid_bridge.verify_causality_suite(grid, inst, quarter_peeker, {})
 
+        # Rare auxiliary sleeve (sleeve_id=3 on days 37 & 41 among 120 causal sleeve_id=1 events)
+        # peeking 5 bars ahead evades pooled quantiles but is caught by per-sleeve decision probes.
+        def rare_sleeve_peeker(g, _inst, _params):
+            rows = []
+            for d in range(len(g.dates)):
+                if np.isfinite(g.C[d, 120]):
+                    rows.append((d, 120, 1, 1, 40, 120, 130))
+                if d in (37, 41) and np.isfinite(g.C[d, 125]):
+                    rows.append((d, 120, 3, 1, 40, 120, 130))
+            return np.asarray(rows, dtype=np.int64).reshape(-1, 7)
+
+        with self.assertRaises(AssertionError):
+            lucid_bridge.verify_causality_suite(grid, inst, rare_sleeve_peeker, {})
+
         with tempfile.TemporaryDirectory() as td:
             pack = Path(td) / "alpha_solvency"
             _write_locked_pack(pack, _CAUSAL_STRATEGY_SRC)
