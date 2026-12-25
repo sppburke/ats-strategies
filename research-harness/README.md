@@ -137,7 +137,7 @@ scripts/run_phase1_worker.sh --phase phase3 --slot 9 --pack metals_candidate
 PYTHONPATH=src python3 -B -m harness.registry --phase phase3 status
 ```
 
-For a committed study, add `--study-script run_study.py --mechanism "$KEY" --params-json "$DESIGN"` to the worker command. Generate the design with `harness.prop_bridge.build_prop_reservation_payload` and serialize it with `json.dumps`. Match the threshold flags and optional `--hypothesis-family` to that design. Pass `primary_grid=None` to `run_prop_study` so the worker loads the verified feeds. Use the host's `HARNESS_STUDY_S` and the pack's `ledger/trials.jsonl`.
+For a committed study, add `--study-script run_study.py --mechanism "$KEY" --params-json "$DESIGN"` to the worker command (omit any explicit `--runner` flag or pass `--runner auto`; `--min-mem-gib` may remain). Generate the design with `harness.prop_bridge.build_prop_reservation_payload` and serialize it with `json.dumps`. Match the threshold flags and optional `--hypothesis-family` to that design. Pass `primary_grid=None` to `run_prop_study` so the worker loads the verified feeds. Use the host's `HARNESS_STUDY_S` and the pack's `ledger/trials.jsonl`.
 
 The host locks the registry directory during admission. A mechanism keeps its original family across phases, including exploratory transfers. Each family shares one study counter across registries. The `mnq_incumbent` family requires at least 113,231 prior trials. Independent families keep a zero starting count on retries. The host checks the pack ledger and the one-gibibyte index budget before allocating a study number. The study checks the complete design, code version and input digests before scoring.
 

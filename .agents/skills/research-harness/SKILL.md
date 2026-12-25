@@ -51,7 +51,7 @@ scripts/run_phase1_worker.sh --phase phase3 --slot 9 --pack metals_candidate
 PYTHONPATH=src python3 -B -m harness.registry --phase phase3 status
 ```
 
-For a committed study, add `--study-script run_study.py --mechanism "$KEY" --params-json "$DESIGN"` to the worker command. Generate the design with `harness.prop_bridge.build_prop_reservation_payload` and serialize it with `json.dumps`. Match the threshold flags and optional `--hypothesis-family` to that design. Pass `primary_grid=None` to `run_prop_study` so the worker loads the verified feeds. Use the host's `HARNESS_STUDY_S` and the pack's `ledger/trials.jsonl`.
+For a committed study, add `--study-script run_study.py --mechanism "$KEY" --params-json "$DESIGN"` to the worker command (omit any explicit `--runner` flag or pass `--runner auto`; `--min-mem-gib` may remain). Generate the design with `harness.prop_bridge.build_prop_reservation_payload` and serialize it with `json.dumps`. Match the threshold flags and optional `--hypothesis-family` to that design. Pass `primary_grid=None` to `run_prop_study` so the worker loads the verified feeds. Use the host's `HARNESS_STUDY_S` and the pack's `ledger/trials.jsonl`.
 
 `scripts/sandbox.sh --mode=sweep --worker-pack "$PACK" --phase "$PHASE"` binds two MNQ bars and their manifest. Phases 1 and 2 also get the quote and boundary files. Only Phase 3 gets the extra three bars and manifest in `data/phase3/`. Agent mode gets zero market files. Registries are read-only in both modes. Verify actual file hashes before spending a study number. Established families spend across registries, with at least 113,231 prior trials.
 
