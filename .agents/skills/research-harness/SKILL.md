@@ -46,7 +46,7 @@ HARNESS_QUARANTINE_FILES=/path/a:/path/b \
 Active research is locked exclusively to **Phase 1 LucidPro `$50K` (`DLL_OFF`) MNQ** (`2026-12-25`), launching new Stage-1 workers via `--phase phase1 --dev-train --runner multicodex --concurrency <N>` (generic, unpinned `multicodex exec`, currently capped at `N = 1` simultaneous research agent, unlocking `90m` / `8c` / `12G` RAM for maximum depth per loop; `--runner claude` / `--runner claude-da` remain available when needed; zero new `agy-neon-xhigh` launches; Phase 2/3 flags and alternate runner paths remain dormant in code ready for future owner-directed switches).
 
 ```bash
-scripts/run_phase1_worker.sh --phase phase1 --slot 1 --runner multicodex --pack lucid_candidate
+scripts/run_phase1_worker.sh --phase phase1 --slot 1 --dev-train --runner multicodex --concurrency 1 --min-mem-gib 10 --pack lucid_candidate
 PYTHONPATH=src python3 -B -m harness.registry --phase phase1 status
 ```
 
