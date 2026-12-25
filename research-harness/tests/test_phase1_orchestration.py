@@ -1888,6 +1888,12 @@ class Phase1PortableTests(unittest.TestCase):
             "mes_session_volume_2010_20261028.parquet",
             '2026-11-24-replication/_data/*_1min.csv',
             '$(basename "$f")" != "MNQ_m1.parquet"',
+            'MARKET_DATA_ROOTS=("/mnt/data/market-data")',
+            'MARKET_DATA_HUBS=("/mnt/data/market-data/local")',
+            '"$md_hub"/derived/mnq-context/holdout/*',
+            '"$md_hub"/futures/databento/*20261028*',
+            '"$md_hub"/futures/databento/*/*20261028*',
+            '"$md_hub"/futures/ninjatrader-1m/bars/*_m1.parquet',
         ):
             self.assertIn(mask_pat, sb_txt)
         self.assertIn("ALLOW_HIGH_LOAD=1", wk_txt)
@@ -2637,6 +2643,28 @@ echo "GENERAL_MASK_OK"
                 )
                 self.assertIn("SWEEP_MNQ_Q_OK", r0_sw_mnq.stdout)
 
+                # General mode masks /mnt/data/market-data credentials, holdout context, and post-cutoff databento/NT files.
+                synth_md_root = cstate_base / "synth_market_data"
+                synth_md_hub = synth_md_root / "local"
+                synth_md_env = synth_md_root / ".env.vendors"
+                synth_md_ctx_ho = synth_md_hub / "derived" / "mnq-context" / "holdout" / "daily_context.parquet"
+                synth_md_dbn = synth_md_hub / "futures" / "databento" / "glbx-mdp3-20100606-20261028.mnq-fut.ohlcv-1m.dbn"
+                synth_md_bbo = synth_md_hub / "futures" / "databento" / "bbo-1m" / "glbx-mdp3-20190505-20261028.mnq-v0.bbo-1m.dbn.zst"
+                synth_md_nt_mes = synth_md_hub / "futures" / "ninjatrader-1m" / "bars" / "MES_m1.parquet"
+                synth_md_nt_mnq = synth_md_hub / "futures" / "ninjatrader-1m" / "bars" / "MNQ_m1.parquet"
+                for sp in (synth_md_env, synth_md_ctx_ho, synth_md_dbn, synth_md_bbo, synth_md_nt_mes, synth_md_nt_mnq):
+                    sp.parent.mkdir(parents=True, exist_ok=True)
+                    sp.write_bytes(b"HUB_SENTINEL")
+                r0_md = subprocess.run(
+                    [str(self.WS / "scripts" / "sandbox.sh"), "--mode=sweep", "--allow-high-load", "--", "bash", "-c",
+                     f'set -e; test -c "{synth_md_env}"; test ! -s "{synth_md_env}"; '
+                     f'test -c "{synth_md_ctx_ho}"; test -c "{synth_md_dbn}"; test -c "{synth_md_bbo}"; '
+                     f'test -c "{synth_md_nt_mes}"; test -f "{synth_md_nt_mnq}"; echo "HUB_GENERAL_MASK_OK"'],
+                    env={**env_base, "MARKET_DATA_ROOT": str(synth_md_root)},
+                    capture_output=True, text=True, check=True,
+                )
+                self.assertIn("HUB_GENERAL_MASK_OK", r0_md.stdout)
+
                 # 1. Stage-1 agent confinement: denied reads + denied write outside pack + RO papers query & research-brief
                 check_cmd = f"""
 set -e
@@ -2646,6 +2674,8 @@ test ! -e "{state}/data/phase3"
 test ! -e "{state}/data/phase3/mes_nt_backadj_dev_2019_20260731.parquet"
 test ! -e "{sibling_dir}/secret_sibling.txt"
 test ! -e "/mnt/data/ats-strategies-backtests/2026-12-08-per-future/data/bars/MNQ_m1.parquet"
+test ! -e "/mnt/data/market-data/local/futures/ninjatrader-1m/bars/MNQ_m1.parquet"
+test ! -e "/mnt/data/market-data/.env.vendors"
 test ! -e "/mnt/data/ats-strategies/PROP_FIRM_STRATEGY_MAP.md"
 test -r /etc/resolv.conf
 test -r "{state}/inputs/execution_physics.json"

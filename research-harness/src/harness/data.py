@@ -31,13 +31,28 @@ STATE_ROOT = (
     else (_DEFAULT_STATE if (not (ROOT / 'data').exists() and _DEFAULT_STATE.exists()) else ROOT)
 )
 BACKTESTS_ROOT = Path(os.environ.get('HARNESS_BACKTESTS_DIR', '/mnt/data/ats-strategies-backtests'))
+MARKET_DATA_ROOT = Path(os.environ.get('MARKET_DATA_ROOT', '/mnt/data/market-data'))
+MARKET_DATA_HUB = Path(os.environ.get('MARKET_DATA_HUB', str(MARKET_DATA_ROOT / 'local')))
+
+
+def _resolve_hub_path(hub_rel: str, legacy: Path) -> Path:
+    """Prefer canonical `/mnt/data/market-data/local/<hub_rel>` unless absent on disk."""
+    candidate = MARKET_DATA_HUB / hub_rel
+    return candidate if candidate.exists() else legacy
+
+
 MNQ_PACK = ROOT / 'packs' / 'mnq_fast50k'
 UNADJ_DEV = STATE_ROOT / 'data' / 'mnq_unadj_dev_2019_20260731.parquet'
 NT_BACKADJ_DEV = STATE_ROOT / 'data' / 'mnq_nt_backadj_dev_2019_20260731.parquet'
 DEV_TRAIN_DIR = STATE_ROOT / 'data' / 'dev_train'
 UNADJ_TRAIN = DEV_TRAIN_DIR / 'mnq_unadj_train_2019_20231231.parquet'
 NT_BACKADJ_TRAIN = DEV_TRAIN_DIR / 'mnq_nt_backadj_train_2019_20231231.parquet'
-NT_BACKADJ = BACKTESTS_ROOT / '2026-12-08-per-future' / 'data' / 'bars' / 'MNQ_m1.parquet'
+_LEGACY_NT_BACKADJ = BACKTESTS_ROOT / '2026-12-08-per-future' / 'data' / 'bars' / 'MNQ_m1.parquet'
+NT_BACKADJ = (
+    _LEGACY_NT_BACKADJ
+    if os.environ.get('HARNESS_BACKTESTS_DIR')
+    else _resolve_hub_path('futures/ninjatrader-1m/bars/MNQ_m1.parquet', _LEGACY_NT_BACKADJ)
+)
 
 CHICAGO = ZoneInfo('America/Chicago')
 EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)

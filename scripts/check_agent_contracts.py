@@ -14,6 +14,7 @@ REQUIRED_SKILLS = (
     "continuous-research",
     "dev-cycle",
     "feature-spec",
+    "market-data-hub",
     "plan-review",
     "research-harness",
     "strategy-portfolio",
