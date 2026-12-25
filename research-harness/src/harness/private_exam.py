@@ -333,11 +333,13 @@ def run_private_exam(
 
     p_grid = primary_grid if primary_grid is not None else data.load_unadj_dev(path=data.UNADJ_DEV)
     s_grid = secondary_grid if secondary_grid is not None else data.load_nt_backadj("research", path=data.NT_BACKADJ_DEV)
-    dataset_hashes = (
-        datasets.verified_dataset_hashes("phase1")
-        if primary_grid is None and secondary_grid is None
-        else {"primary": p_grid.dataset_id, "secondary": s_grid.dataset_id}
-    )
+    if primary_grid is None and secondary_grid is None:
+        dataset_hashes = datasets.verified_dataset_hashes("phase1")
+        ctx_hashes = datasets.verified_context_hashes(dev_train=False)
+        for name, digest in ctx_hashes.items():
+            dataset_hashes[f"context/{name}"] = digest
+    else:
+        dataset_hashes = {"primary": p_grid.dataset_id, "secondary": s_grid.dataset_id}
 
     start_entry = _append_private_exam_record(
         ledger_path,

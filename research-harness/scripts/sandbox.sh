@@ -453,17 +453,20 @@ for name in PHASE_CONFIGS:
             reg.verify_chain()
         print(reg.path)
 if mode == "agent" and dev_train == "1":
-    from harness.datasets import train_data_paths, verified_train_hashes
+    from harness.datasets import train_data_paths, verified_context_hashes, verified_train_hashes
     verified_train_hashes()
+    verified_context_hashes(dev_train=True)
     for path in train_data_paths():
         if path.is_file() and not path.is_symlink():
             print(path)
         else:
             raise SystemExit(f"ERROR: missing or invalid dev_train dataset {path.name}")
 elif mode == "sweep" or (phase == "phase1" and mode in ("quick", "build")):
-    from harness.datasets import verified_dataset_hashes, worker_data_paths
+    from harness.datasets import verified_context_hashes, verified_dataset_hashes, worker_data_paths
     if mode == "sweep" and not reserved:
         verified_dataset_hashes(phase)
+    if mode == "sweep" and phase != "phase3":
+        verified_context_hashes(dev_train=False)
     for path in worker_data_paths(phase):
         if path.is_file() and not path.is_symlink():
             print(path)
