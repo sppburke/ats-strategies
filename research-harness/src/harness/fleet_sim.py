@@ -373,7 +373,7 @@ def _walk_event(ev, d, k, typ, side, st, tg, native_target=-1.0):
                 ev.stop[typ] * tick, ev.touch, ev.stop_first, m >= cutoff, False)
             if why:
                 return m, xp, why, side * (xp - entry)
-    raise ValueError("Missing exit bar at or before scheduled cutoff")
+    raise ValueError("Missing exit bar at or after scheduled cutoff")
 
 
 @njit
