@@ -176,6 +176,38 @@ class DevTrainAndPrivateExamTests(unittest.TestCase):
         ev = np.array([[0, 120, 1, 1, 40, 80, 130], [1, 129, 1, 1, 40, 80, 130]], dtype=np.int64)
         self.assertEqual(private_exam.shift_events_entry_delay(ev, 1).tolist(), [[0, 121, 1, 1, 40, 80, 130]])
 
+        # Surgical incumbent-key preservation: preserves at most one row per exact incumbent (day, dec_m, sleeve, side)
+        # while shifting every brand-new entry and duplicate row +1 bar.
+        inc_ev = np.array([[0, 960, 2, 1, 40, 80, 1095], [1, 1120, 3, -1, 40, 80, 1290]], dtype=np.int64)
+        cand_ev = np.array([
+            [0, 960, 2, 1, 40, 80, 1095],   # matches incumbent key -> preserved
+            [0, 960, 2, 1, 40, 80, 1095],   # duplicate of same key -> delayed +1 bar
+            [0, 1260, 4, 1, 40, 120, 1290], # brand-new sleeve -> delayed +1 bar
+            [1, 1120, 3, 1, 40, 80, 1290],  # opposite side to incumbent -> delayed +1 bar
+        ], dtype=np.int64)
+        shifted, n_pres = private_exam.shift_new_events_entry_delay(cand_ev, inc_ev, 1)
+        self.assertEqual(n_pres, 1)
+        self.assertEqual(
+            shifted[:, :4].tolist(),
+            [[0, 960, 2, 1], [0, 961, 2, 1], [0, 1261, 4, 1], [1, 1121, 3, 1]],
+        )
+
+        # Symmetric tape shift moves both incumbent and generic rows +1 bar and drops generic rows reaching exit_m.
+        g_small = _synthetic_exam_grid("sym_tape", start="2023-12-01", n_days=30, incumbent_trend=True)
+        A_small = private_exam.compute_yardstick(g_small)
+        ev_mix = np.array([[20, 120, 1, 1, 40, 80, 130], [20, 129, 1, 1, 40, 80, 130]], dtype=np.int64)
+        tape_mix = lucid_bridge.build_phase1_tape(g_small, A_small, ev_mix, mode="composite")
+        tape_del = private_exam.shift_tape_entry_delay(tape_mix, len(g_small.days), 1)
+        gen_before = tape_mix[1][tape_mix[2] == 0]
+        gen_after = tape_del[1][tape_del[2] == 0]
+        inc_before = tape_mix[1][tape_mix[2] != 0]
+        inc_after = tape_del[1][tape_del[2] != 0]
+        self.assertEqual(len(gen_before), 2)
+        self.assertEqual(len(gen_after), 1)
+        self.assertEqual(int(gen_after[0, 1]), 121)
+        self.assertEqual(len(inc_before), len(inc_after))
+        self.assertTrue(np.all(inc_after[:, 1] == inc_before[:, 1] + 1))
+
         bh = private_exam.benjamini_hochberg([0.04, 0.005, 0.20, 0.015], q=0.05)
         self.assertEqual([r["passed"] for r in bh], [False, True, False, True])
         self.assertAlmostEqual(bh[1]["p_bh"], 0.02)
@@ -380,6 +412,83 @@ class DevTrainAndPrivateExamTests(unittest.TestCase):
                 lucid_bridge._simulate_fleet_matrix = orig_sim
             self.assertEqual(fail_res["arms"]["win"]["verdict"], "EXAM_FAIL")
             self.assertFalse(fail_res["arms"]["win"]["marks"]["stress_ruin_le_incumbent"])
+
+    def test_surgical_standalone_uses_symmetric_incumbent_delay_and_delays_new_entries(self):
+        surgical_src = """
+import numpy as np
+from harness import signals
+MODE = "standalone"
+EVAL_MODE = "same"
+PARAM_GRID = {"surgical": {"add_new": True}}
+def generate_events(g, inst, params):
+    _, inc = signals.build_events(g, include_s6=False)
+    rows = []
+    for r in inc:
+        d, m, s, side = int(r[0]), int(r[1]), int(r[2]), int(r[3])
+        if s == 2:
+            rows.append((d, m, s, side, 40, 160, 1095))
+    if params["add_new"]:
+        for d in range(len(g.dates)):
+            if np.isfinite(g.C[d, 120]):
+                rows.append((d, 120, 4, 1, 40, 120, 130))
+    return np.asarray(rows, dtype=np.int64).reshape(-1, 7)
+"""
+        with tempfile.TemporaryDirectory() as td:
+            pack = Path(td) / "alpha_surgical"
+            _write_locked_pack(pack, surgical_src)
+            ledger = Path(td) / "private_exam_surg.jsonl"
+            grid = _synthetic_exam_grid("unadj_surg", start="2023-07-03", n_days=440, drift_pts=45.0, incumbent_trend=True)
+            res = private_exam.run_private_exam(
+                pack,
+                primary_grid=grid,
+                secondary_grid=grid,
+                exam_window=(grid.dates[130], grid.dates[-1]),
+                exam_halves={"H1": (grid.dates[130], grid.dates[280]), "H2": (grid.dates[281], grid.dates[-1])},
+                warmup_end_date=grid.dates[130],
+                horizon=252,
+                bootstrap_stride=21,
+                blocks=(21, 63),
+                B=32,
+                seed=42,
+                q_fdr=0.05,
+                exam_ledger_path=ledger,
+                git_sha="synthetic_surgical_fixture",
+            )
+            arm = res["arms"]["surgical"]
+            self.assertGreater(arm["preserved_incumbent_entries"], 100)
+            self.assertIn("symmetric_delayed_base_mean", arm)
+            self.assertIn("symmetric_delayed_delta_vs_inc", arm)
+            self.assertTrue(arm["marks"]["delayed_entry_positive"])
+
+            # Also verify symmetric delay path under decoupled EVAL_MODE = "incumbent_v48"
+            # (allow +1-bar delayed native VORB fill on bar 962 so delayed v48 evaluations can pass).
+            grid_v48 = _synthetic_exam_grid("unadj_surg_v48", start="2023-07-03", n_days=440, drift_pts=45.0, incumbent_trend=True)
+            grid_v48.O[:, 962] = grid_v48.O[:, 961]
+            grid_v48.H[:, 962] = grid_v48.H[:, 961]
+            grid_v48.L[:, 962] = grid_v48.L[:, 961]
+            grid_v48.C[:, 962] = grid_v48.C[:, 961]
+            pack_v48 = Path(td) / "alpha_surgical_v48"
+            _write_locked_pack(pack_v48, surgical_src.replace('EVAL_MODE = "same"', 'EVAL_MODE = "incumbent_v48"'))
+            res_v48 = private_exam.run_private_exam(
+                pack_v48,
+                primary_grid=grid_v48,
+                secondary_grid=grid_v48,
+                exam_window=(grid_v48.dates[130], grid_v48.dates[-1]),
+                exam_halves={"H1": (grid_v48.dates[130], grid_v48.dates[280]), "H2": (grid_v48.dates[281], grid_v48.dates[-1])},
+                warmup_end_date=grid_v48.dates[130],
+                horizon=252,
+                bootstrap_stride=21,
+                blocks=(21, 63),
+                B=32,
+                seed=42,
+                q_fdr=0.05,
+                exam_ledger_path=ledger,
+                git_sha="synthetic_surgical_v48_fixture",
+            )
+            arm_v48 = res_v48["arms"]["surgical"]
+            self.assertGreater(arm_v48["preserved_incumbent_entries"], 100)
+            self.assertIn("symmetric_delayed_base_mean", arm_v48)
+            self.assertTrue(arm_v48["marks"]["delayed_entry_positive"])
 
     @unittest.skipUnless(os.environ.get("PHASE1_HOST_TEST") == "1", "Set PHASE1_HOST_TEST=1 for host bwrap isolation proof")
     def test_dev_train_and_private_exam_sandbox_boundaries(self):

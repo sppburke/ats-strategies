@@ -69,7 +69,10 @@ def _incumbent_day_series(
     if not len(E_inc):
         return active, daily_r
     max_code = max([3, *sn.keys()])
-    slip_vec = np.full(max_code + 1, float(slip_ticks), dtype=np.float64)
+    # When rescaling to a modern yardstick, price zero-slip paths and deduct scaled fees + slippage
+    # so fixed raw ticks do not inflate friction 4x-5x on low-index historical sessions (2011-2018).
+    sim_slip = 0.0 if rescaled_yard_pts is not None else float(slip_ticks)
+    slip_vec = np.full(max_code + 1, sim_slip, dtype=np.float64)
     zeros_s = np.zeros((nd, max_code + 1), dtype=np.float64)
     P_inc = lucid_bridge.precompute_generic_funded_paths(
         grid.O, grid.H, grid.L, grid.C, grid.session_end, A, eo, E_inc, fl,
@@ -77,13 +80,19 @@ def _incumbent_day_series(
         instrument=None if instrument.symbol == "MNQ" else instrument,
     )
     fee_pts = rt_fee / instrument.point_value
+    slip_pts = float(slip_ticks) * instrument.tick_size
     for k in lucid_bridge.one_micro_trades(E_inc, P_inc):
         d = int(E_inc[k, 0])
         stop_pts = float(P_inc[k, 0])
         if stop_pts <= 0:
             continue
-        eff_fee = fee_pts / (rescaled_yard_pts / float(A[d])) if (rescaled_yard_pts is not None and A[d] > 0) else fee_pts
-        daily_r[d] += (float(P_inc[k, 2]) - eff_fee) / stop_pts
+        if rescaled_yard_pts is not None:
+            scale = (rescaled_yard_pts / float(A[d])) if A[d] > 0 else 1.0
+            legs = 1.0 if int(P_inc[k, 3]) == 2 else 2.0
+            eff_cost = (fee_pts + legs * slip_pts) / scale
+        else:
+            eff_cost = fee_pts
+        daily_r[d] += (float(P_inc[k, 2]) - eff_cost) / stop_pts
         active[d] = True
     return active, daily_r
 
@@ -109,12 +118,14 @@ def _price_one_micro(
     has_ext = E.shape[1] == 10
     max_s = max(1, int(E[:, 2].max()))
     zero = np.zeros((nd, max_s + 1), dtype=np.float64)
+    sim_slip = 0.0 if rescaled_yard_pts is not None else float(int(round(slip_ticks)))
     paths = optimizer.simulate_generic_trades(
         grid.O, grid.H, grid.L, grid.C, grid.session_end, E,
-        instrument.tick_size, float(int(round(slip_ticks))), zero, False, True, False,
+        instrument.tick_size, sim_slip, zero, False, True, False,
     )
     A = signals.compute_yardstick(grid)
     fee_pts = rt_fee / instrument.point_value
+    slip_pts = float(slip_ticks) * instrument.tick_size
 
     free_at = np.full(nd, -1, dtype=np.int64)
     trade_r: list[float] = []
@@ -129,12 +140,13 @@ def _price_one_micro(
         free_at[d] = int(paths[k, 1])
         stop_pts = float(paths[k, 6])
         gross_pts = float(paths[k, 4])
-        if rescaled_yard_pts is not None and A[d] > 0:
-            scale = rescaled_yard_pts / float(A[d])
-            eff_fee_pts = fee_pts / scale
+        if rescaled_yard_pts is not None:
+            scale = (rescaled_yard_pts / float(A[d])) if A[d] > 0 else 1.0
+            legs = 1.0 if int(paths[k, 5]) == 2 else 2.0
+            eff_cost_pts = (fee_pts + legs * slip_pts) / scale
         else:
-            eff_fee_pts = fee_pts
-        r_net = (gross_pts - eff_fee_pts) / stop_pts
+            eff_cost_pts = fee_pts
+        r_net = (gross_pts - eff_cost_pts) / stop_pts
         r_scale = (float(E[k, 9]) / optimizer.RISK_SCALE_BPS_BASE) if has_ext else 1.0
         r_eff = r_net * r_scale
         trade_r.append(r_eff)
@@ -161,9 +173,13 @@ def one_micro_report(
     rescaled_yard_pts: float | None = None,
     include_incumbent_overlap: bool = True,
 ) -> dict[str, Any]:
-    """Fast 1-micro R/Sharpe/PF/yearly/overlap summary (supports rescaled pre-2019 ranking)."""
-    if rescaled_yard_pts is not None and rescaled_yard_pts <= 0:
-        raise ValueError(f"rescaled_yard_pts must be positive (got {rescaled_yard_pts!r})")
+    """Fast 1-micro R/Sharpe/PF/yearly/overlap summary (rescales both fees and slippage when rescaled_yard_pts is set)."""
+    if rescaled_yard_pts is not None and (not np.isfinite(rescaled_yard_pts) or rescaled_yard_pts <= 0):
+        raise ValueError(f"rescaled_yard_pts must be finite and positive (got {rescaled_yard_pts!r})")
+    if not np.isfinite(slip_ticks) or slip_ticks < 0:
+        raise ValueError(f"slip_ticks must be finite and nonnegative (got {slip_ticks!r})")
+    if not np.isfinite(rt_fee) or rt_fee < 0:
+        raise ValueError(f"rt_fee must be finite and nonnegative (got {rt_fee!r})")
     inst = instrument or load_instrument("MNQ")
     dates = np.asarray(grid.dates)
     mask = np.ones(len(dates), dtype=bool)
@@ -401,8 +417,16 @@ def verify_candidate_full(
         "nt": lucid_bridge.verify_causality_suite(grid_n, inst, strategy_fn, pdict),
     }
 
+    preserved_counts: dict[int, int] = {}
+
     def delayed_fn(g: data.BarGrid, ins: InstrumentSpec, prm: dict[str, Any]) -> np.ndarray:
-        return private_exam.shift_events_entry_delay(strategy_fn(g, ins, prm), 1)
+        raw = strategy_fn(g, ins, prm)
+        if mode == "standalone":
+            _, inc_ev = signals.build_events(g, include_s6=False)
+            shifted, n_pres = private_exam.shift_new_events_entry_delay(raw, inc_ev, 1)
+            preserved_counts[id(g)] = n_pres
+            return shifted
+        return private_exam.shift_events_entry_delay(raw, 1)
 
     delay_screen = screen_dev_train(
         grid_u, grid_n, delayed_fn, {"cand": pdict},
@@ -413,6 +437,14 @@ def verify_candidate_full(
 
     seed_results = {}
     ruin_violations: list[dict[str, Any]] = []
+    for feed_name, fdata in delay_screen["feeds"].items():
+        m = fdata["arms"]["cand"]["base"][21]
+        if not m["ruin_ok"]:
+            ruin_violations.append({
+                "seed": int(seeds[0]), "feed": feed_name, "scenario": "delay_base", "L": 21,
+                "p_ruin": m["p_ruin"], "incumbent_p_ruin": m["incumbent_p_ruin"],
+                "worst5_outlay": m["worst5_outlay"],
+            })
     for s in seeds:
         res = screen_dev_train(
             grid_u, grid_n, strategy_fn, {"cand": pdict},
@@ -431,11 +463,13 @@ def verify_candidate_full(
                             "worst5_outlay": m["worst5_outlay"],
                         })
 
-    # 21-start chronological halves across 2020-2021 and 2022-2023 on both feeds.
+    # 21-start chronological halves across 2020-2021 and 2022-2023 on both feeds (plus symmetric
+    # +1-bar latency comparison when a standalone arm surgically preserves exact incumbent entry keys).
     eval_inc_only = eval_mode == "incumbent_v48"
     funded_gen_only = mode == "standalone" and eval_inc_only
     tape_mode = "composite" if funded_gen_only else mode
     halves_out: dict[str, dict[str, Any]] = {}
+    delay_symmetric: dict[str, dict[str, Any]] = {}
     sc_base = lucid_bridge.SCENARIOS["base"]
     pol_base = lucid_bridge.lucid_phase1_policy(eval_fee=sc_base["eval_fee"], real_rt_fee=sc_base["rt_fee"])
     for label, grid in (("unadj", grid_u), ("nt", grid_n)):
@@ -448,6 +482,40 @@ def verify_candidate_full(
             grid, A, eo_c, E_c, fl_c, sn_c, sc_base,
             warmup_end_date=warmup_end_date, eval_incumbent_only=eval_inc_only, funded_generic_only=funded_gen_only,
         )
+        if mode == "standalone" and preserved_counts.get(id(grid), 0) > 0:
+            base = _get_baseline(grid, DEV_SPLITS["2020-2023"], warmup_end_date, ("base",), (21,), B, int(seeds[0]), horizon, bootstrap_stride)
+            yrs = base["years_by_L"][21]
+            inc_del = private_exam.shift_tape_entry_delay((eo_i, E_i, fl_i, sn_i), len(grid.days), 1)
+            P_id, ev_id, _ = lucid_bridge.price_phase1_tape(grid, A, *inc_del, sc_base, warmup_end_date=warmup_end_date)
+            i_del_cash, i_del_row = lucid_bridge._simulate_fleet_matrix(yrs, A, inc_del[0], inc_del[1], P_id, ev_id, pol_base)
+            c_del = private_exam.shift_tape_entry_delay((eo_c, E_c, fl_c, sn_c), len(grid.days), 1)
+            P_cd, ev_cd, _ = lucid_bridge.price_phase1_tape(
+                grid, A, *c_del, sc_base,
+                warmup_end_date=warmup_end_date, eval_incumbent_only=eval_inc_only, funded_generic_only=funded_gen_only,
+            )
+            c_del_cash, c_del_row = lucid_bridge._simulate_fleet_matrix(yrs, A, c_del[0], c_del[1], P_cd, ev_cd, pol_base)
+            ruin_ok = (
+                float(c_del_row["p_ruin"]) <= float(i_del_row["p_ruin"]) + 1e-12
+                and float(c_del_row["p_ruin"]) <= 0.0002 + 1e-12
+                and float(c_del_row["worst5_outlay"]) <= 5000.0 + 1e-9
+            )
+            if not ruin_ok:
+                ruin_violations.append({
+                    "seed": int(seeds[0]), "feed": label, "scenario": "delay_symmetric", "L": 21,
+                    "p_ruin": float(c_del_row["p_ruin"]), "incumbent_p_ruin": float(i_del_row["p_ruin"]),
+                    "worst5_outlay": float(c_del_row["worst5_outlay"]),
+                })
+            delay_symmetric[label] = {
+                "preserved_incumbent_entries": preserved_counts[id(grid)],
+                "mean": float(c_del_row["mean"]),
+                "incumbent_mean": float(i_del_row["mean"]),
+                "delta": float(c_del_row["mean"] - i_del_row["mean"]),
+                "p": private_exam.one_sided_paired_p(c_del_cash, i_del_cash),
+                "p_ruin": float(c_del_row["p_ruin"]),
+                "incumbent_p_ruin": float(i_del_row["p_ruin"]),
+                "ruin_ok": ruin_ok,
+                "worst5_outlay": float(c_del_row["worst5_outlay"]),
+            }
         halves_out[label] = {}
         for h_name in ("2020-2021", "2022-2023"):
             s_d, e_d = DEV_SPLITS[h_name]
@@ -458,6 +526,7 @@ def verify_candidate_full(
     return {
         "causality": causality,
         "delay_base": delay_screen,
+        "delay_symmetric": delay_symmetric,
         "halves_21start": halves_out,
         "seeds": seed_results,
         "ruin_violations": ruin_violations,

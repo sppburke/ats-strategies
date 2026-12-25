@@ -69,13 +69,15 @@ research-harness/
 │   ├── calendars/            cme_equity_index, us_equities_nyse, cme_comex_metals: hours, holidays, early closes
 │   └── firms/                LucidPro MNQ contract, boxcarprime_50k, myfundedfutures_50k
 ├── packs/
+│   ├── DEV_TRAIN_PRIORS.md   cumulative pre-2024 dev-train mechanics, closed dead ends, and verified component bank
 │   ├── example_orb/          opening-range breakout, the template for a new strategy
 │   └── mnq_fast50k/          first production pack: spec, C# driver, ledger, reports, handoff
 ├── src/harness/
 │   ├── instruments.py        profiles, calendars, ticks, fees
 │   ├── data.py               bar loaders, physically byte-bounded extract_instrument_dev, pre-cutoff dev slices, holdout refusal
 │   ├── context.py            firewalled multi-layer context loader (macro/FOMC, vol term structure, dealer GEX, Treasury 1m, BBO 1m, QQQ signed OFI, 2010-2018 NQ)
-│   ├── research_lab.py       reusable fast dev-train workbench (1-micro rescaled R/yr & overlap, cached incumbent baseline, Romano-Wolf, 3-seed verification)
+│   ├── research_lab.py       reusable fast dev-train workbench (1-micro fee+slippage rescaled R/yr & overlap, cached baseline, Romano-Wolf, 3-seed verification)
+│   ├── private_exam.py       lead-only unseen 2024-2026-07-31 exam scorer (BH-FDR, fair two-part surgical-upgrade delay, solvency, hash-chained ledger)
 │   ├── optimizer.py          fills (7-col static & optional 10-col causal breakeven/trail/risk_scale), causality check, provenance, run_generic_study
 │   ├── account.py            direct brokerage account: size, margin, fees, tax
 │   ├── stats.py              bootstrap, selection control, verdict, trial ledger
