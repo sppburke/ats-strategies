@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Host-controlled research launcher (Slots 1-10: 4 Deeper, 4 Adjacent, 2 Different).
+# Host-controlled research launcher (Slots 1-10 and auxiliary 12-111: 40/40/20 Deeper/Adjacent/Different; Slot 11 reserved for Forensic).
 # Confines Stage-1 agent design inside `sandbox.sh --mode=agent --worker-pack <pack>` (isolated
 # credential-only dir / isolated effective HOME, zero real-bar parquets) and routes Stage-2 real-bar
 # studies strictly through host-admitted `sandbox.sh --mode=sweep --worker-pack <pack>` with verified
 # code_version, measured disk/memory headroom freeze/thaw, and atomic registry reservation.
 #
 # Usage:
-#   scripts/run_phase1_worker.sh [--phase phase1|phase2|phase3] --slot <1..10> --pack <pack> [--prompt-file <path>] \
+#   scripts/run_phase1_worker.sh [--phase phase1|phase2|phase3] --slot <1..10|12..111> --pack <pack> [--prompt-file <path>] \
+#       [--runner auto|claude-da3|multicodex|agy-neon-xhigh] [--min-mem-gib <gib>] \
 #       [--study-script <pack_rel_script.py> --mechanism <key> --params-json <design> --hypothesis-family <family>] \
 #       [--allow-high-load|--strict-load] [--dry-run]
 set -euo pipefail
@@ -30,23 +31,49 @@ MAX_OUTLAY="5000"
 ALLOW_HIGH_LOAD=1
 DRY_RUN=0
 OUT_FILE=""
+AGENT_RUNNER="auto"
+MIN_MEM_GIB=""
+
+_require_val() {
+    local opt="$1"
+    if [[ $# -lt 2 || -z "$2" || "$2" == --* ]]; then
+        echo "ERROR: $opt requires a value" >&2
+        exit 2
+    fi
+}
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --phase) [[ $# -ge 2 ]] || { echo "ERROR: --phase requires a phase" >&2; exit 2; }; PHASE="$2"; shift 2 ;;
-        --phase=*) PHASE="${1#--phase=}"; shift ;;
-        --slot) SLOT="$2"; shift 2 ;;
-        --pack) PACK="$2"; shift 2 ;;
-        --prompt-file) PROMPT_FILE="$2"; shift 2 ;;
-        --study-script) STUDY_SCRIPT="$2"; shift 2 ;;
-        --mechanism) MECHANISM_KEY="$2"; shift 2 ;;
-        --params-json) PARAMS_JSON="$2"; shift 2 ;;
-        --family-tag) FAMILY_TAG="$2"; shift 2 ;;
-        --hypothesis-family) HYPOTHESIS_FAMILY="$2"; shift 2 ;;
-        --delta-min) DELTA_MIN="$2"; shift 2 ;;
-        --max-ruin) MAX_RUIN="$2"; shift 2 ;;
-        --max-outlay) MAX_OUTLAY="$2"; shift 2 ;;
-        --out) OUT_FILE="$2"; shift 2 ;;
+        --phase) _require_val "$1" "${2:-}"; PHASE="$2"; shift 2 ;;
+        --phase=*) PHASE="${1#--phase=}"; _require_val --phase "$PHASE"; shift ;;
+        --slot) _require_val "$1" "${2:-}"; SLOT="$2"; shift 2 ;;
+        --slot=*) SLOT="${1#--slot=}"; _require_val --slot "$SLOT"; shift ;;
+        --pack) _require_val "$1" "${2:-}"; PACK="$2"; shift 2 ;;
+        --pack=*) PACK="${1#--pack=}"; _require_val --pack "$PACK"; shift ;;
+        --prompt-file) _require_val "$1" "${2:-}"; PROMPT_FILE="$2"; shift 2 ;;
+        --prompt-file=*) PROMPT_FILE="${1#--prompt-file=}"; _require_val --prompt-file "$PROMPT_FILE"; shift ;;
+        --study-script) _require_val "$1" "${2:-}"; STUDY_SCRIPT="$2"; shift 2 ;;
+        --study-script=*) STUDY_SCRIPT="${1#--study-script=}"; _require_val --study-script "$STUDY_SCRIPT"; shift ;;
+        --mechanism) _require_val "$1" "${2:-}"; MECHANISM_KEY="$2"; shift 2 ;;
+        --mechanism=*) MECHANISM_KEY="${1#--mechanism=}"; _require_val --mechanism "$MECHANISM_KEY"; shift ;;
+        --params-json) _require_val "$1" "${2:-}"; PARAMS_JSON="$2"; shift 2 ;;
+        --params-json=*) PARAMS_JSON="${1#--params-json=}"; _require_val --params-json "$PARAMS_JSON"; shift ;;
+        --family-tag) _require_val "$1" "${2:-}"; FAMILY_TAG="$2"; shift 2 ;;
+        --family-tag=*) FAMILY_TAG="${1#--family-tag=}"; _require_val --family-tag "$FAMILY_TAG"; shift ;;
+        --hypothesis-family) _require_val "$1" "${2:-}"; HYPOTHESIS_FAMILY="$2"; shift 2 ;;
+        --hypothesis-family=*) HYPOTHESIS_FAMILY="${1#--hypothesis-family=}"; _require_val --hypothesis-family "$HYPOTHESIS_FAMILY"; shift ;;
+        --delta-min) _require_val "$1" "${2:-}"; DELTA_MIN="$2"; shift 2 ;;
+        --delta-min=*) DELTA_MIN="${1#--delta-min=}"; _require_val --delta-min "$DELTA_MIN"; shift ;;
+        --max-ruin) _require_val "$1" "${2:-}"; MAX_RUIN="$2"; shift 2 ;;
+        --max-ruin=*) MAX_RUIN="${1#--max-ruin=}"; _require_val --max-ruin "$MAX_RUIN"; shift ;;
+        --max-outlay) _require_val "$1" "${2:-}"; MAX_OUTLAY="$2"; shift 2 ;;
+        --max-outlay=*) MAX_OUTLAY="${1#--max-outlay=}"; _require_val --max-outlay "$MAX_OUTLAY"; shift ;;
+        --out) _require_val "$1" "${2:-}"; OUT_FILE="$2"; shift 2 ;;
+        --out=*) OUT_FILE="${1#--out=}"; _require_val --out "$OUT_FILE"; shift ;;
+        --runner) _require_val "$1" "${2:-}"; AGENT_RUNNER="$2"; shift 2 ;;
+        --runner=*) AGENT_RUNNER="${1#--runner=}"; _require_val --runner "$AGENT_RUNNER"; shift ;;
+        --min-mem-gib) [[ $# -ge 2 && -n "${2:-}" && "${2:-}" != --* ]] || { echo "ERROR: --min-mem-gib requires a positive finite number" >&2; exit 2; }; MIN_MEM_GIB="$2"; shift 2 ;;
+        --min-mem-gib=*) MIN_MEM_GIB="${1#--min-mem-gib=}"; [[ -n "$MIN_MEM_GIB" && "$MIN_MEM_GIB" != --* ]] || { echo "ERROR: --min-mem-gib requires a positive finite number" >&2; exit 2; }; shift ;;
         --allow-high-load) ALLOW_HIGH_LOAD=1; shift ;;
         --strict-load) ALLOW_HIGH_LOAD=0; shift ;;
         --dry-run) DRY_RUN=1; shift ;;
@@ -69,8 +96,37 @@ case "$PHASE" in
     *) echo "ERROR: --phase must be phase1, phase2 or phase3" >&2; exit 2 ;;
 esac
 
-if [[ ! "$SLOT" =~ ^([1-9]|10)$ ]]; then
-    echo "ERROR: --slot must be 1..10 (Slot 11 is reserved for continuous Forensic)" >&2
+case "$AGENT_RUNNER" in
+    auto|claude-da3|multicodex|agy-neon-xhigh) ;;
+    *) echo "ERROR: --runner must be auto, claude-da3, multicodex or agy-neon-xhigh (got '$AGENT_RUNNER')" >&2; exit 2 ;;
+esac
+
+if [[ -n "$STUDY_SCRIPT" && "$AGENT_RUNNER" != "auto" ]]; then
+    echo "ERROR: --runner cannot be set with --study-script" >&2
+    exit 2
+fi
+
+if [[ -n "$MIN_MEM_GIB" ]]; then
+    python3 -B - "$MIN_MEM_GIB" <<'PY'
+import math, sys
+raw = sys.argv[1]
+try:
+    val = float(raw)
+except ValueError:
+    print(f"ERROR: --min-mem-gib must be a positive finite float (got {raw!r})", file=sys.stderr)
+    sys.exit(2)
+if not math.isfinite(val) or val <= 0.0:
+    print(f"ERROR: --min-mem-gib must be a positive finite float (got {raw!r})", file=sys.stderr)
+    sys.exit(2)
+PY
+fi
+
+if [[ "$SLOT" == "11" ]]; then
+    echo "ERROR: --slot 11 is reserved for continuous Forensic (use 1..10 or 12..111)" >&2
+    exit 2
+fi
+if [[ ! "$SLOT" =~ ^([1-9]|10|1[2-9]|[2-9][0-9]|10[0-9]|11[01])$ ]]; then
+    echo "ERROR: --slot must be 1..10 or 12..111 (Slot 11 is reserved for continuous Forensic)" >&2
     exit 2
 fi
 if [[ ! "$PACK" =~ ^[a-z0-9][a-z0-9_-]{0,63}$ ]]; then
@@ -78,10 +134,11 @@ if [[ ! "$PACK" =~ ^[a-z0-9][a-z0-9_-]{0,63}$ ]]; then
     exit 2
 fi
 
-if (( SLOT <= 4 )); then
+SLOT_MOD=$(( SLOT <= 10 ? SLOT : ((SLOT - 12) % 10) + 1 ))
+if (( SLOT_MOD <= 4 )); then
     ROLE="DEEPER"
     ROLE_BRIEF="Investigate structural improvements to sizing, funded payout policy or fleet coordination under the chosen contract. Never reopen inner-rule micro-tweaks, account grids or Q2."
-elif (( SLOT <= 8 )); then
+elif (( SLOT_MOD <= 8 )); then
     ROLE="ADJACENT"
     ROLE_BRIEF="Design slippage-resilient single-instrument intraday entries or exits. Respect the instrument calendar and firm limits. No SPD-011 passive breakout limit orders."
 else
@@ -89,9 +146,63 @@ else
     ROLE_BRIEF="Investigate independent non-VORB/non-VBreak2 mechanisms. Measure trade-day overlap, joint downside and incremental bank-settled net payouts per day."
 fi
 
+if [[ -n "$PROMPT_FILE" && ! -f "$PROMPT_FILE" ]]; then
+    echo "ERROR: missing prompt file $PROMPT_FILE" >&2
+    exit 2
+fi
+
 PACK_DIR="$WS/packs/$PACK"
-mkdir -p "$PACK_DIR" "$PACK_DIR/ledger" "$PACK_DIR/reports"
+STUDY_PATH=""
+SPEC_JSON=""
+if [[ -n "$STUDY_SCRIPT" ]]; then
+    STUDY_PATH="$PACK_DIR/$STUDY_SCRIPT"
+    [[ -f "$STUDY_PATH" ]] || { echo "ERROR: missing study script $STUDY_PATH" >&2; exit 2; }
+    [[ -n "$MECHANISM_KEY" ]] || { echo "ERROR: --study-script requires --mechanism <key> for atomic registry reservation" >&2; exit 2; }
+    SPEC_JSON=$(python3 -B - --phase "$PHASE" "$MECHANISM_KEY" "$PARAMS_JSON" "$PACK" "$DELTA_MIN" "$MAX_RUIN" "$MAX_OUTLAY" "$FAMILY_TAG" "$HYPOTHESIS_FAMILY" "$SLOT" "$PACK_DIR/ledger/trials.jsonl" <<'PY'
+import json, math, sys
+
+phase, mkey, pjson, pack, dmin, mruin, mout, ftag, family, slot, lpath = sys.argv[2:]
+if not mkey.strip():
+    print("ERROR: --mechanism must not be blank", file=sys.stderr)
+    sys.exit(2)
+try:
+    params = json.loads(pjson)
+    dmin_f, mruin_f, mout_f = float(dmin), float(mruin), float(mout)
+except (json.JSONDecodeError, ValueError, TypeError) as exc:
+    print(f"ERROR: invalid Stage-2 study arguments: {exc}", file=sys.stderr)
+    sys.exit(2)
+if not (math.isfinite(dmin_f) and dmin_f > 0.0):
+    print("ERROR: --delta-min must be a positive finite number", file=sys.stderr)
+    sys.exit(2)
+if not (math.isfinite(mruin_f) and 0.0 < mruin_f <= 1.0):
+    print("ERROR: --max-ruin must be in (0, 1]", file=sys.stderr)
+    sys.exit(2)
+if not (math.isfinite(mout_f) and mout_f > 0.0):
+    print("ERROR: --max-outlay must be a positive finite number", file=sys.stderr)
+    sys.exit(2)
+print(json.dumps({
+    "phase": phase,
+    "mechanism_key": mkey,
+    "params": params,
+    "pack_id": pack,
+    "delta_min": dmin_f,
+    "max_ruin_prob": mruin_f,
+    "max_outlay": mout_f,
+    "family_tag": ftag or None,
+    "hypothesis_family": family or None,
+    "slot": int(slot),
+    "pack_ledger_path": lpath,
+}))
+PY
+    )
+fi
+
 OUT_FILE="${OUT_FILE:-$PACK_DIR/reports/worker_slot${SLOT}_latest.md}"
+if (( DRY_RUN == 0 )) && [[ -z "$STUDY_SCRIPT" ]]; then
+    rm -f "$OUT_FILE"
+fi
+
+mkdir -p "$PACK_DIR" "$PACK_DIR/ledger" "$PACK_DIR/reports"
 
 # Ensure host registry is initialized before launching any worker (workers receive it RO).
 PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B -m harness.registry --phase "$PHASE" init >/dev/null
@@ -99,9 +210,6 @@ PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B -m harness.registry --pha
 # Stage 2 only mode: host verifies committed code_version, reserves atomically in Phase1Registry,
 # enforces assigned study_s, runs --mode=sweep (which revalidates code_version post-lock), and finalizes reservation.
 if [[ -n "$STUDY_SCRIPT" ]]; then
-    STUDY_PATH="$PACK_DIR/$STUDY_SCRIPT"
-    [[ -f "$STUDY_PATH" ]] || { echo "ERROR: missing study script $STUDY_PATH" >&2; exit 2; }
-    [[ -n "$MECHANISM_KEY" ]] || { echo "ERROR: --study-script requires --mechanism <key> for atomic registry reservation" >&2; exit 2; }
     CODE_VER=$(PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B -c '
 from harness import studies
 v = studies.code_version()
@@ -115,26 +223,14 @@ print(v)
         echo "DRY_RUN STAGE2: mechanism=$MECHANISM_KEY sandbox.sh ${SWEEP_FLAGS[*]} -- python3 -B $STUDY_PATH"
         exit 0
     fi
-    SPEC_JSON=$(python3 -B - --phase "$PHASE" "$MECHANISM_KEY" "$PARAMS_JSON" "$PACK" "$DELTA_MIN" "$MAX_RUIN" "$MAX_OUTLAY" "$FAMILY_TAG" "$HYPOTHESIS_FAMILY" "$SLOT" "$PACK_DIR/ledger/trials.jsonl" <<'PY'
-import json, sys
-
-phase, mkey, pjson, pack, dmin, mruin, mout, ftag, family, slot, lpath = sys.argv[2:]
-print(json.dumps({
-    "phase": phase,
-    "mechanism_key": mkey,
-    "params": json.loads(pjson),
-    "pack_id": pack,
-    "delta_min": float(dmin),
-    "max_ruin_prob": float(mruin),
-    "max_outlay": float(mout),
-    "family_tag": ftag or None,
-    "hypothesis_family": family or None,
-    "slot": int(slot),
-    "pack_ledger_path": lpath,
-}))
-PY
-    )
+    if [[ -n "$MIN_MEM_GIB" ]]; then
+        export HARNESS_MIN_MEM_AVAIL_GIB="$MIN_MEM_GIB"
+    fi
     exec env HARNESS_STATE="$STATE" "$WS/scripts/sandbox.sh" "${SWEEP_FLAGS[@]}" --reserve-spec "$SPEC_JSON" -- python3 -B "$STUDY_PATH"
+fi
+
+if [[ -n "$MIN_MEM_GIB" ]]; then
+    export HARNESS_AGENT_MIN_MEM_GIB="$MIN_MEM_GIB"
 fi
 
 # Stage 1 (design) has no access to real bars.
@@ -170,7 +266,7 @@ EOF
 fi
 
 if (( DRY_RUN == 1 )); then
-    echo "DRY_RUN STAGE1: phase=$PHASE slot=$SLOT role=$ROLE pack=$PACK runner=$RUNNER prompt=$PROMPT_FILE out=$OUT_FILE"
+    echo "DRY_RUN STAGE1: phase=$PHASE slot=$SLOT role=$ROLE pack=$PACK runner=$RUNNER agent_runner=$AGENT_RUNNER prompt=$PROMPT_FILE out=$OUT_FILE"
     exit 0
 fi
 
@@ -264,12 +360,23 @@ AUTH_TMP=$(mktemp -d "$WORKER_BUILD/auth.XXXXXX")
 chmod 700 "$AUTH_TMP"
 STDERR_TMP="$AUTH_TMP/stderr.log"
 
+_is_sandbox_admission_refusal() {
+    local rc="$1"
+    local err_file="$2"
+    [[ -f "$err_file" ]] || return 1
+    case "$rc" in
+        2) grep -qE '^ERROR: HARNESS_(MIN_MEM_AVAIL_GIB|MIN_DISK_FREE_GIB|HEADROOM_POLL_SEC) ' "$err_file" ;;
+        42) grep -qE '^BLOCKED_DISK_(CAP|HEADROOM):' "$err_file" ;;
+        46) grep -qE '^BLOCKED_MEMORY_HEADROOM:' "$err_file" ;;
+        *) return 1 ;;
+    esac
+}
+
 RUNNER_USED="none"
 RC=1
 
 # Primary runner: `claude-da3` wrapper (Opus 5.6 max), staged from CLAUDE_DA3_HOME or ~/.claude-da3.
-if command -v claude-da3 >/dev/null 2>&1; then
-    rm -f "$OUT_FILE"
+if [[ "$AGENT_RUNNER" == "auto" || "$AGENT_RUNNER" == "claude-da3" ]] && command -v claude-da3 >/dev/null 2>&1; then
     SRC_CLAUDE="${CLAUDE_DA3_HOME:-$HOME/.claude-da3}"
     ISO_AUTH="$AUTH_TMP/claude"
     _stage_auth "$SRC_CLAUDE" "$ISO_AUTH" .credentials.json
@@ -285,6 +392,11 @@ if command -v claude-da3 >/dev/null 2>&1; then
             --permission-mode bypassPermissions \
             --disallowedTools WebFetch,WebSearch \
         < "$PROMPT_FILE" > "$OUT_FILE" 2>"$STDERR_TMP" || RC=$?
+    if _is_sandbox_admission_refusal "$RC" "$STDERR_TMP"; then
+        rm -f "$OUT_FILE"
+        cat "$STDERR_TMP" >&2 || true
+        exit "$RC"
+    fi
     if [[ $RC -eq 0 && -s "$OUT_FILE" ]] && ! grep -qiE 'hit your limit|rate limit|quota exceeded|credit balance' "$OUT_FILE" "$STDERR_TMP"; then
         RUNNER_USED="claude-da3:opus-5.6-max"
     else
@@ -293,9 +405,8 @@ if command -v claude-da3 >/dev/null 2>&1; then
     fi
 fi
 
-# Failover runner: isolated effective-HOME multicodex (Astra 6.3 Ultra).
-if [[ $RC -ne 0 ]] && command -v multicodex >/dev/null 2>&1; then
-    rm -f "$OUT_FILE"
+# Failover or explicit runner: isolated effective-HOME multicodex (Astra 6.3 Ultra).
+if [[ "$AGENT_RUNNER" == "multicodex" || ( "$AGENT_RUNNER" == "auto" && $RC -ne 0 ) ]] && command -v multicodex >/dev/null 2>&1; then
     ISO_AUTH="$AUTH_TMP/codex"
     ISO_HOME="$AUTH_TMP/mc_home"
     _stage_auth "${CODEX_HOME:-$HOME/.codex}" "$ISO_AUTH" credentials.json auth.json
@@ -305,8 +416,100 @@ if [[ $RC -ne 0 ]] && command -v multicodex >/dev/null 2>&1; then
         --mode=agent --phase "$PHASE" --worker-pack "$PACK" --agent-config-dir "$ISO_AUTH" --agent-home "$ISO_HOME" -- \
         multicodex exec --sandbox workspace-write --ephemeral --color never --skip-git-repo-check \
             -C "$PACK_DIR" -o "$OUT_FILE" - < "$PROMPT_FILE" >/dev/null 2>"$STDERR_TMP" || RC=$?
+    if _is_sandbox_admission_refusal "$RC" "$STDERR_TMP"; then
+        rm -f "$OUT_FILE"
+        cat "$STDERR_TMP" >&2 || true
+        exit "$RC"
+    fi
     if [[ $RC -eq 0 && -s "$OUT_FILE" ]]; then
         RUNNER_USED="multicodex:astra-6.3-ultra"
+    else
+        rm -f "$OUT_FILE"
+        [[ $RC -eq 0 ]] && RC=1
+    fi
+fi
+
+# Explicit auxiliary runner: embedded-server Antigravity Gemini Neon Extra-High over native stream-json stdin.
+if [[ "$AGENT_RUNNER" == "agy-neon-xhigh" ]]; then
+    ISO_HOME="$AUTH_TMP/agy_home"
+    SRC_AGY="${AGY_HOME:-$HOME/.gemini/antigravity-cli}"
+    if ! command -v agy >/dev/null 2>&1; then
+        echo "ERROR: agy binary not found in PATH" >"$STDERR_TMP"
+        RC=1
+    elif [[ ! -f "$SRC_AGY/antigravity-oauth-token" ]]; then
+        echo "ERROR: missing antigravity-oauth-token in $SRC_AGY" >"$STDERR_TMP"
+        RC=1
+    else
+        mkdir -p "$ISO_HOME/.gemini"
+        chmod 700 "$ISO_HOME" "$ISO_HOME/.gemini"
+        _stage_auth "$SRC_AGY" "$ISO_HOME/.gemini/antigravity-cli" antigravity-oauth-token installation_id
+        AGY_IN="$AUTH_TMP/agy_in.jsonl"
+        AGY_OUT="$AUTH_TMP/agy_out.jsonl"
+        python3 -B - "$PROMPT_FILE" "$AGY_IN" <<'PY'
+import json, os, sys
+from pathlib import Path
+
+prompt_path, out_path = Path(sys.argv[1]), Path(sys.argv[2])
+payload = {"event": "user", "message": {"content": prompt_path.read_text(encoding="utf-8")}}
+out_path.write_text(json.dumps(payload, ensure_ascii=False) + "\n", encoding="utf-8")
+os.chmod(out_path, 0o600)
+PY
+        RC=0
+        HARNESS_STATE="$STATE" "$WS/scripts/sandbox.sh" \
+            --mode=agent --phase "$PHASE" --worker-pack "$PACK" --agent-home "$ISO_HOME" -- \
+            agy --no-server -p "" --input-format stream-json --output-format stream-json \
+                --model gemini-4-neon-xhigh --effort xhigh --mode auto \
+                --dangerously-skip-permissions --disable-slash-commands \
+            < "$AGY_IN" > "$AGY_OUT" 2>"$STDERR_TMP" || RC=$?
+        if _is_sandbox_admission_refusal "$RC" "$STDERR_TMP"; then
+            rm -f "$OUT_FILE"
+            cat "$STDERR_TMP" >&2 || true
+            exit "$RC"
+        fi
+        if [[ $RC -eq 0 && -s "$AGY_OUT" ]]; then
+            PARSE_RC=0
+            python3 -B - "$AGY_OUT" "$OUT_FILE" "$STDERR_TMP" <<'PY' || PARSE_RC=$?
+import json, re, sys
+from pathlib import Path
+
+out_jsonl, report_path, stderr_path = map(Path, sys.argv[1:4])
+quota_re = re.compile(
+    r"hit your limit|rate[-_ ]?limit|quota.{0,24}(?:exceeded|exhausted)"
+    r"|(?:exceeded|exhausted).{0,24}quota|resource[-_ ]?exhausted|too many requests"
+    r"|credit balance|(?:five|5)[- ]?hour limit",
+    re.I,
+)
+lines = [ln.strip() for ln in out_jsonl.read_text(encoding="utf-8", errors="replace").splitlines() if ln.strip()]
+if not lines:
+    raise SystemExit(1)
+try:
+    last_obj = json.loads(lines[-1])
+except json.JSONDecodeError:
+    raise SystemExit(1)
+if not isinstance(last_obj, dict) or last_obj.get("event") != "result" or not isinstance(last_obj.get("result"), dict):
+    raise SystemExit(1)
+result_obj = last_obj["result"]
+if result_obj.get("status") != "SUCCESS":
+    raise SystemExit(1)
+resp = result_obj.get("response")
+err = result_obj.get("error") or ""
+stderr_txt = stderr_path.read_text(encoding="utf-8", errors="replace") if stderr_path.is_file() else ""
+if not isinstance(resp, str) or not resp.strip():
+    raise SystemExit(1)
+if quota_re.search(resp) or quota_re.search(str(err)) or quota_re.search(stderr_txt):
+    raise SystemExit(1)
+report_path.write_text(resp, encoding="utf-8")
+PY
+            if [[ $PARSE_RC -eq 0 && -s "$OUT_FILE" ]]; then
+                RUNNER_USED="agy:gemini-4-neon-xhigh"
+            else
+                rm -f "$OUT_FILE"
+                RC=1
+            fi
+        else
+            rm -f "$OUT_FILE"
+            [[ $RC -eq 0 ]] && RC=1
+        fi
     fi
 fi
 

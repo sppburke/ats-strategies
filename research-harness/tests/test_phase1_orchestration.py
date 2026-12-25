@@ -1891,6 +1891,188 @@ class Phase1PortableTests(unittest.TestCase):
         self.assertIn("--strict-load", wk_txt)
         self.assertIn("CLAUDE_DA3_HOME", wk_txt)
         self.assertIn("claude-da3 -p", wk_txt)
+        self.assertIn('"${AGY_HOME:-}"', sb_txt)
+        self.assertIn("HARNESS_AGENT_MIN_MEM_GIB", sb_txt)
+        self.assertIn('AGENT_RUNNER="auto"', wk_txt)
+        self.assertIn("agy-neon-xhigh", wk_txt)
+        self.assertIn("--no-server", wk_txt)
+        self.assertIn("_is_sandbox_admission_refusal", wk_txt)
+
+    def test_worker_cli_slots_runners_and_mem_validation_portable(self):
+        import shutil
+        ws = Path(__file__).resolve().parents[1]
+        worker = str(ws / "scripts" / "run_phase1_worker.sh")
+        pid = os.getpid()
+        with tempfile.TemporaryDirectory() as td:
+            state = Path(td) / "state"
+            state.mkdir()
+            env = {**os.environ, "HARNESS_STATE": str(state)}
+
+            role_checks = [
+                ("1", "DEEPER"), ("2", "DEEPER"), ("3", "DEEPER"), ("4", "DEEPER"),
+                ("5", "ADJACENT"), ("6", "ADJACENT"), ("7", "ADJACENT"), ("8", "ADJACENT"),
+                ("9", "DIFFERENT"), ("10", "DIFFERENT"),
+                ("12", "DEEPER"), ("15", "DEEPER"), ("16", "ADJACENT"), ("19", "ADJACENT"),
+                ("20", "DIFFERENT"), ("21", "DIFFERENT"), ("111", "DIFFERENT"),
+            ]
+            pack_name = f"tmp_slot_role_portable_{pid}"
+            pack_dir = ws / "packs" / pack_name
+            try:
+                for slot_val, exp_role in role_checks:
+                    for argv in (
+                        [worker, "--slot", slot_val, "--pack", pack_name, "--runner", "agy-neon-xhigh", "--min-mem-gib", "12", "--dry-run"],
+                        [worker, f"--slot={slot_val}", f"--pack={pack_name}", "--runner=agy-neon-xhigh", "--min-mem-gib=12", "--dry-run"],
+                    ):
+                        r = subprocess.run(argv, env=env, capture_output=True, text=True, check=True)
+                        self.assertIn(f"slot={slot_val} role={exp_role}", r.stdout)
+                        self.assertIn("runner=harness.prop_bridge.run_prop_study", r.stdout)
+                        self.assertIn("agent_runner=agy-neon-xhigh", r.stdout)
+            finally:
+                shutil.rmtree(pack_dir, ignore_errors=True)
+
+            # Invalid CLI arguments must exit 2 before creating pack directories or touching HARNESS_STATE.
+            invalid_pack = f"tmp_invalid_arg_no_state_{pid}"
+            invalid_pack_dir = ws / "packs" / invalid_pack
+            invalid_state = Path(td) / "untouched_state"
+            invalid_state.mkdir()
+            inv_env = {**os.environ, "HARNESS_STATE": str(invalid_state)}
+            bad_cases = [
+                (["--slot", "11", "--pack", invalid_pack, "--dry-run"], "reserved for continuous Forensic"),
+                (["--slot", "0", "--pack", invalid_pack, "--dry-run"], "--slot must be"),
+                (["--slot", "112", "--pack", invalid_pack, "--dry-run"], "--slot must be"),
+                (["--slot", "12", "--pack", invalid_pack, "--runner", "bogus", "--dry-run"], "--runner must be"),
+                (["--slot", "12", "--pack", invalid_pack, "--runner=", "--dry-run"], "--runner requires"),
+                (["--slot", "12", "--pack", invalid_pack, "--runner"], "--runner requires"),
+                (["--slot", "12", "--pack", invalid_pack, "--min-mem-gib", "0", "--dry-run"], "positive finite"),
+                (["--slot", "12", "--pack", invalid_pack, "--min-mem-gib=-4", "--dry-run"], "positive finite"),
+                (["--slot", "12", "--pack", invalid_pack, "--min-mem-gib=nan", "--dry-run"], "positive finite"),
+                (["--slot", "12", "--pack", invalid_pack, "--min-mem-gib=abc", "--dry-run"], "positive finite"),
+                (["--slot", "12", "--pack", invalid_pack, "--min-mem-gib=", "--dry-run"], "--min-mem-gib requires"),
+                (["--slot", "12", "--pack", invalid_pack, "--study-script", "run.py", "--runner", "agy-neon-xhigh", "--dry-run"], "cannot be set with --study-script"),
+                (["--slot", "12", "--pack", invalid_pack, "--study-script", "", "--runner", "agy-neon-xhigh", "--dry-run"], "--study-script requires"),
+                (["--slot", "12", "--pack", invalid_pack, "--study-script=", "--dry-run"], "--study-script requires"),
+                (["--slot", "12", "--pack", invalid_pack, "--study-script"], "--study-script requires"),
+                (["--slot", "12", "--pack", invalid_pack, "--study-script", "missing.py", "--mechanism", "m", "--dry-run"], "missing study script"),
+                (["--slot", "12", "--pack", invalid_pack, "--mechanism", "--dry-run"], "--mechanism requires"),
+                (["--slot", "12", "--pack", invalid_pack, "--prompt-file=missing.md", "--dry-run"], "missing prompt file"),
+                (["--slot", "12", "--pack", "example_orb", "--study-script", "strategy.py", "--mechanism", "m", "--max-ruin", "5", "--dry-run"], "--max-ruin must be"),
+                (["--slot", "12", "--pack", "example_orb", "--study-script", "strategy.py", "--mechanism", "m", "--delta-min", "0", "--dry-run"], "--delta-min must be"),
+                (["--slot", "12", "--pack", "example_orb", "--study-script", "strategy.py", "--mechanism", "m", "--max-outlay", "-1", "--dry-run"], "--max-outlay must be"),
+                (["--slot", "12", "--pack", "example_orb", "--study-script", "strategy.py", "--mechanism", "   ", "--dry-run"], "--mechanism must not be blank"),
+            ]
+            try:
+                for extra_args, needle in bad_cases:
+                    r = subprocess.run([worker, *extra_args], env=inv_env, capture_output=True, text=True)
+                    self.assertEqual(r.returncode, 2, (extra_args, r.stdout, r.stderr))
+                    self.assertIn(needle, r.stderr, (extra_args, r.stderr))
+                    self.assertFalse(invalid_pack_dir.exists(), f"Invalid args created pack dir: {extra_args}")
+                    self.assertEqual(list(invalid_state.iterdir()), [], f"Invalid args touched state: {extra_args}")
+            finally:
+                shutil.rmtree(invalid_pack_dir, ignore_errors=True)
+
+            # Portable sandbox-call-count fixture proving explicit runner dispatch and single-attempt refusal handling (2/42/46).
+            mini_ws = Path(td) / "mini_ws"
+            (mini_ws / "scripts").mkdir(parents=True)
+            (mini_ws / "src").symlink_to(ws / "src")
+            shutil.copy2(ws / "scripts" / "run_phase1_worker.sh", mini_ws / "scripts" / "run_phase1_worker.sh")
+            (mini_ws / "scripts" / "run_phase1_worker.sh").chmod(0o700)
+            sb_log = Path(td) / "sandbox_calls.log"
+            (mini_ws / "scripts" / "sandbox.sh").write_text(
+                "#!/usr/bin/env bash\n"
+                "set -euo pipefail\n"
+                "while [[ $# -gt 0 ]]; do\n"
+                "    if [[ \"$1\" == '--' ]]; then shift; break; fi\n"
+                "    shift\n"
+                "done\n"
+                f"echo \"CALL:$1\" >> '{sb_log}'\n"
+                "if [[ -n \"${MOCK_SB_RC:-}\" ]]; then\n"
+                "    printf '%s\\n' \"${MOCK_SB_ERR:-}\" >&2\n"
+                "    exit \"$MOCK_SB_RC\"\n"
+                "fi\n"
+                "exec \"$@\"\n",
+                encoding="utf-8",
+            )
+            (mini_ws / "scripts" / "sandbox.sh").chmod(0o700)
+
+            mock_bin = Path(td) / "mock_bin"
+            mock_bin.mkdir()
+            (mock_bin / "claude-da3").write_text("#!/usr/bin/env bash\nexit \"${MOCK_CLAUDE_RC:-0}\"\n", encoding="utf-8")
+            (mock_bin / "claude-da3").chmod(0o700)
+            (mock_bin / "multicodex").write_text(
+                "#!/usr/bin/env bash\n"
+                "OUT=''\n"
+                "while [[ $# -gt 0 ]]; do if [[ \"$1\" == '-o' ]]; then OUT=\"$2\"; shift 2; else shift; fi; done\n"
+                "echo 'MOCK_MC_OK' > \"$OUT\"\n",
+                encoding="utf-8",
+            )
+            (mock_bin / "multicodex").chmod(0o700)
+            fake_home = Path(td) / "fake_home"
+            (fake_home / ".claude-da3").mkdir(parents=True)
+            (fake_home / ".claude-da3" / ".credentials.json").write_text("{}", encoding="utf-8")
+            (fake_home / ".codex").mkdir(parents=True)
+            (fake_home / ".codex" / "auth.json").write_text("{}", encoding="utf-8")
+            (fake_home / "multicodex").mkdir(parents=True)
+            (fake_home / "multicodex" / "config.json").write_text('{"profiles":{}}', encoding="utf-8")
+
+            mini_state = Path(td) / "mini_state"
+            mini_state.mkdir()
+            mini_prompt = Path(td) / "p.md"
+            mini_prompt.write_text("hello\n", encoding="utf-8")
+            mini_out = Path(td) / "out.md"
+            mini_env = {
+                **os.environ,
+                "HOME": str(fake_home),
+                "PYTHONUSERBASE": str(Path.home() / ".local"),
+                "HARNESS_STATE": str(mini_state),
+                "PATH": f"{mock_bin}:{os.environ.get('PATH', '/usr/bin:/bin')}",
+            }
+            mini_wk = str(mini_ws / "scripts" / "run_phase1_worker.sh")
+
+            # Confirmed sandbox refusals 2, 42, 46 invoke sandbox.sh once with zero failover attempt.
+            for rc_val, err_msg in (
+                (2, "ERROR: HARNESS_MIN_MEM_AVAIL_GIB must be a positive finite float (got 'bad')"),
+                (42, "BLOCKED_DISK_HEADROOM: free=1.00 GiB < 10.00 GiB"),
+                (46, "BLOCKED_MEMORY_HEADROOM: MemAvailable=4.00 GiB < 12.00 GiB"),
+            ):
+                sb_log.unlink(missing_ok=True)
+                mini_out.write_text("STALE", encoding="utf-8")
+                r = subprocess.run(
+                    [mini_wk, "--slot", "5", "--pack", "mock_pack", "--runner", "auto",
+                     "--prompt-file", str(mini_prompt), "--out", str(mini_out)],
+                    env={**mini_env, "MOCK_SB_RC": str(rc_val), "MOCK_SB_ERR": err_msg},
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(r.returncode, rc_val, (rc_val, r.stdout, r.stderr))
+                self.assertEqual(sb_log.read_text().splitlines(), ["CALL:claude-da3"])
+                self.assertFalse(mini_out.exists())
+
+            # Explicit --runner claude-da3 never fails over; --runner multicodex skips claude-da3; --runner auto fails over on exit 2.
+            sb_log.unlink(missing_ok=True)
+            r_c_only = subprocess.run(
+                [mini_wk, "--slot", "5", "--pack", "mock_pack", "--runner", "claude-da3",
+                 "--prompt-file", str(mini_prompt), "--out", str(mini_out)],
+                env={**mini_env, "MOCK_CLAUDE_RC": "2"}, capture_output=True, text=True,
+            )
+            self.assertNotEqual(r_c_only.returncode, 0)
+            self.assertEqual(sb_log.read_text().splitlines(), ["CALL:claude-da3"])
+
+            sb_log.unlink(missing_ok=True)
+            r_mc_only = subprocess.run(
+                [mini_wk, "--slot", "5", "--pack", "mock_pack", "--runner", "multicodex",
+                 "--prompt-file", str(mini_prompt), "--out", str(mini_out)],
+                env=mini_env, capture_output=True, text=True, check=True,
+            )
+            self.assertIn("runner=multicodex:astra-6.3-ultra", r_mc_only.stdout)
+            self.assertEqual(sb_log.read_text().splitlines(), ["CALL:multicodex"])
+
+            sb_log.unlink(missing_ok=True)
+            r_auto = subprocess.run(
+                [mini_wk, "--slot", "5", "--pack", "mock_pack", "--runner", "auto",
+                 "--prompt-file", str(mini_prompt), "--out", str(mini_out)],
+                env={**mini_env, "MOCK_CLAUDE_RC": "2"}, capture_output=True, text=True, check=True,
+            )
+            self.assertIn("runner=multicodex:astra-6.3-ultra", r_auto.stdout)
+            self.assertEqual(sb_log.read_text().splitlines(), ["CALL:claude-da3", "CALL:multicodex"])
 
 
 class _PhaseStudyFixture:
@@ -3187,6 +3369,181 @@ echo "STAGE1_CONFINEMENT_OK"
                         p_sig.communicate(timeout=10)
                 self.assertEqual(p_sig.returncode, 143)
                 self.assertEqual(reg_host.status()["open_reservations"], [])
+
+                # Real sandbox.sh Stage-1 Antigravity Neon isolation, stream-json protocol, and headroom gating.
+                agy_host_root = cstate_base / "custom_agy_home"
+                (agy_host_root / "conversations").mkdir(parents=True, exist_ok=True)
+                (agy_host_root / "antigravity-oauth-token").write_text("SYNTHETIC_AGY_TOKEN", encoding="utf-8")
+                (agy_host_root / "installation_id").write_text("synth-install-id", encoding="utf-8")
+                (agy_host_root / "history.jsonl").write_text("HOST_SECRET_HISTORY\n", encoding="utf-8")
+                (agy_host_root / "conversations" / "priv.json").write_text("HOST_SECRET_CONV\n", encoding="utf-8")
+
+                agy_bin = pack_dir / ".fake_agy_bin"
+                agy_bin.mkdir(exist_ok=True)
+                agy_args_log = pack_dir / "reports" / "agy_args.txt"
+                agy_prompt_log = pack_dir / "reports" / "agy_prompt.txt"
+                agy_check_log = pack_dir / "reports" / "agy_check.json"
+                (agy_bin / "agy").write_text(
+                    "#!/usr/bin/env bash\n"
+                    "set -euo pipefail\n"
+                    f"printf '%s\\n' \"$*\" > '{agy_args_log}'\n"
+                    "python3 -B -c \""
+                    "import json, os, pathlib, stat, sys; "
+                    "host_agy, prompt_out, check_out = map(pathlib.Path, sys.argv[1:4]); "
+                    "msg = json.loads(sys.stdin.read().strip()); "
+                    "assert msg['event'] == 'user' and isinstance(msg['message']['content'], str); "
+                    "prompt_out.write_text(msg['message']['content'], encoding='utf-8'); "
+                    "cli_dir = pathlib.Path(os.environ['HOME']) / '.gemini' / 'antigravity-cli'; "
+                    "files = sorted(p.name for p in cli_dir.iterdir()); "
+                    "assert set(files) <= {'antigravity-oauth-token', 'installation_id'} and 'antigravity-oauth-token' in files, f'unexpected files: {files}'; "
+                    "assert (cli_dir / 'antigravity-oauth-token').read_text() == 'SYNTHETIC_AGY_TOKEN'; "
+                    "assert all(stat.S_IMODE((cli_dir / fn).stat().st_mode) == 0o600 for fn in files); "
+                    "assert not (host_agy / 'history.jsonl').exists(), 'custom AGY_HOME leaked!'; "
+                    "assert not (host_agy / 'conversations' / 'priv.json').exists(), 'custom AGY_HOME conv leaked!'; "
+                    "check_out.write_text(json.dumps({'files': files, 'home': os.environ['HOME']}), encoding='utf-8'); "
+                    "print(json.dumps({'event': 'init', 'init': {'model': 'gemini-4-neon-xhigh'}})); "
+                    "print(json.dumps({'event': 'result', 'result': {'status': 'SUCCESS', 'response': 'AGY_CLEAN_RESPONSE\\n'}}))"
+                    f"\" '{agy_host_root}' '{agy_prompt_log}' '{agy_check_log}'\n",
+                    encoding="utf-8",
+                )
+                (agy_bin / "agy").chmod(0o700)
+
+                agy_prompt = Path(td) / "agy_marker_prompt.md"
+                agy_prompt.write_text("SYNTHETIC_PROMPT_MARKER_9912\nline2\n", encoding="utf-8")
+                agy_out = pack_dir / "reports" / "slot12_agy.md"
+                agy_env = {
+                    **env_base,
+                    "AGY_HOME": str(agy_host_root),
+                    "PATH": f"{agy_bin}:/usr/bin:/bin",
+                    "HARNESS_MEMINFO_PATH": str(mem_high),
+                }
+                r_agy = subprocess.run(
+                    [str(self.WS / "scripts" / "run_phase1_worker.sh"),
+                     "--slot", "12", "--pack", pack, "--runner", "agy-neon-xhigh",
+                     "--min-mem-gib", "12", "--prompt-file", str(agy_prompt), "--out", str(agy_out)],
+                    env=agy_env, capture_output=True, text=True, check=True,
+                )
+                self.assertIn("PHASE1_WORKER_OK slot=12 role=DEEPER", r_agy.stdout)
+                self.assertIn("runner=agy:gemini-4-neon-xhigh", r_agy.stdout)
+                self.assertEqual(agy_out.read_text(encoding="utf-8"), "AGY_CLEAN_RESPONSE\n")
+                self.assertEqual(agy_prompt_log.read_text(encoding="utf-8"), "SYNTHETIC_PROMPT_MARKER_9912\nline2\n")
+                args_txt = agy_args_log.read_text(encoding="utf-8")
+                self.assertIn("--no-server", args_txt)
+                self.assertIn("--model gemini-4-neon-xhigh --effort xhigh", args_txt)
+                self.assertIn("--input-format stream-json --output-format stream-json", args_txt)
+                self.assertNotIn("SYNTHETIC_PROMPT_MARKER_9912", args_txt)
+                chk = json.loads(agy_check_log.read_text(encoding="utf-8"))
+                self.assertEqual(chk["files"], ["antigravity-oauth-token", "installation_id"])
+                staged_agy_home = Path(chk["home"])
+                self.assertTrue(str(staged_agy_home).startswith(staged_prefix))
+                self.assertFalse(staged_agy_home.exists())
+                self.assertFalse(staged_agy_home.parent.exists(), "AUTH_TMP parent directory survived exit")
+
+                # Optional installation_id absent still succeeds cleanly with custom AGY_HOME decoys still masked.
+                (agy_host_root / "installation_id").unlink()
+                r_tok_only = subprocess.run(
+                    [str(self.WS / "scripts" / "run_phase1_worker.sh"),
+                     "--slot", "12", "--pack", pack, "--runner=agy-neon-xhigh",
+                     "--prompt-file", str(agy_prompt), "--out", str(agy_out)],
+                    env=agy_env, capture_output=True, text=True, check=True,
+                )
+                self.assertIn("runner=agy:gemini-4-neon-xhigh", r_tok_only.stdout)
+                self.assertEqual(json.loads(agy_check_log.read_text(encoding="utf-8"))["files"], ["antigravity-oauth-token"])
+
+                empty_agy = cstate_base / "empty_agy_home"
+                empty_agy.mkdir(exist_ok=True)
+                agy_out.write_text("STALE_AGY_REPORT", encoding="utf-8")
+                r_notok = subprocess.run(
+                    [str(self.WS / "scripts" / "run_phase1_worker.sh"),
+                     "--slot", "12", "--pack", pack, "--runner=agy-neon-xhigh",
+                     "--prompt-file", str(agy_prompt), "--out", str(agy_out)],
+                    env={**agy_env, "AGY_HOME": str(empty_agy)}, capture_output=True, text=True,
+                )
+                self.assertNotEqual(r_notok.returncode, 0)
+                self.assertIn("missing antigravity-oauth-token", r_notok.stderr)
+                self.assertFalse(agy_out.exists())
+
+                for bad_tag, out_lines, err_line in (
+                    ("error_status", ['{"event":"result","result":{"status":"ERROR","response":"bad","error":"boom"}}'], ""),
+                    ("quota_resp", ['{"event":"result","result":{"status":"SUCCESS","response":"You have exceeded your current quota."}}'], ""),
+                    ("quota_err_field", ['{"event":"result","result":{"status":"SUCCESS","response":"ok","error":"Your quota has been exhausted."}}'], ""),
+                    ("quota_stderr", ['{"event":"result","result":{"status":"SUCCESS","response":"ok"}}'], "Rate-limit exceeded. Please retry."),
+                    ("empty_resp", ['{"event":"result","result":{"status":"SUCCESS","response":"   "}}'], ""),
+                    ("trailing_error", ['{"event":"result","result":{"status":"SUCCESS","response":"earlier"}}', '{"event":"error","error":"aborted"}'], ""),
+                ):
+                    with self.subTest(agy_fail=bad_tag):
+                        agy_out.write_text("STALE_AGY_REPORT", encoding="utf-8")
+                        body = "\n".join(f"printf '%s\\n' '{ln}'" for ln in out_lines)
+                        err_cmd = f"printf '%s\\n' '{err_line}' >&2" if err_line else ""
+                        (agy_bin / "agy").write_text(f"#!/usr/bin/env bash\ncat >/dev/null\n{body}\n{err_cmd}\n", encoding="utf-8")
+                        (agy_bin / "agy").chmod(0o700)
+                        r_bad = subprocess.run(
+                            [str(self.WS / "scripts" / "run_phase1_worker.sh"),
+                             "--slot", "12", "--pack", pack, "--runner", "agy-neon-xhigh",
+                             "--prompt-file", str(agy_prompt), "--out", str(agy_out)],
+                            env=agy_env, capture_output=True, text=True,
+                        )
+                        self.assertNotEqual(r_bad.returncode, 0)
+                        self.assertFalse(agy_out.exists())
+
+                # Distinct 10 GiB vs 12 GiB meminfo proves --min-mem-gib 12 overrides the 8 GiB sweep default.
+                mem_exact_12 = Path(td) / "mem_exact_12"
+                mem_exact_12.write_text("MemTotal:       33554432 kB\nMemAvailable:   12582912 kB\n", encoding="utf-8")
+                mem_mid_10 = Path(td) / "mem_mid_10"
+                mem_mid_10.write_text("MemTotal:       33554432 kB\nMemAvailable:   10485760 kB\n", encoding="utf-8")
+                trace_file.unlink(missing_ok=True)
+                (fake_bin / "claude").write_text(f"#!/usr/bin/env bash\necho claude_exit2 >> '{trace_file}'\nexit 2\n", encoding="utf-8")
+                (fake_bin / "claude").chmod(0o700)
+                (fake_bin / "multicodex").write_text(
+                    f"#!/usr/bin/env bash\necho multicodex_ok >> '{trace_file}'\nOUT=''\nwhile [[ $# -gt 0 ]]; do if [[ \"$1\" == '-o' ]]; then OUT=\"$2\"; shift 2; else shift; fi; done\necho 'FALLBACK_AFTER_EXIT2' > \"$OUT\"\nexit 0\n",
+                    encoding="utf-8",
+                )
+                (fake_bin / "multicodex").chmod(0o700)
+                # Genuine provider exit 2 in auto mode still triggers multicodex failover; exact equality passes.
+                r_p2 = subprocess.run(
+                    [str(self.WS / "scripts" / "run_phase1_worker.sh"), "--slot", "5", "--pack", pack,
+                     "--min-mem-gib", "12", "--out", str(out_rep)],
+                    env={**da3_env, "HARNESS_MEMINFO_PATH": str(mem_exact_12)}, capture_output=True, text=True, check=True,
+                )
+                self.assertIn("runner=multicodex:astra-6.3-ultra", r_p2.stdout)
+                self.assertEqual(trace_file.read_text().splitlines(), ["claude_exit2", "multicodex_ok"])
+
+                for tag, extra_env, exp_rc, needle in (
+                    ("mem_10_lt_12", {"HARNESS_MEMINFO_PATH": str(mem_mid_10)}, 46, "BLOCKED_MEMORY_HEADROOM"),
+                    ("mem_missing", {"HARNESS_MEMINFO_PATH": str(Path(td) / "no_such_meminfo")}, 46, "BLOCKED_MEMORY_HEADROOM"),
+                    ("disk_low", {"HARNESS_MEMINFO_PATH": str(mem_exact_12), "HARNESS_MIN_DISK_FREE_GIB": "999999"}, 42, "BLOCKED_DISK_HEADROOM"),
+                ):
+                    with self.subTest(stage1_refusal=tag):
+                        trace_file.unlink(missing_ok=True)
+                        out_rep.write_text("STALE_MEM_OUT", encoding="utf-8")
+                        r_ref = subprocess.run(
+                            [str(self.WS / "scripts" / "run_phase1_worker.sh"), "--slot", "5", "--pack", pack,
+                             "--min-mem-gib", "12", "--out", str(out_rep)],
+                            env={**da3_env, **extra_env}, capture_output=True, text=True,
+                        )
+                        self.assertEqual(r_ref.returncode, exp_rc, (tag, r_ref.stdout, r_ref.stderr))
+                        self.assertIn(needle, r_ref.stderr)
+                        self.assertFalse(trace_file.exists())
+                        self.assertFalse(out_rep.exists())
+
+                r_inv2 = subprocess.run(
+                    [str(self.WS / "scripts" / "run_phase1_worker.sh"), "--slot", "5", "--pack", pack, "--out", str(out_rep)],
+                    env={**da3_env, "HARNESS_AGENT_MIN_MEM_GIB": "not_a_number"}, capture_output=True, text=True,
+                )
+                self.assertEqual(r_inv2.returncode, 2, (r_inv2.stdout, r_inv2.stderr))
+                self.assertIn("HARNESS_MIN_MEM_AVAIL_GIB", r_inv2.stderr)
+                self.assertFalse(trace_file.exists())
+
+                next_before_s2_mem = reg_host.status()["next_s"]
+                r_s2_mem = subprocess.run(
+                    [str(mini_ws / "scripts" / "run_phase1_worker.sh"), "--slot", "12", "--pack", "hostflow_stage2",
+                     "--min-mem-gib", "16", "--study-script", "sleep_study.py",
+                     "--mechanism", "hostflow_mem16_mech", "--params-json", '{"k":99}'],
+                    env={**env_base, "HARNESS_MEMINFO_PATH": str(mem_exact_12)}, capture_output=True, text=True,
+                )
+                self.assertEqual(r_s2_mem.returncode, 46, (r_s2_mem.stdout, r_s2_mem.stderr))
+                self.assertIn("BLOCKED_MEMORY_HEADROOM", r_s2_mem.stderr)
+                self.assertEqual(reg_host.status()["next_s"], next_before_s2_mem)
         finally:
             shutil.rmtree(pack_dir, ignore_errors=True)
             shutil.rmtree(sibling_dir, ignore_errors=True)

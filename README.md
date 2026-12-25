@@ -17,7 +17,7 @@ A complete, searchable, offline copy of the [Automated Trading Strategies](https
 
 ## Generic Strategy Research & Optimization Harness (`research-harness/`)
 
-**Concurrent development research (Issue #32, 2026-12-24).** Phase 1 keeps the five-slot LucidPro MNQ baseline. Phase 2 adds MNQ on BoxcarPrime (five slots), the combined LucidPro and BoxcarPrime fleet (ten), and MyFundedFutures Rapid EOD (three). Phase 3 scores standalone MES and MGC on each individual firm with date-aligned MNQ diversification checks. These phases share ten workers and one sweep slot. Phase 4 stays locked. No new holdout access, parity approval or live deployment is authorized.
+**Concurrent development research (Issue #32, 2026-12-24; Issue #40 auxiliary Neon pool).** Phase 1 keeps the five-slot LucidPro MNQ baseline. Phase 2 adds MNQ on BoxcarPrime (five slots), the combined LucidPro and BoxcarPrime fleet (ten), and MyFundedFutures Rapid EOD (three). Phase 3 scores standalone MES and MGC on each individual firm with date-aligned MNQ diversification checks. These phases share ten primary workers (Slots `1..10`), optional host-capped auxiliary Stage-1 workers (Slots `12..111`, supporting `--runner agy-neon-xhigh` and `--min-mem-gib`, keeping Slot `11` reserved for Forensic), and one serialized sweep slot. Phase 4 stays locked. No new holdout access, parity approval or live deployment is authorized.
 
 A standalone, instrument-agnostic research, optimization, and execution-parity harness for developing and testing trading strategies — **futures today, equities ready** — lives at top-level [`research-harness/`](research-harness/README.md).
 
