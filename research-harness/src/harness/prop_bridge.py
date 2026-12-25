@@ -298,10 +298,10 @@ def _score(grids, sessions, design, strategy_fn, policies, study_s, descendant):
             tape[incumbent or "mnq"] = lucid.build_phase1_tape(grid, yard, None, mode="incumbent")
         if role != "mnq":
             for arm, p in params.items():
-                events = np.asarray(strategy_fn(grid, instrument, p))
-                if events.size and not np.issubdtype(events.dtype, np.integer):
+                raw_ev = np.asarray(strategy_fn(grid, instrument, p))
+                if raw_ev.size and not np.issubdtype(raw_ev.dtype, np.integer):
                     raise ValueError("Generic decisions must use whole ticks and integer minutes")
-                events = events.astype(np.int64).reshape(-1, 7)
+                events = lucid.normalize_generic_events(raw_ev).copy()
                 if np.any(events[:, 1] >= events[:, 6]):
                     raise ValueError("Scheduled exit must follow the decision")
                 end = np.minimum(grid.session_end[events[:, 0]], economics["max_exit_m"])

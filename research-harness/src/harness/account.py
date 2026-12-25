@@ -73,7 +73,8 @@ def simulate_direct_account_batch(session_seqs, eo, E, trade_paths, point_value,
                     continue
                 entry_px, exit_px = abs(path[2]), abs(path[3])
                 margin = max(margin_per_unit, margin_notional_frac * entry_px * point_value)
-                q_risk = equity * risk_frac / risk
+                r_scale = (E[k, 9] / 10000.0) if E.shape[1] >= 10 else 1.0
+                q_risk = equity * (risk_frac * r_scale) / risk
                 qty = min(max_units, floor(q_risk * (1.0 + 1e-12) + 1e-12))
                 if margin > 0:
                     q_margin = equity / margin
@@ -106,8 +107,8 @@ def simulate_direct_account(session_seqs, eo, E, trade_paths, session_end, instr
     session_seqs, eo, session_end = map(np.asarray, (session_seqs, eo, session_end))
     E = np.asarray(E, dtype=np.float64)
     trade_paths = np.asarray(trade_paths, dtype=np.float64)
-    if E.ndim != 2 or E.shape[1] != 7 or trade_paths.shape != (len(E), 8):
-        raise ValueError("Expected E (n, 7) and aligned trade_paths (n, 8)")
+    if E.ndim != 2 or E.shape[1] not in (7, 10) or trade_paths.shape != (len(E), 8):
+        raise ValueError("Expected E (n, 7|10) and aligned trade_paths (n, 8)")
     if (session_end.ndim != 1 or eo.shape != (len(session_end) + 1,) or eo.dtype.kind not in "iu"
             or eo[0] != 0 or eo[-1] != len(E) or np.any(eo[1:] < eo[:-1])):
         raise ValueError("Invalid session ends or event offsets")

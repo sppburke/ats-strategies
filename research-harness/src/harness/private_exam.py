@@ -21,7 +21,7 @@ import numpy as np
 from . import data, datasets, lucid_bridge, stats
 from .fleet_sim import simulate_fleet_batch
 from .instruments import InstrumentSpec, load_instrument
-from .optimizer import GENERIC_EVENT_COLUMNS, resolve_code_version
+from .optimizer import GENERIC_EVENT_COLUMNS, normalize_generic_events, resolve_code_version
 from .signals import compute_yardstick
 
 EXAM_WINDOW = ("2024-01-01", "2026-07-31")
@@ -95,7 +95,7 @@ def shift_events_entry_delay(events: np.ndarray, delay_bars: int = 1) -> np.ndar
     """Shift decision minutes forward by delay_bars, dropping events that reach exit_m."""
     if delay_bars < 0:
         raise ValueError(f"delay_bars must be >= 0 (got {delay_bars})")
-    arr = np.asarray(events, dtype=np.int64).reshape(-1, len(GENERIC_EVENT_COLUMNS)).copy()
+    arr = normalize_generic_events(events).copy()
     if not len(arr) or delay_bars == 0:
         return arr
     arr[:, 1] += int(delay_bars)

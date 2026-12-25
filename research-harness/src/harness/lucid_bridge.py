@@ -29,7 +29,14 @@ from .fleet_sim import (
 )
 from .gate_b_verify import _sanitize_text
 from .instruments import InstrumentSpec, load_instrument
-from .optimizer import GENERIC_EVENT_COLUMNS, assert_causal_strategy, resolve_code_version
+from .optimizer import (
+    EXTENDED_GENERIC_EVENT_COLUMNS,
+    GENERIC_EVENT_COLUMNS,
+    RISK_SCALE_BPS_BASE,
+    assert_causal_strategy,
+    normalize_generic_events,
+    resolve_code_version,
+)
 from .registry import MAX_BOOTSTRAP_INDEX_BYTES, PRIOR_MNQ_TRIALS, Phase1Registry, alpha_for_study, min_bootstrap_for_study, params_digest
 from .signals import build_events, compute_yardstick
 from .sim_core import _V9
@@ -373,7 +380,7 @@ def assert_truncated_future_causal(
     probe_m: int,
 ) -> None:
     """Set all bars strictly after (probe_day, probe_m) to NaN and assert byte-identical prefix."""
-    base = np.asarray(strategy_fn(grid, instrument, params), dtype=np.int64).reshape(-1, len(GENERIC_EVENT_COLUMNS))
+    base = normalize_generic_events(strategy_fn(grid, instrument, params))
     mutated = deepcopy(grid)
     for bars in (mutated.O, mutated.H, mutated.L, mutated.C, mutated.V):
         bars[probe_day, probe_m + 1:] = np.nan
@@ -385,7 +392,7 @@ def assert_truncated_future_causal(
         d, m = ev[:, 0], ev[:, 1]
         return ev[(d < probe_day) | ((d == probe_day) & (m <= probe_m))]
 
-    after = np.asarray(strategy_fn(mutated, instrument, params), dtype=np.int64).reshape(-1, len(GENERIC_EVENT_COLUMNS))
+    after = normalize_generic_events(strategy_fn(mutated, instrument, params))
     b_pre, a_pre = prefix(base), prefix(after)
     if b_pre.dtype != a_pre.dtype or b_pre.shape != a_pre.shape or b_pre.tobytes() != a_pre.tobytes():
         raise AssertionError(f"Truncated-future NaN look-ahead at day {probe_day}, minute {probe_m}")
@@ -398,7 +405,7 @@ def verify_causality_suite(
     params: dict,
 ) -> dict[str, int]:
     """Run >= 5 perturbation probes + truncated-future NaN probes covering first/last/mid/shortened/decision bars."""
-    events = np.asarray(strategy_fn(grid, instrument, params), dtype=np.int64).reshape(-1, len(GENERIC_EVENT_COLUMNS))
+    events = normalize_generic_events(strategy_fn(grid, instrument, params))
     nd = len(grid.days)
     if nd < 2:
         raise ValueError("Causality suite requires at least 2 sessions")
@@ -435,11 +442,11 @@ def verify_causality_suite(
 
 
 def validate_generic_events(events: np.ndarray, grid: BarGrid, *, max_exit_m: int = MAX_EXIT_M) -> np.ndarray:
-    """Validate whole-tick positive stops and 0 < exit_m <= min(1365, session_end)."""
-    ev = np.asarray(events, dtype=np.int64).reshape(-1, len(GENERIC_EVENT_COLUMNS))
+    """Validate 7- or 10-column whole-tick generic events with positive stops and 0 < exit_m <= min(1365, session_end)."""
+    ev = normalize_generic_events(events)
     nd = len(grid.days)
     for row in ev:
-        d, dec, sleeve, side, st, tg, exit_m = map(int, row)
+        d, dec, sleeve, side, st, tg, exit_m = map(int, row[:7])
         if not (0 <= d < nd):
             raise ValueError(f"Event day {d} out of range 0..{nd - 1}")
         limit = min(int(grid.session_end[d]), max_exit_m)
@@ -473,30 +480,41 @@ def build_phase1_tape(
     flags: list[np.ndarray] = []
     sleeve_names: dict[int, str] = {}
 
+    ev_gen: np.ndarray | None = None
+    if mode in ("standalone", "composite"):
+        if generic_events is None:
+            raise ValueError(f"mode={mode!r} requires generic_events")
+        ev_gen = validate_generic_events(generic_events, grid, max_exit_m=max_exit_m)
+    ncols = 10 if (ev_gen is not None and ev_gen.shape[1] == 10) else 7
+
     if mode in ("incumbent", "composite"):
         _, E_inc = build_events(grid, include_s6=False)
         if len(E_inc):
-            rows.append(E_inc.astype(np.float64))
+            if ncols == 10:
+                inc_pad = np.empty((len(E_inc), 10), dtype=np.float64)
+                inc_pad[:, :7] = E_inc
+                inc_pad[:, 7] = 0.0
+                inc_pad[:, 8] = 0.0
+                inc_pad[:, 9] = float(RISK_SCALE_BPS_BASE)
+                rows.append(inc_pad)
+            else:
+                rows.append(E_inc.astype(np.float64))
             flags.append(np.ones(len(E_inc), dtype=np.int8))
         sleeve_names[2] = "VORB"
         sleeve_names[3] = "VBreak2"
 
-    if mode in ("standalone", "composite"):
-        if generic_events is None:
-            raise ValueError(f"mode={mode!r} requires generic_events")
-        ev = validate_generic_events(generic_events, grid, max_exit_m=max_exit_m)
-        if len(ev):
-            ev_f = ev.astype(np.float64).copy()
-            # Offset generic sleeve codes cleanly above incumbent codes (2, 3) in composite mode.
-            if mode == "composite":
-                ev_f[:, 2] = ev_f[:, 2] + 3
-            rows.append(ev_f)
-            flags.append(np.zeros(len(ev_f), dtype=np.int8))
-            for code in sorted({int(c) for c in ev_f[:, 2]}):
-                sleeve_names[code] = f"GEN_{code}"
+    if ev_gen is not None and len(ev_gen):
+        ev_f = ev_gen.astype(np.float64).copy()
+        # Offset generic sleeve codes cleanly above incumbent codes (2, 3) in composite mode.
+        if mode == "composite":
+            ev_f[:, 2] = ev_f[:, 2] + 3
+        rows.append(ev_f)
+        flags.append(np.zeros(len(ev_f), dtype=np.int8))
+        for code in sorted({int(c) for c in ev_f[:, 2]}):
+            sleeve_names[code] = f"GEN_{code}"
 
     if not rows:
-        E = np.zeros((0, 7), dtype=np.float64)
+        E = np.zeros((0, ncols), dtype=np.float64)
         inc_flag = np.zeros(0, dtype=np.int8)
     else:
         E_all = np.vstack(rows)
