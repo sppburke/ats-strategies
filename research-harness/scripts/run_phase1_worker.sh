@@ -7,7 +7,7 @@
 #
 # Usage:
 #   scripts/run_phase1_worker.sh [--phase phase1|phase2|phase3] --slot <1..10|12..111> --pack <pack> [--prompt-file <path>] \
-#       [--runner auto|claude-da3|claude-da|multicodex|agy-neon-xhigh] [--dev-train] [--concurrency <N>] [--min-mem-gib <gib>] \
+#       [--runner auto|claude|claude-da3|claude-da|multicodex|agy-neon-xhigh] [--dev-train] [--concurrency <N>] [--min-mem-gib <gib>] \
 #       [--study-script <pack_rel_script.py> --mechanism <key> --params-json <design> --hypothesis-family <family>] \
 #       [--allow-high-load|--strict-load] [--dry-run]
 set -euo pipefail
@@ -102,8 +102,8 @@ case "$PHASE" in
 esac
 
 case "$AGENT_RUNNER" in
-    auto|claude-da3|claude-da|multicodex|agy-neon-xhigh) ;;
-    *) echo "ERROR: --runner must be auto, claude-da3, claude-da, multicodex or agy-neon-xhigh (got '$AGENT_RUNNER')" >&2; exit 2 ;;
+    auto|claude|claude-da3|claude-da|multicodex|agy-neon-xhigh) ;;
+    *) echo "ERROR: --runner must be auto, claude, claude-da3, claude-da, multicodex or agy-neon-xhigh (got '$AGENT_RUNNER')" >&2; exit 2 ;;
 esac
 
 if [[ -n "$STUDY_SCRIPT" && "$AGENT_RUNNER" != "auto" ]]; then
@@ -280,12 +280,13 @@ if [[ -z "$PROMPT_FILE" ]]; then
 - The **2024-2026-07-31 private exam** and **2026-08-01..2026-10-28 sealed holdout** are strictly outside this sandbox.
 
 ## Mandatory High-Potency Workflow Inside \`$PACK_DIR/\`
-1. **Reuse \`harness.research_lab\`** instead of writing boilerplate: \`one_micro_report(..., rescaled_yard_pts=195.0)\` (now rescaling BOTH fees and slippage cleanly on 2011-2018 pre-MNQ), \`screen_dev_train(...)\` (cached stock baseline + Romano-Wolf FWER), and \`verify_candidate_full(...)\` (per-sleeve causality, fair two-part +1-bar delay with symmetric surgical-upgrade support, all mandatory stresses + \`target_first\` + \`measured_1\`, 21-start halves, 3-seed solvency). You may return either 7-column \`GENERIC_EVENT_COLUMNS\` or 10-column \`EXTENDED_GENERIC_EVENT_COLUMNS\` (\`..., be_trigger_ticks, trail_ticks, risk_scale_bps\`) for causal bar-close breakeven/trailing stops and downward conviction risk scaling (\`1..10000\` bps). Apply the Component Bank -> Clean Synthesis workflow in \`DEV_TRAIN_PRIORS.md\` Section 4.
-2. Query the read-only local paper library FIRST:
+1. **Explain the Mechanism First (before writing strategy code):** Read \`$WS/packs/DEV_TRAIN_PRIORS.md\` (including its Alpha Anatomy / How Our Live Alpha Works section when present) and query the read-only paper library FIRST:
    - \`python3 -B $WS/scripts/query_papers_ro.py query --query "<your mechanism query>" --top-k 8\`
    - \`python3 -B $WS/scripts/query_papers_ro.py research-brief --query "<your topic>" --top-k 12\`
+   Before coding any strategy, write a crisp mechanism section in \`HYPOTHESIS.md\` / \`RESULT.md\` explaining: (a) how live \`VORB\`/\`VBreak2\` alpha behaves in your target window and how you avoid displacing winning legs, (b) the exact economic mechanism and who takes the other side, (c) why it survives volatility/regime shifts with \`<= 2\` parameters, and (d) why closed dead ends in \`DEV_TRAIN_PRIORS.md\` do not already falsify it.
+2. **Reuse \`harness.research_lab\`** instead of writing boilerplate: \`one_micro_report(..., rescaled_yard_pts=195.0)\` (rescaling BOTH fees and slippage cleanly on 2011-2018 pre-MNQ), \`screen_dev_train(...)\` (cached stock baseline + Romano-Wolf FWER), and \`verify_candidate_full(...)\` (per-\`(sleeve, side)\` causality, fair two-part +1-bar delay with symmetric surgical-upgrade support, all mandatory stresses + \`target_first\` + \`measured_1\`, 21-start halves, 3-seed \`L21\`/\`L63\` solvency). You may return either 7-column \`GENERIC_EVENT_COLUMNS\` or 10-column \`EXTENDED_GENERIC_EVENT_COLUMNS\` (\`..., be_trigger_ticks, trail_ticks, risk_scale_bps\`) for causal bar-close breakeven/trailing stops and downward conviction risk scaling (\`1..10000\` bps). Apply the Component Bank -> Clean Synthesis workflow in \`DEV_TRAIN_PRIORS.md\` Section 4.
 3. Screen strictly on \`2011-2018\` \`pre_nq\` (rescaled R/yr, Sharpe, PF, positive years) and/or \`2020-2021\` \`MNQ\`. Check \`+-15%\` plateau, clock-shift invariance, and \`+1\`-bar delay BEFORE freezing \`<= 2\` clean arms (max \`3\` for multi-pillar waves) + kill rule in \`ledger/FREEZE.json\`; open untouched internal holdback ONCE only if your operating mode and screening bar warrant it.
-4. Only if a candidate clears ALL marks (\`+\$1,500+/yr\` on BOTH feeds, paired \`p <= 0.04\`, positive in both halves, \`+1\`-bar delay, all 5 mandatory stresses + \`target_first\` + \`measured_1\`, per-sleeve causality + deliberate peeking control, 6 hand-worked trades, and \`p_ruin <= incumbent_p_ruin\` on EVERY cell across 3 seeds), freeze **EXACTLY \`1\` primary arm** (max \`2\`) into \`strategy.py\`, \`REGISTRATION.md\`, and \`REGISTRATION.sha256\` and STOP. Otherwise write a crisp, honest \`RESULT.md\` with NO lock so priors compound cleanly.
+4. Only if a candidate clears ALL marks (\`+\$1,500+/yr\` on BOTH feeds, paired \`p <= 0.04\`, positive in both halves, \`+1\`-bar delay, all 5 mandatory stresses + \`target_first\` + \`measured_1\`, per-\`(sleeve, side)\` causality + deliberate peeking control, 6 hand-worked trades, and \`p_ruin <= incumbent_p_ruin\` on EVERY \`L21\`/\`L63\` cell across 3 seeds), freeze **EXACTLY \`1\` primary arm** (max \`2\`) into \`strategy.py\`, \`REGISTRATION.md\`, and \`REGISTRATION.sha256\` and STOP. Otherwise write a crisp, honest \`RESULT.md\` with NO lock so priors compound cleanly.
 EOF
     else
         cat > "$PROMPT_FILE" <<EOF
@@ -422,7 +423,7 @@ AGENT_SB_FLAGS=(--mode=agent --phase "$PHASE" --worker-pack "$PACK")
 RUNNER_USED="none"
 RC=1
 
-# Primary (`auto` -> `claude-da3`) or explicit (`claude-da3` / `claude-da`) Claude wrapper (Opus 5.6 max).
+# Primary (`auto` -> `claude-da3`) or explicit (`claude` / `claude-da3` / `claude-da`) Claude runner (Opus 5.6 max).
 CLAUDE_BIN=""
 SRC_CLAUDE=""
 if [[ "$AGENT_RUNNER" == "auto" || "$AGENT_RUNNER" == "claude-da3" ]]; then
@@ -431,6 +432,9 @@ if [[ "$AGENT_RUNNER" == "auto" || "$AGENT_RUNNER" == "claude-da3" ]]; then
 elif [[ "$AGENT_RUNNER" == "claude-da" ]]; then
     CLAUDE_BIN="claude-da"
     SRC_CLAUDE="${CLAUDE_DA_HOME:-$HOME/.claude-da}"
+elif [[ "$AGENT_RUNNER" == "claude" ]]; then
+    CLAUDE_BIN="claude"
+    SRC_CLAUDE="${CLAUDE_HOME:-$HOME/.claude}"
 fi
 if [[ -n "$CLAUDE_BIN" ]]; then
     if ! command -v "$CLAUDE_BIN" >/dev/null 2>&1; then

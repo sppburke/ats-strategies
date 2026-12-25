@@ -195,6 +195,13 @@ class ResearchLabTests(unittest.TestCase):
             self.assertIn("delay_symmetric", full)
             self.assertEqual(full["delay_symmetric"], {})
             self.assertIn("solvency_all_ok", full)
+            for s in (42, 43):
+                for feed_name in ("unadj", "nt"):
+                    for sc_name in ("base", "list_223"):
+                        self.assertEqual(
+                            set(full["seeds"][s]["feeds"][feed_name]["arms"]["cand"][sc_name].keys()),
+                            {21, 63},
+                        )
 
             def _surgical_incumbent(g, _ins, _prm):
                 _, inc = research_lab.signals.build_events(g, include_s6=False)

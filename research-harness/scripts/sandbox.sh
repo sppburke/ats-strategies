@@ -21,6 +21,7 @@ fi
 REAL_HOME="$HOME"
 INCOMING_CRED_ROOTS=(
     "${CLAUDE_CONFIG_DIR:-}"
+    "${CLAUDE_HOME:-}"
     "${CLAUDE_DA_HOME:-}"
     "${CLAUDE_DA3_HOME:-}"
     "${MULTICODEX_HOME:-}"

@@ -1866,6 +1866,7 @@ class Phase1PortableTests(unittest.TestCase):
         self.assertNotIn('--bind "$WORKER_BUILD" "$WORKER_BUILD"', sb_txt)
         for cache_bind in ('--bind "$TMP_BIND" "$TMP_BIND"', '--bind "$DOTNET_HOME_BIND" "$DOTNET_HOME_BIND"', '--bind "$NUMBA_BIND" "$NUMBA_BIND"'):
             self.assertIn(cache_bind, sb_txt)
+        self.assertIn('"${CLAUDE_HOME:-}"', sb_txt)
         self.assertIn('"${CLAUDE_DA_HOME:-}"', sb_txt)
         self.assertIn('CLAUDE_DA_HOME="$AGENT_CONFIG_DIR"', sb_txt)
         self.assertIn('"${CLAUDE_DA3_HOME:-}"', sb_txt)
@@ -1873,7 +1874,7 @@ class Phase1PortableTests(unittest.TestCase):
         self.assertIn('if [[ -n "$AUTH_TMP" ]]; then rm -rf "$AUTH_TMP"; fi', wk_txt)
         for forbidden_wk in ("claude-da4", "claude-da2", "claude-da5", "PROFILES=("):
             self.assertNotIn(forbidden_wk, wk_txt)
-        # Ensure only `claude-da` and `claude-da3` (never other claude-da* wrappers or bare `claude -p`) appear in executable lines.
+        # Ensure only `claude`, `claude-da`, and `claude-da3` (never other claude-da* wrappers or bare `claude -p`) appear in executable lines.
         wk_code = "\n".join(ln for ln in wk_txt.splitlines() if not ln.lstrip().startswith("#"))
         self.assertNotRegex(wk_code, r"\bclaude-da(?!3?\b)[0-9]+\b")
         self.assertNotRegex(wk_code, r"(?<!-)\bclaude\s+-p\b")
@@ -1891,6 +1892,7 @@ class Phase1PortableTests(unittest.TestCase):
             self.assertIn(mask_pat, sb_txt)
         self.assertIn("ALLOW_HIGH_LOAD=1", wk_txt)
         self.assertIn("--strict-load", wk_txt)
+        self.assertIn("CLAUDE_HOME", wk_txt)
         self.assertIn("CLAUDE_DA_HOME", wk_txt)
         self.assertIn("CLAUDE_DA3_HOME", wk_txt)
         self.assertIn('"$CLAUDE_BIN" -p', wk_txt)
@@ -1934,12 +1936,13 @@ class Phase1PortableTests(unittest.TestCase):
                         self.assertIn("runner=harness.prop_bridge.run_prop_study", r.stdout)
                         self.assertIn("agent_runner=agy-neon-xhigh", r.stdout)
                 for conc, mode_tag in (("1", "FLAGSHIP_DEEP_1X"), ("5", "ORTHOGONAL_PILLAR_WAVE_5X"), ("10", "FAST_SCOUT_SWARM_10X")):
-                    r = subprocess.run(
-                        [worker, "--slot", "1", "--pack", pack_name, "--runner", "claude-da",
-                         "--dev-train", "--concurrency", conc, "--dry-run"],
-                        env=env, capture_output=True, text=True, check=True,
-                    )
-                    self.assertIn(f"dev_train=1 concurrency={conc}", r.stdout)
+                    for runner_name in ("claude", "claude-da"):
+                        r = subprocess.run(
+                            [worker, "--slot", "1", "--pack", pack_name, "--runner", runner_name,
+                             "--dev-train", "--concurrency", conc, "--dry-run"],
+                            env=env, capture_output=True, text=True, check=True,
+                        )
+                        self.assertIn(f"agent_runner={runner_name} dev_train=1 concurrency={conc}", r.stdout)
             finally:
                 shutil.rmtree(pack_dir, ignore_errors=True)
 
@@ -2016,6 +2019,14 @@ class Phase1PortableTests(unittest.TestCase):
 
             mock_bin = Path(td) / "mock_bin"
             mock_bin.mkdir()
+            (mock_bin / "claude").write_text(
+                "#!/usr/bin/env bash\n"
+                "rc=\"${MOCK_CLAUDE_DEF_RC:-0}\"\n"
+                "[[ \"$rc\" -eq 0 ]] && echo 'MOCK_CLAUDE_OK'\n"
+                "exit \"$rc\"\n",
+                encoding="utf-8",
+            )
+            (mock_bin / "claude").chmod(0o700)
             (mock_bin / "claude-da3").write_text("#!/usr/bin/env bash\nexit \"${MOCK_CLAUDE_RC:-0}\"\n", encoding="utf-8")
             (mock_bin / "claude-da3").chmod(0o700)
             (mock_bin / "claude-da").write_text(
@@ -2035,6 +2046,8 @@ class Phase1PortableTests(unittest.TestCase):
             )
             (mock_bin / "multicodex").chmod(0o700)
             fake_home = Path(td) / "fake_home"
+            (fake_home / ".claude").mkdir(parents=True)
+            (fake_home / ".claude" / ".credentials.json").write_text("{}", encoding="utf-8")
             (fake_home / ".claude-da3").mkdir(parents=True)
             (fake_home / ".claude-da3" / ".credentials.json").write_text("{}", encoding="utf-8")
             (fake_home / ".claude-da").mkdir(parents=True)
@@ -2085,6 +2098,24 @@ class Phase1PortableTests(unittest.TestCase):
             )
             self.assertNotEqual(r_c_only.returncode, 0)
             self.assertEqual(sb_log.read_text().splitlines(), ["CALL:claude-da3"])
+
+            sb_log.unlink(missing_ok=True)
+            r_def_ok = subprocess.run(
+                [mini_wk, "--slot", "5", "--pack", "mock_pack", "--runner", "claude", "--dev-train",
+                 "--prompt-file", str(mini_prompt), "--out", str(mini_out)],
+                env=mini_env, capture_output=True, text=True, check=True,
+            )
+            self.assertIn("runner=claude:opus-5.6-max", r_def_ok.stdout)
+            self.assertEqual(sb_log.read_text().splitlines(), ["CALL:claude"])
+
+            sb_log.unlink(missing_ok=True)
+            r_def_fail = subprocess.run(
+                [mini_wk, "--slot", "5", "--pack", "mock_pack", "--runner", "claude",
+                 "--prompt-file", str(mini_prompt), "--out", str(mini_out)],
+                env={**mini_env, "MOCK_CLAUDE_DEF_RC": "2"}, capture_output=True, text=True,
+            )
+            self.assertNotEqual(r_def_fail.returncode, 0)
+            self.assertEqual(sb_log.read_text().splitlines(), ["CALL:claude"])
 
             sb_log.unlink(missing_ok=True)
             r_da_ok = subprocess.run(
@@ -3148,6 +3179,42 @@ echo "STAGE1_CONFINEMENT_OK"
                 self.assertTrue(recorded_da_cfg.startswith(staged_prefix))
                 self.assertNotEqual(recorded_da_cfg, str(dummy_da_home))
                 self.assertIn("DIRECT_CLAUDE_DA_OK", out_rep.read_text())
+
+                # 5c3. Explicit --runner claude uses isolated CLAUDE_HOME staging (only .claude.json and .credentials.json, never calls claude-da* or multicodex).
+                dummy_def_home = cstate_base / "dummy_claude_home"
+                dummy_def_home.mkdir(mode=0o700, exist_ok=True)
+                (dummy_def_home / ".credentials.json").write_text('{"claudeAiOauth":{"accessToken":"dummy_def"}}', encoding="utf-8")
+                (dummy_def_home / "history.jsonl").write_text("PRIVATE_DEF_HISTORY\n", encoding="utf-8")
+                fake_bin_def = pack_dir / ".fake_bin_def"
+                fake_bin_def.mkdir(exist_ok=True)
+                (fake_bin_def / "claude-da").write_text(f"#!/usr/bin/env bash\necho DECOY_DA >> '{trace_file}'\nexit 99\n")
+                (fake_bin_def / "claude-da").chmod(0o700)
+                (fake_bin_def / "claude-da3").write_text(f"#!/usr/bin/env bash\necho DECOY_DA3 >> '{trace_file}'\nexit 99\n")
+                (fake_bin_def / "claude-da3").chmod(0o700)
+                shutil.copy2(fake_bin / "multicodex", fake_bin_def / "multicodex")
+                (fake_bin_def / "claude").write_text(
+                    "#!/usr/bin/env bash\n"
+                    "set -euo pipefail\n"
+                    f"echo claude_def >> '{trace_file}'\n"
+                    f"printf '%s\\n' \"${{CLAUDE_CONFIG_DIR:-}}\" > '{cfg_dir_file}'\n"
+                    "python3 -B -c 'import os; actual = sorted(os.listdir(os.environ[\"CLAUDE_CONFIG_DIR\"])); assert actual == [\".claude.json\", \".credentials.json\"], f\"unexpected staged files: {actual}\"'\n"
+                    "echo 'DIRECT_CLAUDE_DEF_OK'\n"
+                    "exit 0\n"
+                )
+                (fake_bin_def / "claude").chmod(0o700)
+                trace_file.unlink(missing_ok=True)
+                cfg_dir_file.unlink(missing_ok=True)
+                r_def_host = subprocess.run(
+                    [str(self.WS / "scripts" / "run_phase1_worker.sh"), "--slot", "5", "--pack", pack, "--runner", "claude", "--out", str(out_rep)],
+                    env={**env_base, "CLAUDE_HOME": str(dummy_def_home), "PATH": f"{fake_bin_def}:/usr/bin:/bin"},
+                    capture_output=True, text=True, check=True,
+                )
+                self.assertIn("runner=claude:opus-5.6-max", r_def_host.stdout)
+                self.assertEqual(trace_file.read_text().splitlines(), ["claude_def"])
+                recorded_def_cfg = cfg_dir_file.read_text().strip()
+                self.assertTrue(recorded_def_cfg.startswith(staged_prefix))
+                self.assertNotEqual(recorded_def_cfg, str(dummy_def_home))
+                self.assertIn("DIRECT_CLAUDE_DEF_OK", out_rep.read_text())
 
                 # 5d. Empty report on rc=0 must remove stale OUT_FILE and exit non-zero (never 0)!
                 out_rep.write_text("STALE_OLD_REPORT")

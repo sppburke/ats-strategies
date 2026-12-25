@@ -409,7 +409,7 @@ def verify_candidate_full(
     bootstrap_stride: int = 21,
     stresses: Sequence[str] = MANDATORY_STRESSES,
 ) -> dict[str, Any]:
-    """One-call pre-registration check: per-sleeve causality, +1-bar delay, stresses, halves, 3-seed ruin."""
+    """One-call pre-registration check: per-(sleeve, side) causality, +1-bar delay, stresses, halves, 3-seed L21/L63 ruin."""
     inst = load_instrument("MNQ")
     pdict = dict(params)
     causality = {
@@ -449,7 +449,7 @@ def verify_candidate_full(
         res = screen_dev_train(
             grid_u, grid_n, strategy_fn, {"cand": pdict},
             mode=mode, eval_mode=eval_mode, split="2020-2023", warmup_end_date=warmup_end_date,
-            scenarios=stresses, blocks=(21, 63) if s == seeds[0] else (21,),
+            scenarios=stresses, blocks=(21, 63),
             B=B, seed=int(s), horizon=horizon, bootstrap_stride=bootstrap_stride,
         )
         seed_results[int(s)] = res
