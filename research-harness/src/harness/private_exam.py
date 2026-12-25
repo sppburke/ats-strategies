@@ -22,7 +22,7 @@ from . import data, datasets, lucid_bridge, stats
 from .fleet_sim import simulate_fleet_batch
 from .instruments import InstrumentSpec, load_instrument
 from .optimizer import GENERIC_EVENT_COLUMNS, normalize_generic_events, resolve_code_version
-from .signals import compute_yardstick
+from .signals import build_events, compute_yardstick
 
 EXAM_WINDOW = ("2024-01-01", "2026-07-31")
 EXAM_HALVES = {
@@ -100,6 +100,61 @@ def shift_events_entry_delay(events: np.ndarray, delay_bars: int = 1) -> np.ndar
         return arr
     arr[:, 1] += int(delay_bars)
     return arr[arr[:, 1] < arr[:, 6]]
+
+
+def shift_new_events_entry_delay(
+    events: np.ndarray,
+    inc_events: np.ndarray,
+    delay_bars: int = 1,
+) -> tuple[np.ndarray, int]:
+    """Shift non-incumbent-matched entries by delay_bars while preserving exact incumbent (day, dec_m, sleeve, side) keys.
+
+    Matches at most one candidate row per incumbent key so duplicate rows cannot evade entry delay.
+    """
+    if delay_bars < 0:
+        raise ValueError(f"delay_bars must be >= 0 (got {delay_bars})")
+    arr = normalize_generic_events(events).copy()
+    if not len(arr):
+        return arr, 0
+    remaining = {(int(r[0]), int(r[1]), int(r[2]), int(r[3])) for r in inc_events}
+    if not remaining:
+        return shift_events_entry_delay(arr, delay_bars), 0
+    keep = np.ones(len(arr), dtype=bool)
+    n_preserved = 0
+    for i in range(len(arr)):
+        key = (int(arr[i, 0]), int(arr[i, 1]), int(arr[i, 2]), int(arr[i, 3]))
+        if key in remaining:
+            remaining.remove(key)
+            n_preserved += 1
+        elif delay_bars > 0:
+            arr[i, 1] += int(delay_bars)
+            if arr[i, 1] >= arr[i, 6]:
+                keep[i] = False
+    return arr[keep], n_preserved
+
+
+def shift_tape_entry_delay(
+    tape: tuple[np.ndarray, np.ndarray, np.ndarray, dict[int, str]],
+    n_days: int,
+    delay_bars: int = 1,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict[int, str]]:
+    """Shift every event on a built Phase-1 tape forward by delay_bars for symmetric latency comparison."""
+    if delay_bars < 0:
+        raise ValueError(f"delay_bars must be >= 0 (got {delay_bars})")
+    eo, E, inc_flag, sleeve_names = tape
+    if not len(E) or delay_bars == 0:
+        return eo, E, inc_flag, sleeve_names
+    E_del = E.copy()
+    E_del[:, 1] += float(delay_bars)
+    keep = (inc_flag != 0) | (E_del[:, 1] < E_del[:, 6])
+    E_k = E_del[keep]
+    f_k = inc_flag[keep]
+    if len(E_k):
+        order = np.lexsort((E_k[:, 2], -f_k, E_k[:, 1], E_k[:, 0]))
+        E_k = E_k[order]
+        f_k = f_k[order]
+    eo_k = np.searchsorted(E_k[:, 0], np.arange(n_days + 1)).astype(np.int64)
+    return eo_k, E_k, f_k, sleeve_names
 
 
 def benjamini_hochberg(p_values: Sequence[float], q: float = 0.05) -> list[dict[str, Any]]:
@@ -382,16 +437,22 @@ def run_private_exam(
         years_p = {L: _window_indices(p_grid, L, seed + L) for L in blocks}
         years_s = _window_indices(s_grid, blocks[0], seed + 1000 + blocks[0])
 
+        _, inc_events_p = build_events(p_grid, include_s6=False)
         tapes_p: dict[str, tuple] = {"incumbent_v9": lucid_bridge.build_phase1_tape(p_grid, A_p, empty_ev, mode="composite")}
         tapes_s: dict[str, tuple] = {"incumbent_v9": lucid_bridge.build_phase1_tape(s_grid, A_s, empty_ev, mode="composite")}
         tapes_delay: dict[str, tuple] = {}
+        preserved_inc_counts: dict[str, int] = {}
         for arm, params in param_grid.items():
             ev_p = lucid_bridge.validate_generic_events(strategy_fn(p_grid, mnq, params), p_grid)
             ev_s = lucid_bridge.validate_generic_events(strategy_fn(s_grid, mnq, params), s_grid)
             tapes_p[arm] = lucid_bridge.build_phase1_tape(p_grid, A_p, ev_p, mode=tape_mode)
             tapes_s[arm] = lucid_bridge.build_phase1_tape(s_grid, A_s, ev_s, mode=tape_mode)
-            ev_del = shift_events_entry_delay(ev_p, 1)
+            if mode == "standalone":
+                ev_del, n_pres = shift_new_events_entry_delay(ev_p, inc_events_p, 1)
+            else:
+                ev_del, n_pres = shift_events_entry_delay(ev_p, 1), 0
             tapes_delay[arm] = lucid_bridge.build_phase1_tape(p_grid, A_p, ev_del, mode=tape_mode)
+            preserved_inc_counts[arm] = n_pres
 
         def _price(grid: data.BarGrid, A: np.ndarray, arm_name: str, tape: tuple, sc: dict[str, Any]):
             is_inc = arm_name == "incumbent_v9"
@@ -433,6 +494,24 @@ def run_private_exam(
             P, ev, _ = _price(p_grid, A_p, arm, tape, base_sc)
             _, row = lucid_bridge._simulate_fleet_matrix(years_p[blocks[0]], A_p, tape[0], tape[1], P, ev, base_pol)
             delayed_base[arm] = row
+
+        # When a standalone arm surgically preserves exact incumbent entry timestamps, also run a symmetric
+        # +1-bar latency comparison (all candidate entries delayed vs all incumbent entries delayed).
+        sym_delayed_base: dict[str, dict[str, Any]] = {}
+        inc_sym_delayed_row: dict[str, Any] | None = None
+        if any(preserved_inc_counts[arm] > 0 for arm in arms):
+            inc_del_tape = shift_tape_entry_delay(tapes_p["incumbent_v9"], len(p_grid.days), 1)
+            P_id, ev_id, _ = _price(p_grid, A_p, "incumbent_v9", inc_del_tape, base_sc)
+            _, inc_sym_delayed_row = lucid_bridge._simulate_fleet_matrix(
+                years_p[blocks[0]], A_p, inc_del_tape[0], inc_del_tape[1], P_id, ev_id, base_pol,
+            )
+            for arm in arms:
+                if preserved_inc_counts[arm] > 0:
+                    arm_del_tape = shift_tape_entry_delay(tapes_p[arm], len(p_grid.days), 1)
+                    P_ad, ev_ad, _ = _price(p_grid, A_p, arm, arm_del_tape, base_sc)
+                    _, sym_delayed_base[arm] = lucid_bridge._simulate_fleet_matrix(
+                        years_p[blocks[0]], A_p, arm_del_tape[0], arm_del_tape[1], P_ad, ev_ad, base_pol,
+                    )
 
         halves_cash: dict[str, dict[str, float]] = {}
         for arm_name, tape in tapes_p.items():
@@ -480,13 +559,17 @@ def run_private_exam(
                 d_row,
             ]
             # Base runs require p_ruin <= incumbent_p_ruin (exact 0.0 whenever stock is 0.0) and <= max_base_ruin.
-            base_pairs = (
+            base_pairs = [
                 (primary_rows[("base", blocks[0])][arm], primary_rows[("base", blocks[0])]["incumbent_v9"]),
                 (primary_rows[("base", blocks[1])][arm], primary_rows[("base", blocks[1])]["incumbent_v9"]),
                 (primary_rows[("target_first", blocks[0])][arm], primary_rows[("target_first", blocks[0])]["incumbent_v9"]),
                 (s_row, secondary_base["incumbent_v9"]),
                 (d_row, primary_rows[("base", blocks[0])]["incumbent_v9"]),
-            )
+            ]
+            sym_row = sym_delayed_base.get(arm)
+            if sym_row is not None and inc_sym_delayed_row is not None:
+                all_rows.append(sym_row)
+                base_pairs.append((sym_row, inc_sym_delayed_row))
             base_ruin_ok = all(
                 c_row["p_ruin"] <= i_row["p_ruin"] and c_row["p_ruin"] <= max_base_ruin
                 for c_row, i_row in base_pairs
@@ -505,6 +588,8 @@ def run_private_exam(
                 for h in exam_halves
             )
             delay_ok = (d_row["mean"] > 0.0 and delta_delay > 0.0)
+            if sym_row is not None and inc_sym_delayed_row is not None:
+                delay_ok = delay_ok and (sym_row["mean"] > 0.0 and (sym_row["mean"] - inc_sym_delayed_row["mean"]) > 0.0)
             stress_ok = (
                 all(
                     primary_rows[(sc, blocks[0])][arm]["mean"] > 0.0
@@ -537,6 +622,15 @@ def run_private_exam(
                 "secondary_delta_vs_inc": delta_s,
                 "delayed_base_mean": d_row["mean"],
                 "delayed_delta_vs_inc": delta_delay,
+                "preserved_incumbent_entries": preserved_inc_counts[arm],
+                **(
+                    {
+                        "symmetric_delayed_base_mean": sym_row["mean"],
+                        "symmetric_delayed_delta_vs_inc": sym_row["mean"] - inc_sym_delayed_row["mean"],
+                    }
+                    if (sym_row is not None and inc_sym_delayed_row is not None)
+                    else {}
+                ),
                 "halves_cash": halves_cash[arm],
                 "stresses": {
                     sc: {
