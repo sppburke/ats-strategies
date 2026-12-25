@@ -146,6 +146,11 @@ else
     ROLE_BRIEF="Investigate independent non-VORB/non-VBreak2 mechanisms. Measure trade-day overlap, joint downside and incremental bank-settled net payouts per day."
 fi
 
+if [[ -n "$PROMPT_FILE" && ! -f "$PROMPT_FILE" ]]; then
+    echo "ERROR: missing prompt file $PROMPT_FILE" >&2
+    exit 2
+fi
+
 PACK_DIR="$WS/packs/$PACK"
 STUDY_PATH=""
 SPEC_JSON=""
@@ -157,14 +162,23 @@ if [[ -n "$STUDY_SCRIPT" ]]; then
 import json, math, sys
 
 phase, mkey, pjson, pack, dmin, mruin, mout, ftag, family, slot, lpath = sys.argv[2:]
+if not mkey.strip():
+    print("ERROR: --mechanism must not be blank", file=sys.stderr)
+    sys.exit(2)
 try:
     params = json.loads(pjson)
     dmin_f, mruin_f, mout_f = float(dmin), float(mruin), float(mout)
 except (json.JSONDecodeError, ValueError, TypeError) as exc:
     print(f"ERROR: invalid Stage-2 study arguments: {exc}", file=sys.stderr)
     sys.exit(2)
-if not all(math.isfinite(x) for x in (dmin_f, mruin_f, mout_f)):
-    print("ERROR: --delta-min, --max-ruin and --max-outlay must be finite numbers", file=sys.stderr)
+if not (math.isfinite(dmin_f) and dmin_f > 0.0):
+    print("ERROR: --delta-min must be a positive finite number", file=sys.stderr)
+    sys.exit(2)
+if not (math.isfinite(mruin_f) and 0.0 < mruin_f <= 1.0):
+    print("ERROR: --max-ruin must be in (0, 1]", file=sys.stderr)
+    sys.exit(2)
+if not (math.isfinite(mout_f) and mout_f > 0.0):
+    print("ERROR: --max-outlay must be a positive finite number", file=sys.stderr)
     sys.exit(2)
 print(json.dumps({
     "phase": phase,
@@ -460,8 +474,8 @@ from pathlib import Path
 
 out_jsonl, report_path, stderr_path = map(Path, sys.argv[1:4])
 quota_re = re.compile(
-    r"hit your limit|rate[-_ ]?limit|quota[-_ ]?(?:exceeded|exhausted)"
-    r"|exhausted.{0,24}quota|resource[-_ ]?exhausted|too many requests"
+    r"hit your limit|rate[-_ ]?limit|quota.{0,24}(?:exceeded|exhausted)"
+    r"|(?:exceeded|exhausted).{0,24}quota|resource[-_ ]?exhausted|too many requests"
     r"|credit balance|(?:five|5)[- ]?hour limit",
     re.I,
 )

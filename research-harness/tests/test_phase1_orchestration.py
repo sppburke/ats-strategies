@@ -1954,6 +1954,11 @@ class Phase1PortableTests(unittest.TestCase):
                 (["--slot", "12", "--pack", invalid_pack, "--study-script"], "--study-script requires"),
                 (["--slot", "12", "--pack", invalid_pack, "--study-script", "missing.py", "--mechanism", "m", "--dry-run"], "missing study script"),
                 (["--slot", "12", "--pack", invalid_pack, "--mechanism", "--dry-run"], "--mechanism requires"),
+                (["--slot", "12", "--pack", invalid_pack, "--prompt-file=missing.md", "--dry-run"], "missing prompt file"),
+                (["--slot", "12", "--pack", "example_orb", "--study-script", "strategy.py", "--mechanism", "m", "--max-ruin", "5", "--dry-run"], "--max-ruin must be"),
+                (["--slot", "12", "--pack", "example_orb", "--study-script", "strategy.py", "--mechanism", "m", "--delta-min", "0", "--dry-run"], "--delta-min must be"),
+                (["--slot", "12", "--pack", "example_orb", "--study-script", "strategy.py", "--mechanism", "m", "--max-outlay", "-1", "--dry-run"], "--max-outlay must be"),
+                (["--slot", "12", "--pack", "example_orb", "--study-script", "strategy.py", "--mechanism", "   ", "--dry-run"], "--mechanism must not be blank"),
             ]
             try:
                 for extra_args, needle in bad_cases:
@@ -3460,8 +3465,8 @@ echo "STAGE1_CONFINEMENT_OK"
 
                 for bad_tag, out_lines, err_line in (
                     ("error_status", ['{"event":"result","result":{"status":"ERROR","response":"bad","error":"boom"}}'], ""),
-                    ("quota_resp", ['{"event":"result","result":{"status":"SUCCESS","response":"You have exhausted your quota for this model."}}'], ""),
-                    ("quota_err_field", ['{"event":"result","result":{"status":"SUCCESS","response":"ok","error":"RATE_LIMIT_EXCEEDED"}}'], ""),
+                    ("quota_resp", ['{"event":"result","result":{"status":"SUCCESS","response":"You have exceeded your current quota."}}'], ""),
+                    ("quota_err_field", ['{"event":"result","result":{"status":"SUCCESS","response":"ok","error":"Your quota has been exhausted."}}'], ""),
                     ("quota_stderr", ['{"event":"result","result":{"status":"SUCCESS","response":"ok"}}'], "Rate-limit exceeded. Please retry."),
                     ("empty_resp", ['{"event":"result","result":{"status":"SUCCESS","response":"   "}}'], ""),
                     ("trailing_error", ['{"event":"result","result":{"status":"SUCCESS","response":"earlier"}}', '{"event":"error","error":"aborted"}'], ""),
