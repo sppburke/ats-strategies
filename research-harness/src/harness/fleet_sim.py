@@ -343,7 +343,8 @@ def _walk_event(ev, d, k, typ, side, st, tg, native_target=-1.0, be_ticks=0, tra
         entry_ticks = _to_ticks(entry, tick)
         anchor_ticks = _to_ticks(anchor, tick)
         stp_ticks = anchor_ticks - side * st
-        best_cl_t = anchor_ticks
+        best_cl_t = 0
+        has_cl = False
         be_armed = be_ticks == 0
         if native_target >= 0.0:
             shift_ticks = side * (entry_ticks - anchor_ticks)
@@ -364,8 +365,9 @@ def _walk_event(ev, d, k, typ, side, st, tg, native_target=-1.0, be_ticks=0, tra
                 return m, xt * tick, reason, side * (xt - entry_ticks) * tick
             if be_ticks > 0 or trail_ticks > 0:
                 if side > 0:
-                    if cl_t > best_cl_t:
+                    if not has_cl or cl_t > best_cl_t:
                         best_cl_t = cl_t
+                        has_cl = True
                     if be_ticks > 0 and not be_armed and cl_t - anchor_ticks >= be_ticks:
                         be_armed = True
                         if anchor_ticks > stp_ticks:
@@ -375,8 +377,9 @@ def _walk_event(ev, d, k, typ, side, st, tg, native_target=-1.0, be_ticks=0, tra
                         if cand_t > stp_ticks:
                             stp_ticks = cand_t
                 else:
-                    if cl_t < best_cl_t:
+                    if not has_cl or cl_t < best_cl_t:
                         best_cl_t = cl_t
+                        has_cl = True
                     if be_ticks > 0 and not be_armed and anchor_ticks - cl_t >= be_ticks:
                         be_armed = True
                         if anchor_ticks < stp_ticks:
@@ -387,7 +390,8 @@ def _walk_event(ev, d, k, typ, side, st, tg, native_target=-1.0, be_ticks=0, tra
                             stp_ticks = cand_t
     else:
         stp = anchor - side * st * tick
-        best_cl = anchor
+        best_cl = 0.0
+        has_cl = False
         be_armed = be_ticks == 0
         be_pts = be_ticks * tick
         trail_pts = trail_ticks * tick
@@ -405,8 +409,9 @@ def _walk_event(ev, d, k, typ, side, st, tg, native_target=-1.0, be_ticks=0, tra
                 return m, xp, why, side * (xp - entry)
             if be_ticks > 0 or trail_ticks > 0:
                 if side > 0:
-                    if cl > best_cl:
+                    if not has_cl or cl > best_cl:
                         best_cl = cl
+                        has_cl = True
                     if be_ticks > 0 and not be_armed and cl - anchor >= be_pts - 1e-12:
                         be_armed = True
                         if anchor > stp:
@@ -416,8 +421,9 @@ def _walk_event(ev, d, k, typ, side, st, tg, native_target=-1.0, be_ticks=0, tra
                         if cand > stp:
                             stp = cand
                 else:
-                    if cl < best_cl:
+                    if not has_cl or cl < best_cl:
                         best_cl = cl
+                        has_cl = True
                     if be_ticks > 0 and not be_armed and anchor - cl >= be_pts - 1e-12:
                         be_armed = True
                         if anchor < stp:
@@ -540,8 +546,8 @@ def _generic_cache(O, H, L, C, session_end, A, eo, E, incumbent_flag, slip_entry
         if (np.any(generic[:, 7] < 0) or np.any(generic[:, 8] < 0)
                 or np.any(generic[:, 9] < 1) or np.any(generic[:, 9] > 10000)):
             raise ValueError("Expected be_trigger_ticks >= 0, trail_ticks >= 0, and risk_scale_bps in 1..10000")
-        if inc.any() and (np.any(E[inc, 9] < 1) or np.any(E[inc, 9] > 10000)):
-            raise ValueError("Incumbent risk_scale_bps must be in 1..10000")
+        if inc.any() and np.any(E[inc, 9] != 10000):
+            raise ValueError("Incumbent risk_scale_bps must be 10000")
 
     hard_cap = np.repeat(np.minimum(session_end, max_exit_m), np.diff(eo)).astype(np.int64)
     if not whole_ticks and news_flatten_m is None and np.any(generic[:, 6] > hard_cap[~inc]):

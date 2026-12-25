@@ -110,6 +110,7 @@ def simulate_generic_trades(O, H, L, C, session_end, E, tick_size, slip_ticks, h
 
         filled, last, ambiguous = False, 0, False
         anchor = entry = stop = target = best_cl = 0
+        has_cl = False
         be_armed = be_t == 0
         for m in range(dec + 1, sess_end + 1):
             o, high, low, close = O[d, m], H[d, m], L[d, m], C[d, m]
@@ -123,7 +124,8 @@ def simulate_generic_trades(O, H, L, C, session_end, E, tick_size, slip_ticks, h
                 anchor = op + side * slip
                 entry = anchor + side * round(offset / tick_size)
                 stop, target = anchor - side * st, anchor + side * tg
-                best_cl = anchor
+                best_cl = 0
+                has_cl = False
                 be_armed = be_t == 0
                 filled = True
             if not (isfinite(high) and isfinite(low) and isfinite(close)):
@@ -145,11 +147,13 @@ def simulate_generic_trades(O, H, L, C, session_end, E, tick_size, slip_ticks, h
                 reason, last = 3 if scheduled else 4, m
                 break
             # Bar-close causal stop ratchet effective strictly from bar m + 1 (NT8 OnBarClose parity).
+            # Initialize peak close from the first completed close so pure trails never place a stop through the market.
             if st > 0 and (be_t > 0 or tr_t > 0):
                 cl_t = round(close / tick_size)
                 if side > 0:
-                    if cl_t > best_cl:
+                    if not has_cl or cl_t > best_cl:
                         best_cl = cl_t
+                        has_cl = True
                     if be_t > 0 and not be_armed and cl_t - anchor >= be_t:
                         be_armed = True
                         if anchor > stop:
@@ -159,8 +163,9 @@ def simulate_generic_trades(O, H, L, C, session_end, E, tick_size, slip_ticks, h
                         if cand > stop:
                             stop = cand
                 else:
-                    if cl_t < best_cl:
+                    if not has_cl or cl_t < best_cl:
                         best_cl = cl_t
+                        has_cl = True
                     if be_t > 0 and not be_armed and anchor - cl_t >= be_t:
                         be_armed = True
                         if anchor < stop:
@@ -192,8 +197,9 @@ def assert_causal_strategy(grid: BarGrid, instrument: InstrumentSpec, strategy_f
             future[:] = future * 1.37 + 123.0
 
     def prefix(events):
-        d, m = events[:, 0], events[:, 1]
-        return events[(d < probe_day) | ((d == probe_day) & (m <= probe_m))]
+        norm = normalize_generic_events(events, pad_extended=True)
+        d, m = norm[:, 0], norm[:, 1]
+        return norm[(d < probe_day) | ((d == probe_day) & (m <= probe_m))]
 
     before, after = prefix(base), prefix(strategy_fn(mutated, instrument, params))
     if before.dtype != after.dtype or before.shape != after.shape or before.tobytes() != after.tobytes():

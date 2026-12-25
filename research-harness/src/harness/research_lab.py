@@ -136,9 +136,10 @@ def _price_one_micro(
             eff_fee_pts = fee_pts
         r_net = (gross_pts - eff_fee_pts) / stop_pts
         r_scale = (float(E[k, 9]) / optimizer.RISK_SCALE_BPS_BASE) if has_ext else 1.0
-        trade_r.append(r_net)
+        r_eff = r_net * r_scale
+        trade_r.append(r_eff)
         trade_days.append(d)
-        daily_r[d] += r_net * r_scale
+        daily_r[d] += r_eff
         daily_trades[d] += 1
     return {
         "daily_r": daily_r,

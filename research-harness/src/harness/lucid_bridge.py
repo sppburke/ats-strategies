@@ -380,7 +380,7 @@ def assert_truncated_future_causal(
     probe_m: int,
 ) -> None:
     """Set all bars strictly after (probe_day, probe_m) to NaN and assert byte-identical prefix."""
-    base = normalize_generic_events(strategy_fn(grid, instrument, params))
+    base = normalize_generic_events(strategy_fn(grid, instrument, params), pad_extended=True)
     mutated = deepcopy(grid)
     for bars in (mutated.O, mutated.H, mutated.L, mutated.C, mutated.V):
         bars[probe_day, probe_m + 1:] = np.nan
@@ -392,7 +392,7 @@ def assert_truncated_future_causal(
         d, m = ev[:, 0], ev[:, 1]
         return ev[(d < probe_day) | ((d == probe_day) & (m <= probe_m))]
 
-    after = normalize_generic_events(strategy_fn(mutated, instrument, params))
+    after = normalize_generic_events(strategy_fn(mutated, instrument, params), pad_extended=True)
     b_pre, a_pre = prefix(base), prefix(after)
     if b_pre.dtype != a_pre.dtype or b_pre.shape != a_pre.shape or b_pre.tobytes() != a_pre.tobytes():
         raise AssertionError(f"Truncated-future NaN look-ahead at day {probe_day}, minute {probe_m}")

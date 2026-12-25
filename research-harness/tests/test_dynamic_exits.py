@@ -153,6 +153,20 @@ class DynamicExitsAndRiskScaleTests(unittest.TestCase):
             self.assertEqual((P[0, 1], P[0, 5], P[0, 3]), (945.0, 10010.0, 1.0))
             self.assertEqual((P[1, 1], P[1, 5], P[1, 3]), (942.0, 9997.0, 1.0))
 
+        # Adverse first bar close with pure trail (be=0, trail < stop) must NOT move stop through market.
+        g_adv = _blank_grid(1)
+        _set_bar(g_adv, 0, 940, 10000.0, 10000.0, 10000.0, 10000.0)
+        _set_bar(g_adv, 0, 941, 10000.0, 10000.0, 9991.0, 9992.5)
+        _set_bar(g_adv, 0, 942, 9993.0, 10011.0, 9992.0, 10010.0)
+        _set_bar(g_adv, 0, 945, 10010.0, 10010.0, 10008.0, 10009.0)
+        ev_adv = np.array([[0, 940, 1, 1, 40, 400, 945, 0, 16, 10000]], dtype=np.int64)
+        p_adv = optimizer.simulate_generic_trades(g_adv.O, g_adv.H, g_adv.L, g_adv.C, g_adv.session_end, ev_adv, 0.25, 0.0, np.zeros((1, 2)), False, True, False)
+        self.assertEqual((p_adv[0, 1], p_adv[0, 3], p_adv[0, 5]), (945.0, 10009.0, 3.0))
+        eo_a, E_a, fl_a, sn_a = lucid_bridge.build_phase1_tape(g_adv, np.array([200.0]), ev_adv, mode="standalone")
+        for inst in (None, mnq):
+            P_a, _, _ = lucid_bridge.price_phase1_tape(g_adv, np.array([200.0]), eo_a, E_a, fl_a, sn_a, sc0, warmup_end_date="2020-05-01", instrument=inst)
+            self.assertEqual((P_a[0, 1], P_a[0, 5], P_a[0, 3]), (945.0, 10009.0, 3.0))
+
     def test_risk_scale_bps_scales_funded_eval_mffu_and_direct_accounts_and_rejects_invalid(self) -> None:
         g = _blank_grid(2)
         for d in range(2):
@@ -248,6 +262,17 @@ class DynamicExitsAndRiskScaleTests(unittest.TestCase):
 
         rep = research_lab.one_micro_report(g, ev, instrument=mnq, include_incumbent_overlap=False)
         self.assertEqual(rep["trades"], 4)
+        ev_full = ev.copy()
+        ev_full[:, 9] = 10000
+        rep_full = research_lab.one_micro_report(g, ev_full, instrument=mnq, include_incumbent_overlap=False)
+        self.assertAlmostEqual(rep["sum_r"], 0.5 * rep_full["sum_r"], places=9)
+
+        # Returning an empty (0, 7) array on a truncated grid must not falsely trigger look-ahead against (n, 10).
+        def strat10_late(grid, _inst, _params):
+            rows = [(d, 940, 1, 1, 40, 120, 945, 12, 8, 5000) for d in range(2, len(grid.dates)) if np.isfinite(grid.C[d, 940])]
+            return np.asarray(rows, dtype=np.int64).reshape(-1, 10) if rows else np.empty((0, 7), dtype=np.int64)
+
+        lucid_bridge.assert_truncated_future_causal(g, mnq, strat10_late, {}, probe_day=1, probe_m=940)
 
 
 if __name__ == "__main__":
