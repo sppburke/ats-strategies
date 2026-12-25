@@ -16,6 +16,7 @@ import json
 import math
 import os
 import re
+import statistics
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from typing import NamedTuple
@@ -106,6 +107,22 @@ SPD011_PUBLISHED = {"N": 90, "filled_k": 48, "filled_market_pnl_ticks": 19.67,
 
 LAST_PRE_V48_DATE = "2026-12-22"  # DISCOVERY.md section 3: v46, then v47, traded through this session
 BOOKED = ("MATCHED", "PHANTOM_SIGNAL", "PENDING", "DRILL")  # the drift report's own booked statuses
+FORWARD_OVERALL_RT_BANDS = (
+    (3, 21.0, 47.0),
+    (5, 16.0, 31.0),
+    (10, 13.0, 19.0),
+    (20, 10.0, 13.0),
+    (30, 9.0, 11.0),
+)
+FORWARD_MIN_REGIME_FILLS = 3
+FORWARD_MIN_PAUSE_STOP_FILLS = 30
+FORWARD_PAUSE_LIMIT_TICKS = 10.0
+FORWARD_STOP_LIMIT_TICKS = 15.0
+_FORWARD_SUPPORTED_BOTS = frozenset(("FastEval50K", "FastFunded50K"))
+_FORWARD_CALIBRATION_SLOTS = frozenset(("VORB", "VBreak2"))
+_FORWARD_PENDING_STATUSES = frozenset(("PENDING", "PENDING_LIVE_LOG"))
+_FORWARD_UNSETTLED_VALUES = frozenset(("UNPROVEN", "UNSETTLED"))
+_FORWARD_PARITY_MISMATCH_STATUSES = frozenset(("MISSED_UNEXPLAINED", "PHANTOM_SIGNAL"))
 
 
 def ct_ns(date, minute):
@@ -1124,6 +1141,269 @@ def read_execution_physics(path=None, min_required=30, min_slot_required=10, min
             bv["entry_slip_ticks"] = dict(empty)
     _validate_execution_physics(doc, batch_size=PUBLIC_BATCH_SIZE)
     return doc
+
+
+def _finite_float(value):
+    if value is None or isinstance(value, bool):
+        return None
+    if not isinstance(value, (int, float)):
+        return None
+    val = float(value)
+    return val if math.isfinite(val) else None
+
+
+def _parse_chicago_timestamp(value):
+    if isinstance(value, datetime):
+        return value.replace(tzinfo=CHICAGO) if value.tzinfo is None else value.astimezone(CHICAGO)
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    if not text or ":" not in text:
+        return None
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    return dt.replace(tzinfo=CHICAGO) if dt.tzinfo is None else dt.astimezone(CHICAGO)
+
+
+def _forward_overall_slip_regime(mean_total_ticks, fills):
+    if mean_total_ticks is None or fills == 0:
+        return "NO_DATA"
+    if fills < FORWARD_MIN_REGIME_FILLS:
+        return "TOO_FEW"
+    p95, p99 = FORWARD_OVERALL_RT_BANDS[-1][1], FORWARD_OVERALL_RT_BANDS[-1][2]
+    for (n0, p95_0, p99_0), (n1, p95_1, p99_1) in zip(FORWARD_OVERALL_RT_BANDS, FORWARD_OVERALL_RT_BANDS[1:]):
+        if fills <= n1:
+            frac = (fills - n0) / (n1 - n0)
+            p95 = round(p95_0 + frac * (p95_1 - p95_0), 6)
+            p99 = round(p99_0 + frac * (p99_1 - p99_0), 6)
+            break
+    val = round(mean_total_ticks, 6)
+    if val <= p95:
+        return "NORMAL"
+    if val <= p99:
+        return "WATCH"
+    return "ACT"
+
+
+def summarize_qualified_forward_drift(
+    drift_doc,
+    *,
+    firm="lucid",
+    start_date,
+    end_date,
+    expected_bar_end_ct=None,
+):
+    """Validate cumulative telemetry.drift.v1 for a forward window and compute qualification & alarm metrics."""
+    if not isinstance(drift_doc, dict) or drift_doc.get("schema") != "telemetry.drift.v1":
+        raise ValueError("Expected telemetry.drift.v1 cumulative drift document")
+    scope = drift_doc.get("scope")
+    if not isinstance(scope, dict) or "from" not in scope or scope["from"] is not None:
+        raise ValueError("Cumulative drift audit must have explicit scope['from'] == None")
+    sessions = drift_doc.get("sessions")
+    if not isinstance(sessions, list):
+        raise ValueError("telemetry.drift.v1 missing sessions list")
+
+    hold_reasons = []
+    fail_reasons = []
+
+    def _add_hold(reason):
+        if reason not in hold_reasons:
+            hold_reasons.append(reason)
+
+    if drift_doc.get("problem") is not None:
+        _add_hold("DRIFT_AUDIT_PROBLEM")
+    scope_through = scope.get("through")
+    if not isinstance(scope_through, str) or scope_through < end_date:
+        _add_hold("DRIFT_SCOPE_STALE")
+
+    bars = drift_doc.get("bars")
+    bars_last_complete = bars.get("last_complete_session") if isinstance(bars, dict) else None
+    bars_through_raw = bars.get("through") if isinstance(bars, dict) else None
+    if not isinstance(bars_last_complete, str) or bars_last_complete < end_date:
+        _add_hold("DRIFT_BARS_STALE")
+    if expected_bar_end_ct is not None:
+        expected_dt = _parse_chicago_timestamp(expected_bar_end_ct)
+        if expected_dt is None:
+            raise ValueError(f"Invalid expected_bar_end_ct: {expected_bar_end_ct!r}")
+        observed_dt = _parse_chicago_timestamp(bars_through_raw)
+        if observed_dt is None or observed_dt < expected_dt:
+            _add_hold("DRIFT_BARS_THROUGH_STALE")
+
+    if drift_doc.get("unread_logs"):
+        _add_hold("DRIFT_UNREAD_LOGS")
+    if drift_doc.get("incomplete_trades"):
+        _add_hold("DRIFT_INCOMPLETE_TRADES")
+
+    parity_mismatches = 0
+    unaudited_sessions = 0
+    pending_trade_count = 0
+    unsettled_trade_count = 0
+    path_divergence_count = 0
+    active_sessions = 0
+    qualified_groups = {}
+    complete_rt_totals = []
+    canonical_sessions = []
+
+    for session in sessions:
+        if not isinstance(session, dict):
+            continue
+        day_str = session.get("tradingDate")
+        if (
+            session.get("firm") != firm
+            or session.get("bot") not in _FORWARD_SUPPORTED_BOTS
+            or session.get("idle")
+            or not isinstance(day_str, str)
+            or not (start_date <= day_str <= end_date)
+        ):
+            continue
+        active_sessions += 1
+        sess_bot = session.get("bot")
+        sess_build = session.get("build")
+        twin_audited = session.get("twin_audited") is True
+        if not twin_audited:
+            unaudited_sessions += 1
+            _add_hold("DRIFT_SESSION_UNAUDITED")
+        sess_flags = sorted(str(f) for f in (session.get("flags") or ()) if f)
+        if sess_flags:
+            parity_mismatches += 1
+
+        canonical_trades = []
+        for tr in session.get("trades") or ():
+            if not isinstance(tr, dict):
+                continue
+            status = tr.get("status")
+            slot = tr.get("slot")
+            if status == "DRILL" or slot == "Drill":
+                continue
+            tr_flags = sorted(str(f) for f in (tr.get("flags") or ()) if f)
+            if tr_flags or status in _FORWARD_PARITY_MISMATCH_STATUSES:
+                parity_mismatches += 1
+            if status in _FORWARD_PENDING_STATUSES:
+                pending_trade_count += 1
+                _add_hold("DRIFT_PENDING_TRADE_STATUS")
+            settlement = tr.get("settlement")
+            if settlement in _FORWARD_UNSETTLED_VALUES:
+                unsettled_trade_count += 1
+                _add_hold("DRIFT_UNSETTLED_TRADE")
+            path_div = bool(tr.get("pathDivergence"))
+            if path_div:
+                path_divergence_count += 1
+                _add_hold("DRIFT_PATH_DIVERGENCE")
+
+            entry_t = _finite_float(tr.get("entryVsNextOpenTicks"))
+            exit_t = _finite_float(tr.get("exitVsExpectedTicks"))
+            total_t = _finite_float(tr.get("totalSlipTicks"))
+            if status == "MATCHED" and entry_t is not None and exit_t is not None:
+                complete_rt_totals.append(total_t if total_t is not None else entry_t + exit_t)
+                if (
+                    settlement == "CONFIRMED"
+                    and slot in _FORWARD_CALIBRATION_SLOTS
+                    and is_calibrated_build(tr.get("bot", sess_bot), tr.get("build", sess_build))
+                ):
+                    key = _signal_dedup_key(session, tr)
+                    grp = qualified_groups.setdefault(key, {"slot": slot, "entry": [], "exit": []})
+                    grp["entry"].append(entry_t)
+                    grp["exit"].append(exit_t)
+
+            canonical_trades.append(
+                {
+                    "slot": slot,
+                    "signalBar": tr.get("signalBar"),
+                    "liveEntryTime": tr.get("liveEntryTime"),
+                    "status": status,
+                    "settlement": settlement,
+                    "flags": tr_flags,
+                    "pathDivergence": path_div,
+                    "bot": tr.get("bot", sess_bot),
+                    "build": tr.get("build", sess_build),
+                    "entryVsNextOpenTicks": entry_t,
+                    "exitVsExpectedTicks": exit_t,
+                    "totalSlipTicks": total_t,
+                }
+            )
+
+        canonical_trades.sort(key=lambda r: json.dumps(r, sort_keys=True))
+        canonical_sessions.append(
+            {
+                "tradingDate": day_str,
+                "alias": session.get("alias"),
+                "bot": sess_bot,
+                "build": sess_build,
+                "firm": session.get("firm"),
+                "twin_audited": twin_audited,
+                "flags": sess_flags,
+                "trades": canonical_trades,
+            }
+        )
+
+    canonical_sessions.sort(key=lambda r: (r["tradingDate"], str(r["alias"] or ""), str(r["bot"] or "")))
+    prefix_semantic_sha256 = hashlib.sha256(
+        json.dumps(canonical_sessions, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    ).hexdigest()
+
+    slot_samples = {slot: {"entry": [], "exit": []} for slot in sorted(_FORWARD_CALIBRATION_SLOTS)}
+    for grp in qualified_groups.values():
+        slot_samples[grp["slot"]]["entry"].append(statistics.fmean(grp["entry"]))
+        slot_samples[grp["slot"]]["exit"].append(statistics.fmean(grp["exit"]))
+    per_slot_measured_slip = {
+        slot: {
+            "signals": len(vals["entry"]),
+            "mean_entry_ticks": round(statistics.fmean(vals["entry"]), 6) if vals["entry"] else None,
+            "mean_exit_ticks": round(statistics.fmean(vals["exit"]), 6) if vals["exit"] else None,
+        }
+        for slot, vals in slot_samples.items()
+    }
+
+    complete_rt_fills = len(complete_rt_totals)
+    mean_fill_total_ticks = (
+        round(statistics.fmean(complete_rt_totals), 6) if complete_rt_fills > 0 else None
+    )
+    overall_slip_regime = _forward_overall_slip_regime(mean_fill_total_ticks, complete_rt_fills)
+
+    if parity_mismatches > 0:
+        fail_reasons.append("PARITY_MISMATCH")
+    if (
+        complete_rt_fills >= FORWARD_MIN_PAUSE_STOP_FILLS
+        and mean_fill_total_ticks is not None
+        and mean_fill_total_ticks > FORWARD_STOP_LIMIT_TICKS
+    ):
+        fail_reasons.append("STOP_LIMIT")
+    else:
+        if (
+            complete_rt_fills >= FORWARD_MIN_PAUSE_STOP_FILLS
+            and mean_fill_total_ticks is not None
+            and mean_fill_total_ticks > FORWARD_PAUSE_LIMIT_TICKS
+        ):
+            _add_hold("PAUSE_LIMIT")
+        if complete_rt_fills >= FORWARD_MIN_REGIME_FILLS and overall_slip_regime == "ACT":
+            _add_hold("SLIPPAGE_REGIME_ACT")
+
+    return {
+        "firm": firm,
+        "start_date": start_date,
+        "end_date": end_date,
+        "trading_mode": "unknown_from_masked_audit",
+        "active_sessions": active_sessions,
+        "unaudited_sessions": unaudited_sessions,
+        "parity_mismatches": parity_mismatches,
+        "pending_trade_count": pending_trade_count,
+        "unsettled_trade_count": unsettled_trade_count,
+        "path_divergence_count": path_divergence_count,
+        "forward_signals_verified": len(qualified_groups),
+        "complete_rt_fills": complete_rt_fills,
+        "mean_fill_total_ticks": mean_fill_total_ticks,
+        "overall_slip_regime": overall_slip_regime,
+        "per_slot_measured_slip": per_slot_measured_slip,
+        "hold_reasons": hold_reasons,
+        "fail_reasons": fail_reasons,
+        "prefix_semantic_sha256": prefix_semantic_sha256,
+        "bars_last_complete_session": bars_last_complete,
+        "bars_through": bars_through_raw,
+    }
 
 
 def format_physics_slice_summary(doc):
