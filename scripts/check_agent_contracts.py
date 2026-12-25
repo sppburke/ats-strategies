@@ -299,6 +299,13 @@ def validate() -> list[str]:
         if res.returncode != 0:
             fail(errors, p, f"bash -n failed: {res.stderr.strip()}")
 
+    priors_path = ROOT / "research-harness" / "packs" / "DEV_TRAIN_PRIORS.md"
+    if priors_path.is_file():
+        priors_txt = priors_path.read_text(encoding="utf-8")
+        for tok in ("EXAM_PASS", "EXAM_FAIL", "2024-01-01", "2026-07-31", "2024-2026", "2024–2026", "sr_r2_s02"):
+            if tok in priors_txt:
+                fail(errors, priors_path, f"forbidden post-2023/private-exam token {tok!r} in dev_train priors")
+
     check_workflows(errors)
     return errors
 

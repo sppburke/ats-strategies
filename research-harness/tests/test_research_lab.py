@@ -1,0 +1,115 @@
+"""Unit tests for the shared development-slice research workbench (`harness.research_lab`)."""
+from __future__ import annotations
+
+import unittest
+
+import numpy as np
+
+from harness import data, instruments, research_lab
+
+
+def _synthetic_grid(start: str, n_days: int, *, drift_pts: float = 12.0, dataset_id: str = "syn_lab") -> data.BarGrid:
+    rng = np.random.default_rng(7)
+    d0 = np.datetime64(start, "D")
+    all_days = []
+    cur = d0
+    while len(all_days) < n_days:
+        if (int(cur.astype(np.int64)) + 3) % 7 < 5:
+            all_days.append(cur)
+        cur = cur + np.timedelta64(1, "D")
+    days = np.asarray(all_days, dtype="datetime64[D]").astype(np.int64)
+    dates = [str(d) for d in all_days]
+    nd = len(days)
+    O = np.full((nd, data.LAST_M + 1), np.nan, dtype=np.float64)
+    H = np.full_like(O, np.nan)
+    L = np.full_like(O, np.nan)
+    C = np.full_like(O, np.nan)
+    V = np.full_like(O, np.nan)
+    px = 12000.0
+    for d in range(nd):
+        px = round(max(4000.0, px + float(rng.normal(0.0, 20.0))) / 0.25) * 0.25
+        for m in range(60, 1365):
+            o = px
+            step = (drift_pts / 30.0) if 930 <= m <= 975 else float(rng.normal(0.0, 1.5))
+            c = round((o + step) / 0.25) * 0.25
+            O[d, m] = o
+            C[d, m] = c
+            H[d, m] = max(o, c) + 2.0
+            L[d, m] = min(o, c) - 2.0
+            V[d, m] = 100.0
+            px = c
+    return data.BarGrid(
+        days=days,
+        dates=dates,
+        O=O, H=H, L=L, C=C, V=V,
+        ref=np.full(nd, 931, dtype=np.int64),
+        session_end=np.full(nd, 1365, dtype=np.int64),
+        is_shortened=np.zeros(nd, dtype=bool),
+        dataset_id=dataset_id,
+    )
+
+
+def _morning_long(grid: data.BarGrid, _inst: instruments.InstrumentSpec, params: dict) -> np.ndarray:
+    stop_t = int(params.get("stop_ticks", 40))
+    targ_t = int(params.get("target_ticks", 80))
+    rows = []
+    for d in range(len(grid.dates)):
+        if np.isfinite(grid.C[d, 930]) and grid.C[d, 930] > 0:
+            rows.append((d, 930, 1, 1, stop_t, targ_t, 975))
+    return np.asarray(rows, dtype=np.int64).reshape(-1, 7)
+
+
+class ResearchLabTests(unittest.TestCase):
+    def test_one_micro_report_and_rescaled_ranking(self) -> None:
+        g = _synthetic_grid("2018-01-02", 140, drift_pts=18.0)
+        mnq = instruments.load_instrument("MNQ")
+        ev = _morning_long(g, mnq, {"stop_ticks": 40, "target_ticks": 80})
+        rep = research_lab.one_micro_report(g, ev, instrument=mnq)
+        self.assertGreater(rep["trades"], 100)
+        self.assertGreater(rep["sum_r"], 0.0)
+        self.assertGreater(rep["sharpe"], 0.0)
+        self.assertEqual(rep["total_years"], 1)
+        self.assertIn("active_day_overlap_with_incumbent", rep)
+        rep_scaled = research_lab.one_micro_report(g, ev, instrument=mnq, rescaled_yard_pts=195.0)
+        self.assertEqual(rep_scaled["trades"], rep["trades"])
+        rep_empty = research_lab.one_micro_report(g, np.zeros((0, 7), dtype=np.int64), instrument=mnq)
+        self.assertEqual(rep_empty["trades"], 0)
+        self.assertEqual(rep_empty["sum_r"], 0.0)
+        with self.assertRaises(ValueError):
+            research_lab.one_micro_report(g, ev, instrument=mnq, rescaled_yard_pts=0.0)
+
+    def test_screen_dev_train_and_verify_candidate_full(self) -> None:
+        g1 = _synthetic_grid("2019-11-01", 320, drift_pts=25.0, dataset_id="syn_u")
+        g2 = _synthetic_grid("2019-11-01", 320, drift_pts=25.0, dataset_id="syn_n")
+        research_lab.DEV_SPLITS["2020-2023"] = (g1.dates[50], g1.dates[-1])
+        research_lab.DEV_SPLITS["2020-2021"] = (g1.dates[50], g1.dates[180])
+        research_lab.DEV_SPLITS["2022-2023"] = (g1.dates[181], g1.dates[-1])
+        try:
+            with self.assertRaises(ValueError):
+                research_lab.screen_dev_train(g1, g2, _morning_long, {"a": {}}, split="bogus")
+            screen = research_lab.screen_dev_train(
+                g1, g2, _morning_long,
+                {"a": {"stop_ticks": 40, "target_ticks": 80}, "b": {"stop_ticks": 60, "target_ticks": 120}},
+                mode="standalone", eval_mode="same", split="2020-2023", warmup_end_date=g1.dates[45],
+                scenarios=("base",), blocks=(21,), B=16, seed=42, horizon=60, bootstrap_stride=21,
+            )
+            self.assertIn("a", screen["feeds"]["unadj"]["arms"])
+            self.assertIn("b", screen["feeds"]["nt"]["romano_wolf_base"][21])
+
+            full = research_lab.verify_candidate_full(
+                g1, g2, _morning_long, {"stop_ticks": 40, "target_ticks": 80},
+                mode="standalone", eval_mode="same", warmup_end_date=g1.dates[45],
+                B=16, seeds=(42, 43), horizon=60, bootstrap_stride=21,
+                stresses=("base", "list_223"),
+            )
+            self.assertGreaterEqual(full["causality"]["unadj"]["perturbation_probes"], 5)
+            self.assertIn("2020-2021", full["halves_21start"]["unadj"])
+            self.assertIn("solvency_all_ok", full)
+        finally:
+            research_lab.DEV_SPLITS["2020-2021"] = ("2020-01-01", "2021-12-31")
+            research_lab.DEV_SPLITS["2022-2023"] = ("2022-01-01", "2023-12-31")
+            research_lab.DEV_SPLITS["2020-2023"] = ("2020-01-01", "2023-12-31")
+
+
+if __name__ == "__main__":
+    unittest.main()
