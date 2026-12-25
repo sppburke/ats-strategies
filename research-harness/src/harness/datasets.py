@@ -10,6 +10,7 @@ PHASE3_BARS = (
     "mes_unadj_dev_2025_20260731.parquet",
     "mgc_nt_backadj_dev_2023_20260731.parquet",
 )
+TRAIN_BARS = (data.UNADJ_TRAIN.name, data.NT_BACKADJ_TRAIN.name)
 MNQ_QUOTES = (tbbo.WINDOWS.name, tbbo.BOUNDARIES.name)
 
 
@@ -59,6 +60,23 @@ def verified_dataset_hashes(phase: str) -> dict[str, str]:
         for name, digest in _verify(folder, entries, names).items():
             hashes[str((folder / name).relative_to(root))] = digest
     return hashes
+
+
+def train_data_paths():
+    """Only these 2019-2023 development files may be visible inside a --dev-train research worker."""
+    root = data.STATE_ROOT / "data" / "dev_train"
+    for name in (*TRAIN_BARS, "MANIFEST.sha256"):
+        yield root / name
+
+
+def verified_train_hashes() -> dict[str, str]:
+    """Verify the physically separated 2019-2023 MNQ training slice before admitting a --dev-train worker."""
+    folder = data.STATE_ROOT / "data" / "dev_train"
+    manifest = folder / "MANIFEST.sha256"
+    if folder.is_symlink() or manifest.is_symlink() or not manifest.is_file():
+        raise ValueError(f"Missing or invalid dev_train manifest: {manifest}")
+    entries = [line.split() for line in manifest.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return _verify(folder, entries, TRAIN_BARS)
 
 
 def verified_quote_hashes(phase: str) -> dict[str, str]:

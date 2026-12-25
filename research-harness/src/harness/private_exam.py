@@ -1,0 +1,445 @@
+"""Lead-only private unseen exam scorer (2024-01-01..2026-07-31) for locked strategy-research packs.
+
+Evaluates checksum-locked candidates on standardized LucidPro $50K contractual rules
+(zero fleet-staggering overrides) strictly outside --dev-train research sandboxes.
+"""
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping, Sequence
+import datetime as dt
+import fcntl
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from . import data, datasets, lucid_bridge, stats
+from .fleet_sim import simulate_fleet_batch
+from .instruments import InstrumentSpec, load_instrument
+from .optimizer import GENERIC_EVENT_COLUMNS, resolve_code_version
+from .signals import compute_yardstick
+
+EXAM_WINDOW = ("2024-01-01", "2026-07-31")
+EXAM_HALVES = {
+    "H1": ("2024-01-01", "2025-04-15"),
+    "H2": ("2025-04-16", "2026-07-31"),
+}
+EXAM_WARMUP_END = "2024-01-01"
+GENESIS_PREV = "0" * 64
+
+
+def default_exam_ledger_path() -> Path:
+    state = Path(os.environ["HARNESS_STATE"]) if os.environ.get("HARNESS_STATE") else data.STATE_ROOT
+    return state / "registry" / "private_exam" / "phase1_private_exam.jsonl"
+
+
+def verify_registration_manifest(pack_dir: str | Path) -> dict[str, str]:
+    """Verify REGISTRATION.sha256 byte-for-byte; refuse symlinks, path escapes, or missing lock files."""
+    root = Path(pack_dir)
+    if root.is_symlink() or not root.is_dir():
+        raise ValueError(f"Invalid pack directory: {root}")
+    root_real = root.resolve(strict=True)
+    manifest = root / "REGISTRATION.sha256"
+    if manifest.is_symlink() or not manifest.is_file():
+        raise ValueError(f"Missing or invalid REGISTRATION.sha256 in {root}")
+    lines = [ln for ln in manifest.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    if not lines:
+        raise ValueError("REGISTRATION.sha256 is empty")
+    verified: dict[str, str] = {}
+    for line in lines:
+        if "  " not in line:
+            raise ValueError(f"Malformed REGISTRATION.sha256 line: {line!r}")
+        expected, rel = line.split("  ", 1)
+        if len(expected) != 64 or any(c not in "0123456789abcdef" for c in expected.lower()):
+            raise ValueError(f"Invalid SHA-256 digest in REGISTRATION.sha256: {expected!r}")
+        rel_path = Path(rel)
+        if not rel or rel_path.is_absolute() or ".." in rel_path.parts or rel in verified:
+            raise ValueError(f"Invalid or duplicate path in REGISTRATION.sha256: {rel!r}")
+        target = root / rel_path
+        if target.is_symlink() or not target.is_file():
+            raise ValueError(f"Missing or symlinked registered file: {rel}")
+        if not target.resolve(strict=True).is_relative_to(root_real):
+            raise ValueError(f"Registered file escapes pack root: {rel}")
+        actual = hashlib.sha256(target.read_bytes()).hexdigest()
+        if actual != expected.lower():
+            raise ValueError(f"SHA-256 mismatch for registered file {rel}: expected {expected}, got {actual}")
+        verified[rel] = actual
+    for required in ("REGISTRATION.md", "strategy.py"):
+        if required not in verified:
+            raise ValueError(f"REGISTRATION.sha256 must cover {required}")
+    return verified
+
+
+def shift_events_entry_delay(events: np.ndarray, delay_bars: int = 1) -> np.ndarray:
+    """Shift decision minutes forward by delay_bars, dropping events that reach exit_m."""
+    if delay_bars < 0:
+        raise ValueError(f"delay_bars must be >= 0 (got {delay_bars})")
+    arr = np.asarray(events, dtype=np.int64).reshape(-1, len(GENERIC_EVENT_COLUMNS)).copy()
+    if not len(arr) or delay_bars == 0:
+        return arr
+    arr[:, 1] += int(delay_bars)
+    return arr[arr[:, 1] < arr[:, 6]]
+
+
+def benjamini_hochberg(p_values: Sequence[float], q: float = 0.05) -> list[dict[str, Any]]:
+    """Step-up Benjamini-Hochberg false-discovery control across all registered batch entries."""
+    if not (math.isfinite(q) and 0.0 < q <= 1.0):
+        raise ValueError(f"q must be in (0, 1] (got {q!r})")
+    m = len(p_values)
+    if m == 0:
+        return []
+    cleaned = []
+    for i, raw in enumerate(p_values):
+        p = float(raw)
+        if not (math.isfinite(p) and 0.0 <= p <= 1.0):
+            raise ValueError(f"p_values[{i}] must be in [0, 1] (got {raw!r})")
+        cleaned.append((p, i))
+    order = sorted(cleaned, key=lambda item: (item[0], item[1]))
+    k_max = 0
+    for rank, (p, _) in enumerate(order, start=1):
+        if p <= q * rank / m:
+            k_max = rank
+    adj_sorted = [0.0] * m
+    running = 1.0
+    for rank in range(m, 0, -1):
+        p = order[rank - 1][0]
+        running = min(running, min(1.0, p * m / rank))
+        adj_sorted[rank - 1] = running
+    out: list[dict[str, Any]] = [{} for _ in range(m)]
+    for rank, (p, orig_idx) in enumerate(order, start=1):
+        out[orig_idx] = {
+            "rank": rank,
+            "p_raw": p,
+            "p_bh": adj_sorted[rank - 1],
+            "threshold": q * rank / m,
+            "passed": rank <= k_max,
+        }
+    return out
+
+
+def one_sided_paired_p(cand_cash: np.ndarray, base_cash: np.ndarray) -> float:
+    """Centered paired bootstrap one-sided p-value (exact, strictly positive, scale-free)."""
+    diffs = (np.asarray(cand_cash, dtype=np.float64) - np.asarray(base_cash, dtype=np.float64)).mean(axis=1)
+    b = len(diffs)
+    if b == 0:
+        return 1.0
+    obs = float(diffs.mean())
+    if not math.isfinite(obs) or obs <= 0.0:
+        return 1.0
+    centered = diffs - obs
+    return float((1 + int(np.sum(centered >= obs - 1e-12))) / (b + 1))
+
+
+def _chronological_cash(grid: data.BarGrid, A: np.ndarray, eo: np.ndarray, E: np.ndarray,
+                        P: np.ndarray, ev: Any, policy: Any, start: str, end: str) -> float:
+    idx = np.flatnonzero((np.asarray(grid.dates) >= start) & (np.asarray(grid.dates) <= end))
+    if not len(idx):
+        return 0.0
+    return float(simulate_fleet_batch(idx[None, :], A, eo, E, P, ev, policy)[0, 0])
+
+
+def _append_private_exam_record(ledger_path: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    ledger_path.parent.mkdir(parents=True, exist_ok=True)
+    lock_path = ledger_path.with_suffix(".lock")
+    with open(lock_path, "a+", encoding="utf-8") as lock_fh:
+        fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX)
+        rows = (
+            [json.loads(ln) for ln in ledger_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+            if ledger_path.is_file()
+            else []
+        )
+        prev = rows[-1]["entry_hash"] if rows else GENESIS_PREV
+        rec = {
+            "seq": len(rows) + 1,
+            "utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+            **payload,
+            "prev_hash": prev,
+        }
+        body = json.dumps(rec, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        rec["entry_hash"] = hashlib.sha256(body.encode("utf-8")).hexdigest()
+        with open(ledger_path, "a", encoding="utf-8") as out:
+            out.write(json.dumps(rec, sort_keys=True, allow_nan=False) + "\n")
+            out.flush()
+            os.fsync(out.fileno())
+    return rec
+
+
+def verify_private_exam_chain(ledger_path: str | Path | None = None) -> str:
+    """Verify hash-chain integrity of the private exam ledger and return the head hash."""
+    path = Path(ledger_path) if ledger_path is not None else default_exam_ledger_path()
+    if not path.is_file():
+        return GENESIS_PREV
+    prev = GENESIS_PREV
+    for idx, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        if row.get("seq") != idx or row.get("prev_hash") != prev:
+            raise ValueError(f"Private exam chain broken at seq {idx}")
+        expected_hash = row.pop("entry_hash", None)
+        body = json.dumps(row, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        if hashlib.sha256(body.encode("utf-8")).hexdigest() != expected_hash:
+            raise ValueError(f"Private exam digest mismatch at seq {idx}")
+        prev = expected_hash
+    return prev
+
+
+def run_private_exam(
+    pack_dir: str | Path,
+    *,
+    strategy_fn: Callable[[data.BarGrid, InstrumentSpec, dict], np.ndarray],
+    param_grid: Mapping[str, dict],
+    mode: str = "standalone",
+    eval_mode: str = "same",
+    primary_grid: data.BarGrid | None = None,
+    secondary_grid: data.BarGrid | None = None,
+    exam_window: tuple[str, str] = EXAM_WINDOW,
+    exam_halves: Mapping[str, tuple[str, str]] = EXAM_HALVES,
+    warmup_end_date: str = EXAM_WARMUP_END,
+    horizon: int = 252,
+    bootstrap_stride: int = 21,
+    blocks: tuple[int, int] = (21, 63),
+    B: int = 2000,
+    seed: int = 20261225,
+    delta_min: float = 500.0,
+    max_outlay: float = 5000.0,
+    q_fdr: float = 0.05,
+    require_manifest: bool = True,
+    exam_ledger_path: str | Path | None = None,
+    git_sha: str | None = None,
+) -> dict[str, Any]:
+    """Run the lead's locked private unseen exam on standardized LucidPro $50K rules."""
+    if os.environ.get("HARNESS_DEV_TRAIN") == "1":
+        raise RuntimeError("Private exam cannot run inside a --dev-train research worker sandbox")
+    if mode not in ("standalone", "composite"):
+        raise ValueError(f"mode must be 'standalone' or 'composite' (got {mode!r})")
+    if eval_mode not in ("same", "incumbent_v48"):
+        raise ValueError(f"eval_mode must be 'same' or 'incumbent_v48' (got {eval_mode!r})")
+    if not param_grid:
+        raise ValueError("param_grid must be non-empty")
+    arms = list(param_grid.keys())
+    if any(a in lucid_bridge.RESERVED_BASELINE_ARMS for a in arms):
+        raise ValueError("param_grid cannot reuse reserved baseline arm names")
+
+    pack_path = Path(pack_dir)
+    manifest = verify_registration_manifest(pack_path) if require_manifest else {}
+    manifest_digest = hashlib.sha256(
+        json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest() if manifest else ""
+
+    p_grid = primary_grid if primary_grid is not None else data.load_unadj_dev(path=data.UNADJ_DEV)
+    s_grid = secondary_grid if secondary_grid is not None else data.load_nt_backadj("research", path=data.NT_BACKADJ_DEV)
+    mnq = load_instrument("MNQ")
+
+    causality = {"primary": {}, "secondary": {}}
+    for arm, params in param_grid.items():
+        causality["primary"][arm] = lucid_bridge.verify_causality_suite(p_grid, mnq, strategy_fn, params)
+        causality["secondary"][arm] = lucid_bridge.verify_causality_suite(s_grid, mnq, strategy_fn, params)
+
+    eval_inc_only = eval_mode == "incumbent_v48"
+    A_p, A_s = compute_yardstick(p_grid), compute_yardstick(s_grid)
+    empty_ev = np.empty((0, len(GENERIC_EVENT_COLUMNS)), dtype=np.int64)
+
+    def _window_indices(grid: data.BarGrid, L: int, rng_seed: int) -> np.ndarray:
+        idx = np.flatnonzero((np.asarray(grid.dates) >= exam_window[0]) & (np.asarray(grid.dates) <= exam_window[1]))
+        if len(idx) < horizon:
+            raise ValueError(f"Exam window {exam_window} has only {len(idx)} sessions (< horizon {horizon})")
+        return idx[stats.era_bootstrap_paths(len(idx), L, horizon=horizon, stride=bootstrap_stride, B=B, seed=rng_seed)]
+
+    years_p = {L: _window_indices(p_grid, L, seed + L) for L in blocks}
+    years_s = _window_indices(s_grid, blocks[0], seed + 1000 + blocks[0])
+
+    tapes_p: dict[str, tuple] = {"incumbent_v9": lucid_bridge.build_phase1_tape(p_grid, A_p, empty_ev, mode="composite")}
+    tapes_s: dict[str, tuple] = {"incumbent_v9": lucid_bridge.build_phase1_tape(s_grid, A_s, empty_ev, mode="composite")}
+    tapes_delay: dict[str, tuple] = {}
+    for arm, params in param_grid.items():
+        ev_p = lucid_bridge.validate_generic_events(strategy_fn(p_grid, mnq, params), p_grid)
+        ev_s = lucid_bridge.validate_generic_events(strategy_fn(s_grid, mnq, params), s_grid)
+        tapes_p[arm] = lucid_bridge.build_phase1_tape(p_grid, A_p, ev_p, mode=mode)
+        tapes_s[arm] = lucid_bridge.build_phase1_tape(s_grid, A_s, ev_s, mode=mode)
+        ev_del = shift_events_entry_delay(ev_p, 1)
+        tapes_delay[arm] = lucid_bridge.build_phase1_tape(p_grid, A_p, ev_del, mode=mode)
+
+    scenarios = ("base", *lucid_bridge.MANDATORY_STRESSES, "target_first", "measured_1")
+    primary_rows: dict[tuple[str, int], dict[str, dict[str, Any]]] = {}
+    primary_cash: dict[tuple[str, int], dict[str, np.ndarray]] = {}
+
+    for sc_name in scenarios:
+        sc = lucid_bridge.SCENARIOS[sc_name]
+        pol = lucid_bridge.lucid_phase1_policy(eval_fee=sc["eval_fee"], real_rt_fee=sc["rt_fee"])
+        l_list = blocks if sc_name == "base" else (blocks[0],)
+        for L in l_list:
+            primary_rows[(sc_name, L)] = {}
+            primary_cash[(sc_name, L)] = {}
+        for arm_name, tape in tapes_p.items():
+            P, ev, _ = lucid_bridge.price_phase1_tape(
+                p_grid, A_p, *tape, sc, warmup_end_date=warmup_end_date,
+                eval_incumbent_only=(False if arm_name == "incumbent_v9" else eval_inc_only),
+            )
+            for L in l_list:
+                cash, row = lucid_bridge._simulate_fleet_matrix(years_p[L], A_p, tape[0], tape[1], P, ev, pol)
+                primary_rows[(sc_name, L)][arm_name] = row
+                primary_cash[(sc_name, L)][arm_name] = cash
+
+    # Secondary feed base + delayed-entry primary base + chronological split-half checks.
+    base_sc = lucid_bridge.SCENARIOS["base"]
+    base_pol = lucid_bridge.lucid_phase1_policy(eval_fee=base_sc["eval_fee"], real_rt_fee=base_sc["rt_fee"])
+    secondary_base: dict[str, dict[str, Any]] = {}
+    for arm_name, tape in tapes_s.items():
+        P, ev, _ = lucid_bridge.price_phase1_tape(
+            s_grid, A_s, *tape, base_sc, warmup_end_date=warmup_end_date,
+            eval_incumbent_only=(False if arm_name == "incumbent_v9" else eval_inc_only),
+        )
+        _, row = lucid_bridge._simulate_fleet_matrix(years_s, A_s, tape[0], tape[1], P, ev, base_pol)
+        secondary_base[arm_name] = row
+
+    delayed_base: dict[str, dict[str, Any]] = {}
+    for arm in arms:
+        tape = tapes_delay[arm]
+        P, ev, _ = lucid_bridge.price_phase1_tape(
+            p_grid, A_p, *tape, base_sc, warmup_end_date=warmup_end_date, eval_incumbent_only=eval_inc_only,
+        )
+        _, row = lucid_bridge._simulate_fleet_matrix(years_p[blocks[0]], A_p, tape[0], tape[1], P, ev, base_pol)
+        delayed_base[arm] = row
+
+    halves_cash: dict[str, dict[str, float]] = {}
+    for arm_name, tape in tapes_p.items():
+        P, ev, _ = lucid_bridge.price_phase1_tape(
+            p_grid, A_p, *tape, base_sc, warmup_end_date=warmup_end_date,
+            eval_incumbent_only=(False if arm_name == "incumbent_v9" else eval_inc_only),
+        )
+        halves_cash[arm_name] = {
+            hname: _chronological_cash(p_grid, A_p, tape[0], tape[1], P, ev, base_pol, hbounds[0], hbounds[1])
+            for hname, hbounds in exam_halves.items()
+        }
+
+    # Paired bootstrap p-values across both block lengths + batch Benjamini-Hochberg control.
+    p_inc_raw = []
+    p_zero_raw = []
+    zero_template = np.zeros_like(primary_cash[("base", blocks[0])]["incumbent_v9"])
+    for arm in arms:
+        p_inc = max(
+            one_sided_paired_p(primary_cash[("base", L)][arm], primary_cash[("base", L)]["incumbent_v9"])
+            for L in blocks
+        )
+        p_zero = max(
+            one_sided_paired_p(primary_cash[("base", L)][arm], zero_template)
+            for L in blocks
+        )
+        p_inc_raw.append(p_inc)
+        p_zero_raw.append(p_zero)
+
+    bh_inc = benjamini_hochberg(p_inc_raw, q=q_fdr)
+    bh_zero = benjamini_hochberg(p_zero_raw, q=q_fdr)
+
+    inc_p = primary_rows[("base", blocks[0])]["incumbent_v9"]["mean"]
+    inc_s = secondary_base["incumbent_v9"]["mean"]
+    arm_results: dict[str, dict[str, Any]] = {}
+    for idx, arm in enumerate(arms):
+        p_row = primary_rows[("base", blocks[0])][arm]
+        s_row = secondary_base[arm]
+        d_row = delayed_base[arm]
+        delta_p = p_row["mean"] - inc_p
+        delta_s = s_row["mean"] - inc_s
+        delta_delay = d_row["mean"] - inc_p
+
+        all_rows = [
+            *(primary_rows[(sc, blocks[0])][arm] for sc in scenarios),
+            primary_rows[("base", blocks[1])][arm],
+            s_row,
+            d_row,
+        ]
+        exact_zero_ruin = all(r["p_ruin"] == 0.0 for r in all_rows)
+        outlay_ok = all(r["worst5_outlay"] <= max_outlay for r in all_rows)
+        dual_ok = (p_row["mean"] > 0.0 and delta_p >= delta_min and s_row["mean"] > 0.0 and delta_s >= delta_min)
+        halves_ok = all(
+            halves_cash[arm][h] > 0.0 and halves_cash[arm][h] > halves_cash["incumbent_v9"][h]
+            for h in exam_halves
+        )
+        delay_ok = (d_row["mean"] > 0.0 and delta_delay > 0.0)
+        stress_ok = all(
+            primary_rows[(sc, blocks[0])][arm]["mean"] > 0.0
+            and primary_rows[(sc, blocks[0])][arm]["mean"] >= primary_rows[(sc, blocks[0])]["incumbent_v9"]["mean"]
+            for sc in lucid_bridge.MANDATORY_STRESSES
+        ) and primary_rows[("target_first", blocks[0])][arm]["mean"] > 0.0
+        bh_ok = bh_inc[idx]["passed"] and bh_zero[idx]["passed"]
+        marks = {
+            "dual_feed_beat_both": dual_ok,
+            "split_halves_positive": halves_ok,
+            "delayed_entry_positive": delay_ok,
+            "stresses_positive": stress_ok,
+            "exact_zero_ruin": exact_zero_ruin,
+            "outlay_within_cap": outlay_ok,
+            "bh_fdr_passed": bh_ok,
+        }
+        verdict = "EXAM_PASS" if all(marks.values()) else "EXAM_FAIL"
+        arm_results[arm] = {
+            "verdict": verdict,
+            "marks": marks,
+            "primary_base_mean": p_row["mean"],
+            "primary_delta_vs_inc": delta_p,
+            "secondary_base_mean": s_row["mean"],
+            "secondary_delta_vs_inc": delta_s,
+            "delayed_base_mean": d_row["mean"],
+            "delayed_delta_vs_inc": delta_delay,
+            "halves_cash": halves_cash[arm],
+            "stresses": {
+                sc: {
+                    "mean": primary_rows[(sc, blocks[0])][arm]["mean"],
+                    "delta_vs_inc": primary_rows[(sc, blocks[0])][arm]["mean"] - primary_rows[(sc, blocks[0])]["incumbent_v9"]["mean"],
+                    "p_ruin": primary_rows[(sc, blocks[0])][arm]["p_ruin"],
+                    "worst5_outlay": primary_rows[(sc, blocks[0])][arm]["worst5_outlay"],
+                }
+                for sc in (*lucid_bridge.MANDATORY_STRESSES, "target_first", "measured_1")
+            },
+            "bh_vs_inc": bh_inc[idx],
+            "bh_vs_zero": bh_zero[idx],
+        }
+
+    passing = [a for a in arms if arm_results[a]["verdict"] == "EXAM_PASS"]
+    lead = max(passing, key=lambda a: arm_results[a]["primary_base_mean"]) if passing else max(
+        arms, key=lambda a: arm_results[a]["primary_base_mean"]
+    )
+    overall = "EXAM_PASS" if passing else "EXAM_FAIL"
+    ledger_path = Path(exam_ledger_path) if exam_ledger_path is not None else default_exam_ledger_path()
+    dataset_hashes = (
+        datasets.verified_dataset_hashes("phase1")
+        if primary_grid is None and secondary_grid is None
+        else {"primary": p_grid.dataset_id, "secondary": s_grid.dataset_id}
+    )
+    entry = _append_private_exam_record(
+        ledger_path,
+        {
+            "pack_id": pack_path.name,
+            "mode": mode,
+            "eval_mode": eval_mode,
+            "exam_window": list(exam_window),
+            "manifest_sha256": manifest_digest,
+            "code_version": resolve_code_version(git_sha),
+            "dataset_hashes": dataset_hashes,
+            "B": B,
+            "q_fdr": q_fdr,
+            "overall_verdict": overall,
+            "lead": lead,
+            "arm_verdicts": {a: arm_results[a]["verdict"] for a in arms},
+        },
+    )
+    return {
+        "pack_id": pack_path.name,
+        "exam_window": list(exam_window),
+        "exam_halves": {k: list(v) for k, v in exam_halves.items()},
+        "incumbent_primary_base_mean": inc_p,
+        "incumbent_secondary_base_mean": inc_s,
+        "incumbent_halves_cash": halves_cash["incumbent_v9"],
+        "overall_verdict": overall,
+        "lead": lead,
+        "passing_arms": passing,
+        "arms": arm_results,
+        "causality": causality,
+        "manifest": manifest,
+        "ledger_entry_hash": entry["entry_hash"],
+    }

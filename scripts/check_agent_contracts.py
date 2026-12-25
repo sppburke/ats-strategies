@@ -16,6 +16,8 @@ REQUIRED_SKILLS = (
     "feature-spec",
     "plan-review",
     "research-harness",
+    "strategy-portfolio",
+    "strategy-research",
 )
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 FENCE_RE = re.compile(r"```.*?```", re.S)

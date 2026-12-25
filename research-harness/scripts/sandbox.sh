@@ -3,7 +3,7 @@
 # Works from any research-harness checkout; keeps build/cache/data in HARNESS_STATE so the git repo stays clean.
 # Usage:
 #   scripts/sandbox.sh --mode=<quick|build|sweep|agent> [--phase phase1|phase2|phase3] [--allow-high-load] \
-#       [--worker-pack <pack>] [--agent-config-dir <dir>] [--agent-home <dir>] \
+#       [--worker-pack <pack>] [--dev-train] [--agent-config-dir <dir>] [--agent-home <dir>] \
 #       [--hide-dir <dir>]... [--code-version <sha>] [--reserve-spec <json|path>] [--] <command...>
 set -euo pipefail
 
@@ -33,6 +33,7 @@ MODE=""
 PHASE=phase1
 ALLOW_HIGH_LOAD=0
 WORKER_PACK=""
+DEV_TRAIN=0
 AGENT_CONFIG_DIR=""
 AGENT_HOME=""
 HIDE_DIRS=()
@@ -65,6 +66,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --worker-pack=*)
             WORKER_PACK="${1#--worker-pack=}"
+            shift
+            ;;
+        --dev-train)
+            DEV_TRAIN=1
             shift
             ;;
         --agent-config-dir)
@@ -148,6 +153,10 @@ if [[ -n "$RESERVE_SPEC" && ( -z "$WORKER_PACK" || "$MODE" != "sweep" ) ]]; then
 fi
 if [[ -n "$AGENT_HOME" && "$MODE" != "agent" ]]; then
     echo "ERROR: --agent-home requires --mode=agent" >&2
+    exit 2
+fi
+if (( DEV_TRAIN == 1 )) && [[ "$MODE" != "agent" || "$PHASE" != "phase1" || -z "$WORKER_PACK" ]]; then
+    echo "ERROR: --dev-train requires --mode=agent --phase phase1 --worker-pack <pack>" >&2
     exit 2
 fi
 if [[ -n "$WORKER_PACK" && ! "$WORKER_PACK" =~ ^[a-z0-9][a-z0-9_-]{0,63}$ ]]; then
@@ -418,11 +427,11 @@ _add_mask() {
 PHASE_BINDS=()
 if [[ -n "$WORKER_PACK" || "$MODE" == "sweep" ]]; then
     # Direct sandbox callers also need a verified registry, even without the worker launcher.
-    PHASE_INPUTS=$(PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B - --phase "$PHASE" "$MODE" "${RESERVE_SPEC:+reserved}" <<'PY'
+    PHASE_INPUTS=$(PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B - --phase "$PHASE" "$MODE" "${RESERVE_SPEC:+reserved}" "$DEV_TRAIN" <<'PY'
 import sys
 from harness.registry import PHASE_CONFIGS, Phase1Registry
 
-phase, mode, reserved = sys.argv[2:]
+phase, mode, reserved, dev_train = sys.argv[2:]
 Phase1Registry(phase=phase).init()
 for name in PHASE_CONFIGS:
     reg = Phase1Registry(phase=name)
@@ -430,7 +439,15 @@ for name in PHASE_CONFIGS:
         if name != phase:
             reg.verify_chain()
         print(reg.path)
-if mode == "sweep" or (phase == "phase1" and mode in ("quick", "build")):
+if mode == "agent" and dev_train == "1":
+    from harness.datasets import train_data_paths, verified_train_hashes
+    verified_train_hashes()
+    for path in train_data_paths():
+        if path.is_file() and not path.is_symlink():
+            print(path)
+        else:
+            raise SystemExit(f"ERROR: missing or invalid dev_train dataset {path.name}")
+elif mode == "sweep" or (phase == "phase1" and mode in ("quick", "build")):
     from harness.datasets import verified_dataset_hashes, worker_data_paths
     if mode == "sweep" and not reserved:
         verified_dataset_hashes(phase)
@@ -683,6 +700,7 @@ if [[ -n "$WORKER_PACK" ]]; then
     )
     if [[ "$MODE" == "agent" ]]; then
         CLEAN_ENV+=(CLAUDE_CODE_DISABLE_AUTO_MEMORY=1)
+        (( DEV_TRAIN == 1 )) && CLEAN_ENV+=(HARNESS_DEV_TRAIN=1)
         if [[ -n "$AGENT_CONFIG_DIR" ]]; then
             CLEAN_ENV+=(
                 CLAUDE_CONFIG_DIR="$AGENT_CONFIG_DIR"

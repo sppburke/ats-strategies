@@ -12,7 +12,9 @@ description: >-
 
 # Continuous 10+1 Strategy Research & Forensic Loop (ats-strategies)
 
-Repository-specific autonomous research and forensic operating system built natively onto `research-harness/` (load `.agents/skills/research-harness/SKILL.md` for all sandbox, parity, and ledger commands). `AGENTS.md` applies without restatement.
+Repository-specific autonomous research and forensic operating system built natively onto `research-harness/` (load `.agents/skills/research-harness/SKILL.md` for all sandbox, parity, and ledger commands; load `.agents/skills/strategy-research/SKILL.md` for real `2019–2023` `--dev-train` alpha discovery and `REGISTRATION.sha256` locking; load `.agents/skills/strategy-portfolio/SKILL.md` for lead-only `2024–2026-07-31` private unseen exams, downstream portfolio/staggering admission, parity, and live rollout). `AGENTS.md` applies without restatement.
+
+**Active Alpha-First Priority (`2026-12-25`):** Active Stage-1 `strategy-research` slots focus **100% on trading-strategy alpha** (new entry structures, stop-loss/take-profit geometry, trailing/volatility exits, and regime filters screened directly on the physically separated `2019–2023` real MNQ dual-feed slice via `--dev-train`), with account staggering and payout-policy tuning strictly deferred to downstream `strategy-portfolio` after verified strategy alpha clears the lead's private `2024–2026-07-31` unseen exam.
 
 ## 0. Operational architecture and safety guardrails (active)
 

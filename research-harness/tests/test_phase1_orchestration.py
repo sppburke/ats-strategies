@@ -1962,6 +1962,8 @@ class Phase1PortableTests(unittest.TestCase):
                 (["--slot", "12", "--pack", "example_orb", "--study-script", "strategy.py", "--mechanism", "m", "--delta-min", "0", "--dry-run"], "--delta-min must be"),
                 (["--slot", "12", "--pack", "example_orb", "--study-script", "strategy.py", "--mechanism", "m", "--max-outlay", "-1", "--dry-run"], "--max-outlay must be"),
                 (["--slot", "12", "--pack", "example_orb", "--study-script", "strategy.py", "--mechanism", "   ", "--dry-run"], "--mechanism must not be blank"),
+                (["--slot", "12", "--pack", "example_orb", "--phase", "phase2", "--dev-train", "--dry-run"], "--dev-train requires Stage-1"),
+                (["--slot", "12", "--pack", "example_orb", "--study-script", "strategy.py", "--mechanism", "m", "--dev-train", "--dry-run"], "--dev-train requires Stage-1"),
             ]
             try:
                 for extra_args, needle in bad_cases:
@@ -2071,7 +2073,7 @@ class Phase1PortableTests(unittest.TestCase):
 
             sb_log.unlink(missing_ok=True)
             r_da_ok = subprocess.run(
-                [mini_wk, "--slot", "5", "--pack", "mock_pack", "--runner", "claude-da",
+                [mini_wk, "--slot", "5", "--pack", "mock_pack", "--runner", "claude-da", "--dev-train",
                  "--prompt-file", str(mini_prompt), "--out", str(mini_out)],
                 env=mini_env, capture_output=True, text=True, check=True,
             )
