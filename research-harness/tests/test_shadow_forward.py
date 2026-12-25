@@ -1,11 +1,11 @@
 """Clean-checkout portable tests for harness.shadow_forward and tbbo.summarize_qualified_forward_drift."""
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import contextlib
 from datetime import date, datetime, timedelta, timezone
 import io
 import json
-import multiprocessing
 import os
 from pathlib import Path
 import stat
@@ -284,14 +284,6 @@ def _make_qualified_sessions(
                 ],
             })
     return sessions
-
-
-def _flock_worker(state_root_str: str, study_id: str, through: str, out_q) -> None:
-    try:
-        res = shadow_forward.evaluate_study(study_id=study_id, through=through, state_root=Path(state_root_str))
-        out_q.put(("ok", res["status"], res["seq"], res["entry_hash"]))
-    except Exception as exc:
-        out_q.put(("err", repr(exc)))
 
 
 class ShadowForwardTest(unittest.TestCase):
@@ -1160,7 +1152,8 @@ class ShadowForwardTest(unittest.TestCase):
             shadow_forward.verify_study(study_id=sid, state_root=self.state_root)
 
     def test_flock_serialization_concurrent_evaluators(self):
-        sid = "concurrent_lock"
+        """Verify cross-process fcntl.flock exclusivity inside evaluate_study and concurrent multi-FD serialization."""
+        sid = "cross_proc_lock"
         self._register_study13(sid)
         df_4, fwd_4 = _build_fixture_bars(self.cal, forward_count=4)
         self._write_bars(df_4)
@@ -1168,20 +1161,43 @@ class ShadowForwardTest(unittest.TestCase):
             scope_through=fwd_4[-1], last_complete_session=fwd_4[-1], bars_through=f"{fwd_4[-1]}T16:00",
             sessions=[],
         ))
-        ctx = multiprocessing.get_context("spawn")
-        q = ctx.Queue()
-        procs = [
-            ctx.Process(target=_flock_worker, args=(str(self.state_root), sid, fwd_4[-1], q))
-            for _ in range(3)
-        ]
-        for p in procs:
-            p.start()
-        for p in procs:
-            p.join(timeout=60)
-            self.assertEqual(p.exitcode, 0)
-        results = [q.get(timeout=5) for _ in procs]
-        self.assertTrue(all(r[0] == "ok" and r[1] == "RUNNING" for r in results), results)
-        verified = shadow_forward.verify_study(study_id=sid, state_root=self.state_root)
+        _, lock_path, _, _ = shadow_forward._ledger_paths(self.state_root, sid)
+        probe_code = (
+            "import fcntl, sys; "
+            "f = open(sys.argv[1], 'r+b')\n"
+            "try:\n"
+            "    fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)\n"
+            "except BlockingIOError:\n"
+            "    sys.exit(42)\n"
+            "fcntl.flock(f, fcntl.LOCK_UN)\n"
+            "f.close()\n"
+        )
+        probe_rcs: list[int] = []
+        real_verify_loaded = shadow_forward._verify_loaded_study
+
+        def _probe_inside_lock(root, study_id):
+            proc = subprocess.run([sys.executable, "-B", "-c", probe_code, str(lock_path)], timeout=10)
+            probe_rcs.append(proc.returncode)
+            return real_verify_loaded(root, study_id)
+
+        with patch.object(shadow_forward, "_verify_loaded_study", side_effect=_probe_inside_lock):
+            res = shadow_forward.evaluate_study(study_id=sid, through=fwd_4[-1], state_root=self.state_root)
+        self.assertEqual(res["status"], "RUNNING")
+        self.assertEqual(probe_rcs, [42])
+        after = subprocess.run([sys.executable, "-B", "-c", probe_code, str(lock_path)], timeout=10)
+        self.assertEqual(after.returncode, 0)
+
+        sid_conc = "concurrent_lock"
+        self._register_study13(sid_conc)
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            futs = [
+                pool.submit(shadow_forward.evaluate_study, study_id=sid_conc, through=fwd_4[-1], state_root=self.state_root)
+                for _ in range(3)
+            ]
+            rows = [f.result(timeout=60) for f in futs]
+        self.assertTrue(all(r["status"] == "RUNNING" for r in rows))
+        self.assertEqual(len({r["entry_hash"] for r in rows}), 1)
+        verified = shadow_forward.verify_study(study_id=sid_conc, state_root=self.state_root)
         self.assertEqual(verified["rows"], 2)
 
 
