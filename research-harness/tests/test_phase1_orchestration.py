@@ -1866,14 +1866,16 @@ class Phase1PortableTests(unittest.TestCase):
         self.assertNotIn('--bind "$WORKER_BUILD" "$WORKER_BUILD"', sb_txt)
         for cache_bind in ('--bind "$TMP_BIND" "$TMP_BIND"', '--bind "$DOTNET_HOME_BIND" "$DOTNET_HOME_BIND"', '--bind "$NUMBA_BIND" "$NUMBA_BIND"'):
             self.assertIn(cache_bind, sb_txt)
+        self.assertIn('"${CLAUDE_DA_HOME:-}"', sb_txt)
+        self.assertIn('CLAUDE_DA_HOME="$AGENT_CONFIG_DIR"', sb_txt)
         self.assertIn('"${CLAUDE_DA3_HOME:-}"', sb_txt)
         self.assertIn('CLAUDE_DA3_HOME="$AGENT_CONFIG_DIR"', sb_txt)
         self.assertIn('if [[ -n "$AUTH_TMP" ]]; then rm -rf "$AUTH_TMP"; fi', wk_txt)
-        for forbidden_wk in ("claude-da4", "claude-da2", "claude-da5", "claude-da\"", "claude-da)", "PROFILES=("):
+        for forbidden_wk in ("claude-da4", "claude-da2", "claude-da5", "PROFILES=("):
             self.assertNotIn(forbidden_wk, wk_txt)
-        # Ensure only `claude-da3` (never other claude-da* wrappers or bare `claude -p`) appears in executable lines.
+        # Ensure only `claude-da` and `claude-da3` (never other claude-da* wrappers or bare `claude -p`) appear in executable lines.
         wk_code = "\n".join(ln for ln in wk_txt.splitlines() if not ln.lstrip().startswith("#"))
-        self.assertNotRegex(wk_code, r"\bclaude-da(?!3\b)[0-9]*\b")
+        self.assertNotRegex(wk_code, r"\bclaude-da(?!3?\b)[0-9]+\b")
         self.assertNotRegex(wk_code, r"(?<!-)\bclaude\s+-p\b")
         # Ensure general-mode sandbox unconditionally creates and masks $STATE/.build/workers (and alternate roots).
         gen_section = sb_txt.split("GEN_BWRAP_ARGS=(", 1)[1]
@@ -1889,8 +1891,9 @@ class Phase1PortableTests(unittest.TestCase):
             self.assertIn(mask_pat, sb_txt)
         self.assertIn("ALLOW_HIGH_LOAD=1", wk_txt)
         self.assertIn("--strict-load", wk_txt)
+        self.assertIn("CLAUDE_DA_HOME", wk_txt)
         self.assertIn("CLAUDE_DA3_HOME", wk_txt)
-        self.assertIn("claude-da3 -p", wk_txt)
+        self.assertIn('"$CLAUDE_BIN" -p', wk_txt)
         self.assertIn('"${AGY_HOME:-}"', sb_txt)
         self.assertIn("HARNESS_AGENT_MIN_MEM_GIB", sb_txt)
         self.assertIn('AGENT_RUNNER="auto"', wk_txt)
@@ -1998,6 +2001,14 @@ class Phase1PortableTests(unittest.TestCase):
             mock_bin.mkdir()
             (mock_bin / "claude-da3").write_text("#!/usr/bin/env bash\nexit \"${MOCK_CLAUDE_RC:-0}\"\n", encoding="utf-8")
             (mock_bin / "claude-da3").chmod(0o700)
+            (mock_bin / "claude-da").write_text(
+                "#!/usr/bin/env bash\n"
+                "rc=\"${MOCK_CLAUDE_DA_RC:-0}\"\n"
+                "[[ \"$rc\" -eq 0 ]] && echo 'MOCK_CLAUDE_DA_OK'\n"
+                "exit \"$rc\"\n",
+                encoding="utf-8",
+            )
+            (mock_bin / "claude-da").chmod(0o700)
             (mock_bin / "multicodex").write_text(
                 "#!/usr/bin/env bash\n"
                 "OUT=''\n"
@@ -2009,6 +2020,8 @@ class Phase1PortableTests(unittest.TestCase):
             fake_home = Path(td) / "fake_home"
             (fake_home / ".claude-da3").mkdir(parents=True)
             (fake_home / ".claude-da3" / ".credentials.json").write_text("{}", encoding="utf-8")
+            (fake_home / ".claude-da").mkdir(parents=True)
+            (fake_home / ".claude-da" / ".credentials.json").write_text("{}", encoding="utf-8")
             (fake_home / ".codex").mkdir(parents=True)
             (fake_home / ".codex" / "auth.json").write_text("{}", encoding="utf-8")
             (fake_home / "multicodex").mkdir(parents=True)
@@ -2046,7 +2059,7 @@ class Phase1PortableTests(unittest.TestCase):
                 self.assertEqual(sb_log.read_text().splitlines(), ["CALL:claude-da3"])
                 self.assertFalse(mini_out.exists())
 
-            # Explicit --runner claude-da3 never fails over; --runner multicodex skips claude-da3; --runner auto fails over on exit 2.
+            # Explicit --runner claude-da3 / claude-da never fail over; --runner multicodex skips claude; --runner auto fails over claude-da3 -> multicodex.
             sb_log.unlink(missing_ok=True)
             r_c_only = subprocess.run(
                 [mini_wk, "--slot", "5", "--pack", "mock_pack", "--runner", "claude-da3",
@@ -2055,6 +2068,24 @@ class Phase1PortableTests(unittest.TestCase):
             )
             self.assertNotEqual(r_c_only.returncode, 0)
             self.assertEqual(sb_log.read_text().splitlines(), ["CALL:claude-da3"])
+
+            sb_log.unlink(missing_ok=True)
+            r_da_ok = subprocess.run(
+                [mini_wk, "--slot", "5", "--pack", "mock_pack", "--runner", "claude-da",
+                 "--prompt-file", str(mini_prompt), "--out", str(mini_out)],
+                env=mini_env, capture_output=True, text=True, check=True,
+            )
+            self.assertIn("runner=claude-da:opus-5.6-max", r_da_ok.stdout)
+            self.assertEqual(sb_log.read_text().splitlines(), ["CALL:claude-da"])
+
+            sb_log.unlink(missing_ok=True)
+            r_da_fail = subprocess.run(
+                [mini_wk, "--slot", "5", "--pack", "mock_pack", "--runner", "claude-da",
+                 "--prompt-file", str(mini_prompt), "--out", str(mini_out)],
+                env={**mini_env, "MOCK_CLAUDE_DA_RC": "2"}, capture_output=True, text=True,
+            )
+            self.assertNotEqual(r_da_fail.returncode, 0)
+            self.assertEqual(sb_log.read_text().splitlines(), ["CALL:claude-da"])
 
             sb_log.unlink(missing_ok=True)
             r_mc_only = subprocess.run(
@@ -2706,9 +2737,10 @@ echo "STAGE1_CONFINEMENT_OK"
                 (rt_nested_cred / "sentinel.txt").write_text("RT_NESTED_SECRET")
                 sentinel_files.append(rt_nested_cred / "sentinel.txt")
                 custom_cc = pack_dir / ".custom_claude_cfg"
+                custom_da = pack_dir / ".custom_claude_da_home"
                 custom_da3 = pack_dir / ".custom_claude_da3_home"
                 custom_mc = cstate_base / "custom_mc_home"
-                for cd in (custom_cc, custom_da3, custom_mc):
+                for cd in (custom_cc, custom_da, custom_da3, custom_mc):
                     cd.mkdir(mode=0o700, exist_ok=True)
                     sf = cd / "sentinel.txt"
                     sf.write_text("CUSTOM_SECRET")
@@ -2734,6 +2766,7 @@ echo "STAGE1_CONFINEMENT_OK"
                     **env_base,
                     "HOME": str(fake_home),
                     "CLAUDE_CONFIG_DIR": str(custom_cc),
+                    "CLAUDE_DA_HOME": str(custom_da),
                     "CLAUDE_DA3_HOME": str(custom_da3),
                     "MULTICODEX_HOME": str(custom_mc),
                     "CODEX_HOME": str(rt_nested_cred),
@@ -3061,6 +3094,43 @@ echo "STAGE1_CONFINEMENT_OK"
                 )
                 self.assertIn("runner=multicodex:astra-6.3-ultra", r_nocl.stdout)
                 self.assertEqual(trace_file.read_text().splitlines(), ["multicodex"])
+
+                # 5c2. Explicit --runner claude-da uses real claude-da wrapper with isolated CLAUDE_DA_HOME (never calls claude-da3 or multicodex).
+                real_da_bin = shutil.which("claude-da")
+                self.assertTrue(real_da_bin, "HostFlow requires claude-da in PATH")
+                dummy_da_home = cstate_base / "dummy_da_home"
+                dummy_da_home.mkdir(mode=0o700, exist_ok=True)
+                (dummy_da_home / ".credentials.json").write_text('{"claudeAiOauth":{"accessToken":"dummy_da"}}', encoding="utf-8")
+                (dummy_da_home / "history.jsonl").write_text("PRIVATE_DA_HISTORY\n", encoding="utf-8")
+                fake_bin_da = pack_dir / ".fake_bin_da"
+                fake_bin_da.mkdir(exist_ok=True)
+                os.symlink(real_da_bin, fake_bin_da / "claude-da")
+                (fake_bin_da / "claude-da3").write_text(f"#!/usr/bin/env bash\necho DECOY_DA3 >> '{trace_file}'\nexit 99\n")
+                (fake_bin_da / "claude-da3").chmod(0o700)
+                shutil.copy2(fake_bin / "multicodex", fake_bin_da / "multicodex")
+                (fake_bin_da / "claude").write_text(
+                    "#!/usr/bin/env bash\n"
+                    "set -euo pipefail\n"
+                    f"echo claude_da >> '{trace_file}'\n"
+                    f"printf '%s\\n' \"${{CLAUDE_CONFIG_DIR:-}}\" > '{cfg_dir_file}'\n"
+                    "python3 -B -c 'import os; actual = sorted(os.listdir(os.environ[\"CLAUDE_CONFIG_DIR\"])); assert actual == [\".claude.json\", \".credentials.json\"], f\"unexpected staged files: {actual}\"'\n"
+                    "echo 'DIRECT_CLAUDE_DA_OK'\n"
+                    "exit 0\n"
+                )
+                (fake_bin_da / "claude").chmod(0o700)
+                trace_file.unlink(missing_ok=True)
+                cfg_dir_file.unlink(missing_ok=True)
+                r_da_host = subprocess.run(
+                    [str(self.WS / "scripts" / "run_phase1_worker.sh"), "--slot", "5", "--pack", pack, "--runner", "claude-da", "--out", str(out_rep)],
+                    env={**env_base, "CLAUDE_DA_HOME": str(dummy_da_home), "PATH": f"{fake_bin_da}:/usr/bin:/bin"},
+                    capture_output=True, text=True, check=True,
+                )
+                self.assertIn("runner=claude-da:opus-5.6-max", r_da_host.stdout)
+                self.assertEqual(trace_file.read_text().splitlines(), ["claude_da"])
+                recorded_da_cfg = cfg_dir_file.read_text().strip()
+                self.assertTrue(recorded_da_cfg.startswith(staged_prefix))
+                self.assertNotEqual(recorded_da_cfg, str(dummy_da_home))
+                self.assertIn("DIRECT_CLAUDE_DA_OK", out_rep.read_text())
 
                 # 5d. Empty report on rc=0 must remove stale OUT_FILE and exit non-zero (never 0)!
                 out_rep.write_text("STALE_OLD_REPORT")

@@ -904,6 +904,86 @@ class FundedPolicyHookTests(unittest.TestCase):
         self.assertEqual(P_gen_only[2, 0], 0.0)
         self.assertGreater(P_inc[0, 0], 0.0)
 
+    def test_generic_missing_cutoff_rolls_causally_within_hard_cap(self):
+        from harness.instruments import load_instrument
+
+        mnq = load_instrument("MNQ")
+        for inst in (None, mnq):
+            with self.subTest(whole_ticks=inst is not None):
+                # Day 0: entry at 380, scheduled exit 390 missing (NaN), next finite bar 392 closes +6 pts -> rolls to 392.
+                # Day 1: entry at 380, scheduled exit 390 missing, next finite bar 392 gaps through stop -> stop hit (why=1).
+                # Day 2: entry at 380, scheduled exit 390 missing, overlapping event at 391 blocked by rolled exit at 392.
+                # Day 3: entry at 380, scheduled exit == max_exit_m (1365) missing -> raises (no rollover past hard cap).
+                # Day 4: entry at 380, scheduled exit 390 and all bars through session_end missing -> raises (no look-ahead).
+                b = Bars(5, 200.)
+                for d in range(5):
+                    b.bar(d, 379, 10000.)
+                    b.bar(d, 380, 10000.)
+                b.bars[:, 0, 392] = (10004., 10008., 10003., 10006.)
+                b.bars[:, 1, 392] = (9980., 9982., 9978., 9981.)
+                b.bars[:, 2, 392] = (10002., 10004., 10001., 10003.)
+                b.bars[:, 2, 393] = (10010., 10012., 10009., 10010.)
+                b.bars[:, 4, 1380] = np.nan
+
+                z2 = np.zeros(2)
+                t_slip = np.array([0., 1.])
+                s_slip = np.array([0., 2.])
+                sh = np.zeros((3, 2))
+                E_ok = np.array([
+                    [0, 379, 1, 1, 40, 80, 390],
+                    [1, 379, 1, 1, 40, 80, 390],
+                    [2, 379, 1, 1, 40, 80, 390],
+                    [2, 391, 1, 1, 40, 80, 393],
+                ], dtype=np.float64)
+                eo_ok = np.array([0, 1, 2, 4], dtype=np.int64)
+                fl_ok = np.zeros(4, dtype=np.int8)
+                P = precompute_generic_funded_paths(
+                    *(arr[:3] for arr in b.bars), b.end[:3], b.A[:3], eo_ok, E_ok, fl_ok,
+                    z2, t_slip, s_slip, sh, instrument=inst,
+                )
+                # Day 0: timed exit on bar 392 at 10006.0 - 0.25 = 10005.75 (+5.75 pts).
+                np.testing.assert_allclose(P[0, [1, 2, 3, 5]], [392., 5.75, 3., 10005.75])
+                # Day 1: gap-through stop on bar 392 at 9980.0 - 0.50 = 9979.5 (-20.5 pts, why=1).
+                np.testing.assert_allclose(P[1, [1, 2, 3, 5]], [392., -20.5, 1., 9979.5])
+                # Day 2: eval_step_day respects busy=392 so event at dec=391 (< 392) is skipped.
+                ev_ok = precompute_generic_eval_outcomes(
+                    *(arr[:3] for arr in b.bars), b.end[:3], b.A[:3], eo_ok, E_ok, fl_ok,
+                    z2, t_slip, s_slip, sh, instrument=inst,
+                )
+                ev_single = precompute_generic_eval_outcomes(
+                    *(arr[:3] for arr in b.bars), b.end[:3], b.A[:3], np.array([0, 1, 2, 3], dtype=np.int64),
+                    E_ok[:3], fl_ok[:3], z2, t_slip, s_slip, sh, instrument=inst,
+                )
+                np.testing.assert_array_equal(ev_ok.first[2], ev_single.first[2])
+
+                # Day 3: missing bar at max_exit_m=1365 raises (even if bar 1366 exists).
+                b.bar(3, 1366, 10001.)
+                with self.assertRaisesRegex(ValueError, "Missing exit bar"):
+                    precompute_generic_funded_paths(
+                        *(arr[3:4] for arr in b.bars), b.end[3:4], b.A[3:4],
+                        np.array([0, 1], dtype=np.int64), np.array([[0, 379, 1, 1, 40, 80, 1365]], dtype=np.float64),
+                        np.zeros(1, dtype=np.int8), z2, t_slip, s_slip, np.zeros((1, 2)),
+                        max_exit_m=1365, instrument=inst,
+                    )
+
+                # News flatten hard cap: missing bar at news_flatten_m=390 raises (even though bar 392 exists on day 0).
+                with self.assertRaisesRegex(ValueError, "Missing exit bar"):
+                    precompute_generic_funded_paths(
+                        *(arr[:1] for arr in b.bars), b.end[:1], b.A[:1],
+                        np.array([0, 1], dtype=np.int64), np.array([[0, 379, 1, 1, 40, 80, 390]], dtype=np.float64),
+                        np.zeros(1, dtype=np.int8), z2, t_slip, s_slip, np.zeros((1, 2)),
+                        news_flatten_m=np.array([390], dtype=np.int64), instrument=inst,
+                    )
+
+                # Day 4: no finite bar anywhere in [cutoff, session_end] raises (refuses backward look-ahead).
+                with self.assertRaisesRegex(ValueError, "Missing exit bar"):
+                    precompute_generic_funded_paths(
+                        *(arr[4:5] for arr in b.bars), b.end[4:5], b.A[4:5],
+                        np.array([0, 1], dtype=np.int64), np.array([[0, 379, 1, 1, 40, 80, 390]], dtype=np.float64),
+                        np.zeros(1, dtype=np.int8), z2, t_slip, s_slip, np.zeros((1, 2)),
+                        instrument=inst,
+                    )
+
 
 if __name__ == "__main__":
     unittest.main()
