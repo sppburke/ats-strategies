@@ -928,14 +928,20 @@ elif [[ -n "${MARKET_DATA_ROOT:-}" && "$MARKET_DATA_ROOT/local" != "/mnt/data/ma
 fi
 shopt -s nullglob
 for md_root in "${MARKET_DATA_ROOTS[@]}"; do
-    for f in "$md_root"/.env "$md_root"/.env.*; do
+    for f in \
+        "$md_root"/.env* \
+        "$md_root"/bundles/*/year=2026/*
+    do
         _add_mask "$f"
     done
 done
 for md_hub in "${MARKET_DATA_HUBS[@]}"; do
     for f in \
         "$md_hub"/derived/mnq-context/holdout/* \
+        "$md_hub"/derived/qqq-orderflow-1m/*2026* \
+        "$md_hub"/thetadata-gdrive/*/*/*/year=2026/* \
         "$md_hub"/futures/cme-1s/*/*2026-08-01* \
+        "$md_hub"/futures/cme-1s/*/*20261028* \
         "$md_hub"/futures/databento/*20261028* \
         "$md_hub"/futures/databento/*/*20261028* \
         "$md_hub"/futures/databento/GLBX-20261029-SPNFT74EBM/*

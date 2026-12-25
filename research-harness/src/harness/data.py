@@ -30,9 +30,9 @@ STATE_ROOT = (
     if os.environ.get('HARNESS_STATE')
     else (_DEFAULT_STATE if (not (ROOT / 'data').exists() and _DEFAULT_STATE.exists()) else ROOT)
 )
-BACKTESTS_ROOT = Path(os.environ.get('HARNESS_BACKTESTS_DIR', '/mnt/data/ats-strategies-backtests'))
-MARKET_DATA_ROOT = Path(os.environ.get('MARKET_DATA_ROOT', '/mnt/data/market-data'))
-MARKET_DATA_HUB = Path(os.environ.get('MARKET_DATA_HUB', str(MARKET_DATA_ROOT / 'local')))
+BACKTESTS_ROOT = Path(os.environ.get('HARNESS_BACKTESTS_DIR') or '/mnt/data/ats-strategies-backtests')
+MARKET_DATA_ROOT = Path(os.environ.get('MARKET_DATA_ROOT') or '/mnt/data/market-data')
+MARKET_DATA_HUB = Path(os.environ.get('MARKET_DATA_HUB') or str(MARKET_DATA_ROOT / 'local'))
 
 
 def _resolve_hub_path(hub_rel: str, legacy: Path) -> Path:

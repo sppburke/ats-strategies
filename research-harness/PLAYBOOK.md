@@ -216,7 +216,7 @@ packs/<pack>/
 (
 set -euo pipefail
 export HARNESS_STATE="${HARNESS_STATE:?must set HARNESS_STATE}"
-HUB_DIR="${MARKET_DATA_HUB:-/mnt/data/market-data/local}"
+HUB_DIR="${MARKET_DATA_HUB:-${MARKET_DATA_ROOT:-/mnt/data/market-data}/local}"
 BACKTESTS_DIR="${HARNESS_BACKTESTS_DIR:-/mnt/data/ats-strategies-backtests}"
 ALLOW_MES_CSV="$HUB_DIR/futures/ninjatrader-1m/bars/MES_Minute1_20190505.csv"
 ALLOW_MGC_CSV="$BACKTESTS_DIR/2026-11-24-replication/_data/MGC_1min.csv"
