@@ -78,7 +78,14 @@ def _repo_root() -> Path:
 
 
 def _forbidden_roots() -> tuple[Path, ...]:
-    roots = [_repo_root(), data.ROOT.resolve(), data.STATE_ROOT.resolve(), data.BACKTESTS_ROOT.resolve()]
+    roots = [
+        _repo_root(),
+        data.ROOT.resolve(),
+        data.STATE_ROOT.resolve(),
+        data.BACKTESTS_ROOT.resolve(),
+        data.MARKET_DATA_ROOT.resolve(),
+        data.MARKET_DATA_HUB.resolve(),
+    ]
     unique: list[Path] = []
     for root in roots:
         if root not in unique:

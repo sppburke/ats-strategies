@@ -212,11 +212,13 @@ packs/<pack>/
 
 ```bash
 # Exact executable staging recipe (run from research-harness/ with HARNESS_STATE set):
+# Sources raw bars canonically from `/mnt/data/market-data/local/` (with `MGC_1min.csv` fallback under BACKTESTS_DIR).
 (
 set -euo pipefail
 export HARNESS_STATE="${HARNESS_STATE:?must set HARNESS_STATE}"
+HUB_DIR="${MARKET_DATA_HUB:-${MARKET_DATA_ROOT:-/mnt/data/market-data}/local}"
 BACKTESTS_DIR="${HARNESS_BACKTESTS_DIR:-/mnt/data/ats-strategies-backtests}"
-ALLOW_MES_CSV="$BACKTESTS_DIR/2026-12-08-per-future/data/bars/MES_Minute1_20190505.csv"
+ALLOW_MES_CSV="$HUB_DIR/futures/ninjatrader-1m/bars/MES_Minute1_20190505.csv"
 ALLOW_MGC_CSV="$BACKTESTS_DIR/2026-11-24-replication/_data/MGC_1min.csv"
 P1_MANIFEST="$HARNESS_STATE/data/MANIFEST.sha256"
 [[ -r "$P1_MANIFEST" ]] || { echo "ERROR: required starting Phase 1 MANIFEST.sha256 not readable: $P1_MANIFEST" >&2; exit 2; }
@@ -226,14 +228,14 @@ Q_LIST=()
 EXCH_LIST=()
 shopt -s nullglob
 for f in \
-  "$BACKTESTS_DIR"/2026-12-08-per-future/data/bars/*_m1.parquet \
-  "$BACKTESTS_DIR"/2026-12-08-per-future/data/bars/*_Minute1_*.csv \
+  "$HUB_DIR"/futures/ninjatrader-1m/bars/*_m1.parquet \
+  "$HUB_DIR"/futures/ninjatrader-1m/bars/*_Minute1_*.csv \
   "$BACKTESTS_DIR"/2026-11-24-replication/_data/*_1min.csv
 do
   [[ "$f" == "$ALLOW_MES_CSV" || "$f" == "$ALLOW_MGC_CSV" ]] && continue
   Q_LIST+=("$f")
 done
-for ef in /mnt/data/cme-futures-1s/*/*2026-08-01*; do
+for ef in "$HUB_DIR"/futures/cme-1s/*/*2026-08-01*; do
   [[ -f "$ef" ]] && EXCH_LIST+=("$ef")
 done
 shopt -u nullglob
@@ -249,14 +251,14 @@ HARNESS_STATE="$stage" scripts/sandbox.sh --mode=build -- env PYTHONPATH=src pyt
 import os, stat
 from pathlib import Path
 import numpy as np, pandas as pd, pyarrow.parquet as pq
-from harness.data import BACKTESTS_ROOT, RESEARCH, QUARANTINE_START, STATE_ROOT, _closed_local_trading_days, extract_instrument_dev, load_instrument_bars
+from harness.data import BACKTESTS_ROOT, MARKET_DATA_HUB, RESEARCH, QUARANTINE_START, STATE_ROOT, _closed_local_trading_days, extract_instrument_dev, load_instrument_bars
 from harness.instruments import load_calendar, load_instrument
 
 masked_paths = [p for p in os.environ["HARNESS_QUARANTINE_FILES"].split(":") if p]
 assert len(masked_paths) == 41, f"expected 41 masked raw files, got {len(masked_paths)}"
 for p in masked_paths:
     assert stat.S_ISCHR(os.stat(p).st_mode), f"raw file not masked: {p}"
-derived = Path.home() / "git/reverse-engineered-trading/data/market-data/derived"
+derived = MARKET_DATA_HUB / "futures" / "databento" / "derived"
 for name in ("es_session_volume_2010_20261028.parquet", "mes_session_volume_2010_20261028.parquet",
              "mnq_session_volume_2010_20261028.parquet", "nq_session_volume_2010_20261028.parquet"):
     dp = derived / name
@@ -269,8 +271,8 @@ for ep in exch_paths:
 p3 = STATE_ROOT / "data" / "phase3"
 manifest = p3 / "MANIFEST.sha256"
 specs = [
-    (BACKTESTS_ROOT / "2026-12-08-per-future/data/bars/MES_Minute1_20190505.csv", "MES", p3 / "mes_nt_backadj_dev_2019_20260731.parquet", "time", "close", "back_adjusted", "time", 2536843, 1866),
-    (Path("/mnt/data/cme-futures-1s/ohlcv_1m/MES_v0_ohlcv_1m_2025-05-20_to_2026-07-31.parquet"), "MES", p3 / "mes_unadj_dev_2025_20260731.parquet", "ts_sec", "open", "unadjusted", "ts", 426243, 312),
+    (MARKET_DATA_HUB / "futures/ninjatrader-1m/bars/MES_Minute1_20190505.csv", "MES", p3 / "mes_nt_backadj_dev_2019_20260731.parquet", "time", "close", "back_adjusted", "time", 2536843, 1866),
+    (MARKET_DATA_HUB / "futures/cme-1s/ohlcv_1m/MES_v0_ohlcv_1m_2025-05-20_to_2026-07-31.parquet", "MES", p3 / "mes_unadj_dev_2025_20260731.parquet", "ts_sec", "open", "unadjusted", "ts", 426243, 312),
     (BACKTESTS_ROOT / "2026-11-24-replication/_data/MGC_1min.csv", "MGC", p3 / "mgc_nt_backadj_dev_2023_20260731.parquet", "time", "close", "back_adjusted", "time", 1134031, 831),
 ]
 cutoff_day = np.datetime64(RESEARCH[0]).astype(np.int64)

@@ -21,6 +21,7 @@ Select the smallest set of skills under `.agents/skills/` that covers the reques
 - `.agents/skills/plan-review/SKILL.md` — read-only adversarial adjudication of one unimplemented plan or issue.
 - `.agents/skills/dev-cycle/SKILL.md` — deliver approved shared code, skills, tooling, or workflows in one worktree and one pull request through green hosted `main` continuous integration.
 - `.agents/skills/research-harness/SKILL.md` — operate `research-harness/` safely (`PLAYBOOK.md`, `sandbox.sh`, holdout masks, Gates A–D parity, trial ledger).
+- `.agents/skills/market-data-hub/SKILL.md` — consume, stage, compact, or quarantine raw and derived market data from the canonical local market-data hub (`/mnt/data/market-data/local/`) while preserving `ats-strategies`'s 3-way split firewall.
 - `.agents/skills/strategy-research/SKILL.md` — discover trading-strategy alpha on the physically separated `2019–2023` real MNQ development slice (new signals, entries, stop-loss/take-profit structures, exits, filters) and checksum-lock passing candidates (`REGISTRATION.md` + `REGISTRATION.sha256`) for the lead's private exam.
 - `.agents/skills/strategy-portfolio/SKILL.md` — lead-only private unseen exam (`2024–2026-07-31`), independent reproduction, downstream portfolio/staggering/sizing optimization, candidate-specific NinjaTrader 8 parity (Gates A–D), sealed holdout veto, and live monitoring/shelving.
 - `.agents/skills/continuous-research/SKILL.md` — operate this repository's continuous optimization scheduling and Slot 11 Forensic loop under the owner-controlled mission and pivot lock.
@@ -62,7 +63,7 @@ For `gh api`, pass the full path (`repos/sppburke/ats-strategies/...`) and omit 
 ## Protected state, privacy, and live safety
 
 - **Never expose secrets or private operational data.** Never commit, print, log, or pass into research sandboxes: browser `.har` files or cookies, OrderFlox or protected strategy license keys, broker/VPS credentials, SSH keys, VPS IP addresses, real account numbers or raw balances, Telegram tokens, or raw live NinjaTrader strategy log lines.
-- **Keep raw bars, vendored platform sources, and harness build/cache outputs out of git in `HARNESS_STATE`** (never create `research-harness/data/` inside the git checkout).
+- **Keep raw bars, vendored platform sources, and harness build/cache outputs out of git in `HARNESS_STATE` and `/mnt/data/market-data/local/`** (never create `research-harness/data/` inside the git checkout; source all canonical market data from `/mnt/data/market-data/local/` via `.agents/skills/market-data-hub/SKILL.md` and stage checksummed cutoff-bounded slices into `HARNESS_STATE/data/` for confined workers).
 - **Frozen production reference artifacts.** Never modify the 41 frozen Monday baseline files under `FastEval50K-FastFunded50K/` (`FastEval50K/v46/`, `FastFunded50K/v7/`, `tools/impl_livewatch/`, `tools/impl_vpskit/vps_bundle_v46/`).
 - **Live vs. research firewall.** Research has zero trading or deployment authority and never touches the live trading server (`chi1`), live credentials, or live telemetry databases. Any live-to-research feedback crosses strictly through an outcome-stripped execution-physics aggregate (fees, latency, leg-separated/size-stratified slippage, depth, broker rule mechanics — never live profits, win/loss outcomes, raw balances, or post-cutoff holdout answers).
 

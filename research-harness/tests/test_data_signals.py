@@ -243,5 +243,42 @@ class ShortenedSessionTest(unittest.TestCase):
         self.assertGreaterEqual(days.min(), 124)                # four half-days among the first 124 leave 120 completed
 
 
+class MarketDataHubContractTest(unittest.TestCase):
+    def test_datasets_manifest_and_hub_path_resolution(self):
+        import json
+        from unittest import mock
+        from harness import shadow_forward
+
+        manifest_path = data.ROOT / 'configs' / 'datasets.json'
+        self.assertTrue(manifest_path.is_file(), f'missing hub split manifest: {manifest_path}')
+        doc = json.loads(manifest_path.read_text(encoding='utf-8'))
+        self.assertEqual(doc['hub_root'], '/mnt/data/market-data/local')
+        self.assertEqual(doc['split_policy']['dev_train'][1], data.TRAIN_CUTOFF[0])
+        self.assertEqual(doc['split_policy']['private_exam'][1], data.RESEARCH[0])
+        self.assertEqual(doc['split_policy']['sealed_holdout_from'], '2026-08-01')
+        self.assertGreaterEqual(len(doc['datasets']), 5)
+        for name, entry in doc['datasets'].items():
+            self.assertTrue(entry['path'].startswith('/mnt/data/market-data/local/'), (name, entry['path']))
+            self.assertEqual(entry['sealed_holdout_from'], '2026-08-01', name)
+            if entry.get('dev_train') is not None:
+                self.assertLessEqual(entry['dev_train'][1], data.TRAIN_CUTOFF[0], name)
+            if entry.get('private_exam') is not None:
+                self.assertLessEqual(entry['private_exam'][1], data.RESEARCH[0], name)
+
+        with tempfile.TemporaryDirectory() as td:
+            hub = Path(td) / 'local'
+            hub_file = hub / 'futures' / 'ninjatrader-1m' / 'bars' / 'MNQ_m1.parquet'
+            legacy = Path(td) / 'legacy' / 'MNQ_m1.parquet'
+            with mock.patch.object(data, 'MARKET_DATA_HUB', hub):
+                self.assertEqual(data._resolve_hub_path('futures/ninjatrader-1m/bars/MNQ_m1.parquet', legacy), legacy)
+                hub_file.parent.mkdir(parents=True)
+                hub_file.write_bytes(b'PARQ')
+                self.assertEqual(data._resolve_hub_path('futures/ninjatrader-1m/bars/MNQ_m1.parquet', legacy), hub_file)
+
+        # Shadow forward tracker must refuse paths inside MARKET_DATA_ROOT / MARKET_DATA_HUB.
+        with self.assertRaisesRegex(ValueError, 'outside repository and harness research state'):
+            shadow_forward._check_not_research_path((data.MARKET_DATA_HUB / 'futures' / 'databento').resolve(), 'test_hub')
+
+
 if __name__ == '__main__':
     unittest.main()

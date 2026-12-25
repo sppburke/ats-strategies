@@ -916,7 +916,49 @@ BACKTESTS_ROOTS=("/mnt/data/ats-strategies-backtests")
 if [[ -n "${HARNESS_BACKTESTS_DIR:-}" && "$HARNESS_BACKTESTS_DIR" != "/mnt/data/ats-strategies-backtests" ]]; then
     BACKTESTS_ROOTS+=("$HARNESS_BACKTESTS_DIR")
 fi
+MARKET_DATA_ROOTS=("/mnt/data/market-data")
+if [[ -n "${MARKET_DATA_ROOT:-}" && "$MARKET_DATA_ROOT" != "/mnt/data/market-data" ]]; then
+    MARKET_DATA_ROOTS+=("$MARKET_DATA_ROOT")
+fi
+MARKET_DATA_HUBS=("/mnt/data/market-data/local")
+if [[ -n "${MARKET_DATA_HUB:-}" && "$MARKET_DATA_HUB" != "/mnt/data/market-data/local" ]]; then
+    MARKET_DATA_HUBS+=("$MARKET_DATA_HUB")
+elif [[ -n "${MARKET_DATA_ROOT:-}" && "$MARKET_DATA_ROOT/local" != "/mnt/data/market-data/local" ]]; then
+    MARKET_DATA_HUBS+=("$MARKET_DATA_ROOT/local")
+fi
 shopt -s nullglob
+for md_root in "${MARKET_DATA_ROOTS[@]}"; do
+    for f in \
+        "$md_root"/.env* \
+        "$md_root"/bundles/*/year=2026/*
+    do
+        _add_mask "$f"
+    done
+done
+for md_hub in "${MARKET_DATA_HUBS[@]}"; do
+    for f in \
+        "$md_hub"/derived/mnq-context/holdout/* \
+        "$md_hub"/derived/qqq-orderflow-1m/*2026* \
+        "$md_hub"/thetadata-gdrive/*/*/*/year=2026/* \
+        "$md_hub"/futures/cme-1s/*/*2026-08-01* \
+        "$md_hub"/futures/cme-1s/*/*20261028* \
+        "$md_hub"/futures/databento/*20261028* \
+        "$md_hub"/futures/databento/*/*20261028* \
+        "$md_hub"/futures/databento/GLBX-20261029-SPNFT74EBM/*
+    do
+        _add_mask "$f"
+    done
+    if [[ "$MODE" == "sweep" ]]; then
+        for f in \
+            "$md_hub"/futures/ninjatrader-1m/bars/*_m1.parquet \
+            "$md_hub"/futures/ninjatrader-1m/bars/*_Minute1_*.csv
+        do
+            if [[ -f "$f" && "$(basename "$f")" != "MNQ_m1.parquet" ]]; then
+                _add_mask "$f"
+            fi
+        done
+    fi
+done
 for f in \
     /mnt/data/cme-futures-1s/*/*2026-08-01* \
     "$REAL_HOME/git/reverse-engineered-trading/data/market-data/derived/es_session_volume_2010_20261028.parquet" \
