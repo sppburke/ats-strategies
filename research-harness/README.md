@@ -75,6 +75,7 @@ research-harness/
 │   ├── instruments.py        profiles, calendars, ticks, fees
 │   ├── data.py               bar loaders, physically byte-bounded extract_instrument_dev, pre-cutoff dev slices, holdout refusal
 │   ├── context.py            firewalled multi-layer context loader (macro/FOMC, vol term structure, dealer GEX, Treasury 1m, BBO 1m, QQQ signed OFI, 2010-2018 NQ)
+│   ├── research_lab.py       reusable fast dev-train workbench (1-micro rescaled R/yr & overlap, cached incumbent baseline, Romano-Wolf, 3-seed verification)
 │   ├── optimizer.py          fills, causality check, host-bound provenance, run_generic_study
 │   ├── account.py            direct brokerage account: size, margin, fees, tax
 │   ├── stats.py              bootstrap, selection control, verdict, trial ledger

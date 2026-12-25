@@ -43,15 +43,23 @@ Keep all new Stage-1/Stage-2 runs strictly on `phase1` until explicit owner pivo
 From `research-harness/`, launch active Phase-1 Stage-1 `strategy-research` workers with explicit `--phase phase1 --dev-train --runner claude-da` (strictly capped at `1` simultaneous research agent maximizing research depth per loop) or `--runner multicodex` when quota is available (Phase 2/3 flags remain ready in code for future owner-directed switches):
 
 ```bash
-scripts/run_phase1_worker.sh --phase phase1 --slot 1 --dev-train --runner claude-da --pack lucid_candidate
+scripts/run_phase1_worker.sh --phase phase1 --slot 1 --dev-train --runner claude-da --concurrency 1 --min-mem-gib 10 --pack lucid_candidate
 PYTHONPATH=src python3 -B -m harness.registry --phase phase1 status
 ```
 
 For a committed study, add `--study-script run_study.py --mechanism "$KEY" --params-json "$DESIGN"` to the worker command (omit any explicit `--runner` flag or pass `--runner auto`; `--min-mem-gib` may remain). Generate the design with `harness.prop_bridge.build_prop_reservation_payload` and serialize it with `json.dumps`. Match the threshold flags and optional `--hypothesis-family` to that design. Pass `primary_grid=None` to `run_prop_study` so the worker loads the verified feeds. Use the host's `HARNESS_STUDY_S` and the pack's `ledger/trials.jsonl`.
 
-## 2. The 10+1 slot architecture and closed dead-ends
+## 2. Concurrency-adaptive slot topology, compound memory, and closed dead-ends
 
-| Slot(s) | Share | Role (Phase 1 active now; Phases 2–3 pre-staged / dormant until owner pivot) |
+Scale research organization and sandbox compute dynamically to the owner-authorized worker count **`N`** via `--concurrency <N>` (while keeping **Slot 11 Forensic** dedicated on its off-hours schedule):
+
+| Authorized workers `N` | Compute per worker (`--concurrency N`) | Highest-impact operating topology |
+|---|---|---|
+| **`N = 1` (Active Flagship Mode)** | `90m`, `8` cores, `12G` RAM, `6` Numba threads | **Compound Sequential Deep-Cycle:** Before launching, lead synthesizes `research-harness/packs/DEV_TRAIN_PRIORS.md` + latest failure diagnostics into the single highest-leverage structural hypothesis or Mechanism Surgery loop. Worker uses `harness.research_lab` (zero boilerplate), runs two-pass refinement + plateau/clock-shift/delay engineering before freezing, opens internal holdback once, and locks `1` primary arm (max `2`) only if all marks pass. After every completion, lead immediately updates `DEV_TRAIN_PRIORS.md` (`<= 2023-12-31` facts only!) so consecutive loops compound strictly upward instead of restarting amnesic. |
+| **`N = 2..5` (Orthogonal Multi-Pillar Wave)** | `45m`, `4` cores, `8G` RAM, `4` Numba threads | **Zero-Overlap Pillar Partition:** `1` Mechanism-Surgery / Deeper slot (upgrading the best prior OOS lead) + `1–2` Orthogonal Institutional-Context slots (distinct data layers) + `1–2` 14-Year Standalone Replacement slots (`2011–2018` `pre_nq` rescaled `R`/yr -> frozen -> untouched `2019–2023` `MNQ`). Dedicate a Synthesis slot whenever `>= 2` uncorrelated pillars clear holdback. |
+| **`N = 6..10` or `N > 10` (Funnel + Verifiers + Red-Team)** | `30m`, `2` cores, `6G` RAM, `2` Numba threads | **Three-Tier Research Funnel:** `70%` Fast Falsifier Scouts (design screen ONLY on `2011–2018` `pre_nq` or `2020–2021` `MNQ`; never spend `2022–2023` holdback unless `t >= 3.0`, clock-invariant, and `+1`-bar delay-positive) + `20%` Deep Verifiers / Mechanism Surgeons (taking only top scout survivors through solvency/exit engineering, untouched holdback, and `REGISTRATION.sha256`) + `10%` Adversarial Red-Team Auditors (checking roll-gap bugs, clock artifacts, displacement, and shrinkage before spending private-exam budget). |
+
+| Slot(s) | Share (when `N >= 10`) | Role (Phase 1 active now; Phases 2–3 pre-staged / dormant until owner pivot) |
 |---|---:|---|
 | **Slots 1–4** | **40% (`Deeper`)** | Test structural changes to incumbent mechanisms and five-slot LucidPro MNQ fleet coordination (dormant Phase 2/3 transfer paths stay untouched until owner pivot). |
 | **Slots 5–8** | **40% (`Adjacent`)** | Explore alternate windows, retest timing, and volatility-scaled exits on LucidPro MNQ (other firms/instruments remain dormant until owner pivot). |

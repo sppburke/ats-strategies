@@ -311,10 +311,37 @@ case "$MODE" in
             _validate_headroom_config
             _check_sweep_headroom 0
         fi
+        AGENT_CONCURRENCY="${HARNESS_AGENT_CONCURRENCY:-$([[ "$DEV_TRAIN" == "1" ]] && echo 1 || echo 4)}"
+        if [[ ! "$AGENT_CONCURRENCY" =~ ^[1-9][0-9]*$ ]]; then
+            echo "ERROR: HARNESS_AGENT_CONCURRENCY must be a positive integer (got '$AGENT_CONCURRENCY')" >&2
+            exit 2
+        fi
         if [[ "$DEV_TRAIN" == "1" ]]; then
-            LIMIT=2700
+            if (( AGENT_CONCURRENCY == 1 )); then
+                LIMIT=5400
+                AGENT_CPU_QUOTA="800%"
+                AGENT_NUMBA_THREADS=6
+                AGENT_MEM_HIGH="10G"
+                AGENT_MEM_MAX="12G"
+            elif (( AGENT_CONCURRENCY <= 5 )); then
+                LIMIT=2700
+                AGENT_CPU_QUOTA="400%"
+                AGENT_NUMBA_THREADS=4
+                AGENT_MEM_HIGH="6G"
+                AGENT_MEM_MAX="8G"
+            else
+                LIMIT=1800
+                AGENT_CPU_QUOTA="200%"
+                AGENT_NUMBA_THREADS=2
+                AGENT_MEM_HIGH="5G"
+                AGENT_MEM_MAX="6G"
+            fi
         else
             LIMIT=1800
+            AGENT_CPU_QUOTA="400%"
+            AGENT_NUMBA_THREADS=4
+            AGENT_MEM_HIGH="6G"
+            AGENT_MEM_MAX="8G"
         fi
         ;;
     sweep)
@@ -533,8 +560,11 @@ if [[ -n "$WORKER_PACK" ]]; then
     shopt -u nullglob
 
     # Create parent dirs inside tmpfs /mnt/data and selectively RO-bind harness code & configs.
+    # Exclude README.md in --dev-train mode so post-2023 pack summary tables stay strictly outside the sandbox.
     BWRAP_ARGS+=(--dir "$WS" --dir "$WS/packs")
-    for sub in src configs scripts PLAYBOOK.md README.md; do
+    _RO_SUBS=(src configs scripts PLAYBOOK.md)
+    (( DEV_TRAIN == 0 )) && _RO_SUBS+=(README.md)
+    for sub in "${_RO_SUBS[@]}"; do
         if [[ -e "$WS/$sub" ]]; then
             BWRAP_ARGS+=(--ro-bind "$WS/$sub" "$WS/$sub")
             [[ -d "$WS/$sub" ]] && _record_exposed_dir "$WS/$sub"
@@ -543,6 +573,9 @@ if [[ -n "$WORKER_PACK" ]]; then
     if [[ -d "$WS/packs/example_orb" ]]; then
         BWRAP_ARGS+=(--ro-bind "$WS/packs/example_orb" "$WS/packs/example_orb")
         _record_exposed_dir "$WS/packs/example_orb"
+    fi
+    if [[ -f "$WS/packs/DEV_TRAIN_PRIORS.md" ]]; then
+        BWRAP_ARGS+=(--ro-bind "$WS/packs/DEV_TRAIN_PRIORS.md" "$WS/packs/DEV_TRAIN_PRIORS.md")
     fi
 
     # Read-only academic papers DB (queried via query_papers_ro.py using immutable=1).
@@ -705,7 +738,7 @@ if [[ -n "$WORKER_PACK" ]]; then
         PYTHONPATH="${PYTHONPATH:-$WS/src:$WS}"
         PYTHONUSERBASE="$REAL_HOME_CANON/.local"
         PYTHONDONTWRITEBYTECODE=1
-        NUMBA_NUM_THREADS="${NUMBA_NUM_THREADS:-4}"
+        NUMBA_NUM_THREADS="${NUMBA_NUM_THREADS:-${AGENT_NUMBA_THREADS:-4}}"
         OMP_NUM_THREADS=1
         OPENBLAS_NUM_THREADS=1
         DOTNET_ROOT="$REAL_HOME/.dotnet-sdk"
@@ -719,7 +752,10 @@ if [[ -n "$WORKER_PACK" ]]; then
         TMPDIR="$TMP_BIND"
     )
     if [[ "$MODE" == "agent" ]]; then
-        CLEAN_ENV+=(CLAUDE_CODE_DISABLE_AUTO_MEMORY=1)
+        CLEAN_ENV+=(
+            CLAUDE_CODE_DISABLE_AUTO_MEMORY=1
+            HARNESS_AGENT_CONCURRENCY="$AGENT_CONCURRENCY"
+        )
         (( DEV_TRAIN == 1 )) && CLEAN_ENV+=(HARNESS_DEV_TRAIN=1)
         if [[ -n "$AGENT_CONFIG_DIR" ]]; then
             CLEAN_ENV+=(
@@ -733,11 +769,11 @@ if [[ -n "$WORKER_PACK" ]]; then
 
     if [[ "$MODE" == "agent" ]]; then
         exec systemd-run --user --scope --quiet \
-            -p CPUQuota=400% \
+            -p "CPUQuota=${AGENT_CPU_QUOTA:-400%}" \
             -p CPUWeight=10 \
             -p "RuntimeMaxSec=${LIMIT}" \
-            -p MemoryHigh=6G \
-            -p MemoryMax=8G \
+            -p "MemoryHigh=${AGENT_MEM_HIGH:-6G}" \
+            -p "MemoryMax=${AGENT_MEM_MAX:-8G}" \
             -p MemorySwapMax=0 \
             nice -n 16 ionice -c 3 \
             bwrap "${BWRAP_ARGS[@]}" "${QUARANTINE_MASKS[@]}" \

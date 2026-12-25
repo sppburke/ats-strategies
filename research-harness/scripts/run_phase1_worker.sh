@@ -7,7 +7,7 @@
 #
 # Usage:
 #   scripts/run_phase1_worker.sh [--phase phase1|phase2|phase3] --slot <1..10|12..111> --pack <pack> [--prompt-file <path>] \
-#       [--runner auto|claude-da3|claude-da|multicodex|agy-neon-xhigh] [--dev-train] [--min-mem-gib <gib>] \
+#       [--runner auto|claude-da3|claude-da|multicodex|agy-neon-xhigh] [--dev-train] [--concurrency <N>] [--min-mem-gib <gib>] \
 #       [--study-script <pack_rel_script.py> --mechanism <key> --params-json <design> --hypothesis-family <family>] \
 #       [--allow-high-load|--strict-load] [--dry-run]
 set -euo pipefail
@@ -34,6 +34,7 @@ OUT_FILE=""
 AGENT_RUNNER="auto"
 DEV_TRAIN=0
 MIN_MEM_GIB=""
+CONCURRENCY=1
 
 _require_val() {
     local opt="$1"
@@ -74,6 +75,8 @@ while [[ $# -gt 0 ]]; do
         --runner) _require_val "$1" "${2:-}"; AGENT_RUNNER="$2"; shift 2 ;;
         --runner=*) AGENT_RUNNER="${1#--runner=}"; _require_val --runner "$AGENT_RUNNER"; shift ;;
         --dev-train) DEV_TRAIN=1; shift ;;
+        --concurrency) _require_val "$1" "${2:-}"; CONCURRENCY="$2"; shift 2 ;;
+        --concurrency=*) CONCURRENCY="${1#--concurrency=}"; _require_val --concurrency "$CONCURRENCY"; shift ;;
         --min-mem-gib) [[ $# -ge 2 && -n "${2:-}" && "${2:-}" != --* ]] || { echo "ERROR: --min-mem-gib requires a positive finite number" >&2; exit 2; }; MIN_MEM_GIB="$2"; shift 2 ;;
         --min-mem-gib=*) MIN_MEM_GIB="${1#--min-mem-gib=}"; [[ -n "$MIN_MEM_GIB" && "$MIN_MEM_GIB" != --* ]] || { echo "ERROR: --min-mem-gib requires a positive finite number" >&2; exit 2; }; shift ;;
         --allow-high-load) ALLOW_HIGH_LOAD=1; shift ;;
@@ -110,6 +113,19 @@ fi
 if (( DEV_TRAIN == 1 )) && [[ -n "$STUDY_SCRIPT" || "$PHASE" != "phase1" ]]; then
     echo "ERROR: --dev-train requires Stage-1 --phase phase1 without --study-script" >&2
     exit 2
+fi
+
+if [[ ! "$CONCURRENCY" =~ ^[1-9][0-9]*$ ]]; then
+    echo "ERROR: --concurrency must be a positive integer (got '$CONCURRENCY')" >&2
+    exit 2
+fi
+export HARNESS_AGENT_CONCURRENCY="$CONCURRENCY"
+if (( CONCURRENCY == 1 )); then
+    CONCURRENCY_MODE="FLAGSHIP_DEEP_1X (90m, 8 cores, 12G RAM): run a two-pass deep structural study with full mechanism decomposition, plateau/delay/clock-shift engineering BEFORE freezing, and lock ONLY 1 primary arm (max 2) for maximum private-exam power."
+elif (( CONCURRENCY <= 5 )); then
+    CONCURRENCY_MODE="ORTHOGONAL_PILLAR_WAVE_${CONCURRENCY}X (45m, 4 cores, 8G RAM): own one strictly orthogonal alpha pillar, freeze <= 3 arms before opening internal holdback once, and lock 1 primary arm (max 2) if every gate passes."
+else
+    CONCURRENCY_MODE="FAST_SCOUT_SWARM_${CONCURRENCY}X (30m, 2 cores, 6G RAM): falsify one sharply defined mechanism quickly on 2011-2018 pre_nq (rescaled R/yr) or 2020-2021 MNQ; leave 2022-2023 unopened unless t >= 3.0, clock-invariant, and delay-resistant."
 fi
 
 if [[ -n "$MIN_MEM_GIB" ]]; then
@@ -253,25 +269,23 @@ if [[ -z "$PROMPT_FILE" ]]; then
     PROMPT_FILE="$TMP_PROMPT"
     if (( DEV_TRAIN == 1 )); then
         cat > "$PROMPT_FILE" <<EOF
-# Phase 1 Strategy-Research Worker (Real 2019-2023 MNQ Development Slice) — Slot $SLOT ($ROLE) | Pack: $PACK
+# Phase 1 Strategy-Research Worker (Real 2019-2023 MNQ + 2010-2018 NQ + Multi-Layer Context) — Slot $SLOT ($ROLE) | Pack: $PACK
 
-**Mission:** Find **superior trading alpha in the strategy itself** for LucidPro \$50,000 (\`DLL_OFF\`) MNQ (new entry rules, stop-loss and take-profit geometry, trailing/volatility-scaled exits, regime filters, or genuinely independent MNQ trading strategies). **Do NOT tune account staggering, rebuy cooldowns, payout caps, or reserve schedules** — keep the standardized LucidPro \$50,000 policy (\`lucid_phase1_policy()\`) fixed so every gain comes strictly from superior trading signals and exit design.
+**Mission:** Find **superior trading alpha in the strategy itself** for LucidPro \$50,000 (\`DLL_OFF\`) MNQ (new entry rules, stop-loss and take-profit geometry, trailing/volatility-scaled exits, regime filters, or genuinely independent MNQ trading strategies). **Do NOT tune account staggering, rebuy cooldowns, payout caps, or reserve schedules** — keep unmodified \`lucid_phase1_policy()\` fixed.
+**Operating Mode:** $CONCURRENCY_MODE
 
-## Hard Data Boundary
-- You have read-only access ONLY to the physically separated **2019-2023 MNQ dual-feed development slice** via \`harness.data.load_unadj_train()\` and \`harness.data.load_nt_backadj_train()\` (\`<= 2023-12-31\`), plus outcome-blind \`$STATE/inputs/execution_physics.json\` and the local \`14,214\`-paper library.
-- The **2024-2026-07-31 private exam** and **2026-08-01..2026-10-28 sealed holdout** are strictly outside this sandbox and are run ONLY by the lead after you lock \`REGISTRATION.md\` + \`REGISTRATION.sha256\`.
+## Hard Data Boundary & Anti-Amnesia Priors
+- Read \`$WS/packs/DEV_TRAIN_PRIORS.md\` and \`$WS/PLAYBOOK.md\` FIRST (\`README.md\` is physically unmounted in \`--dev-train\` mode). Never re-test closed dead ends listed in \`DEV_TRAIN_PRIORS.md\`.
+- You have read-only access ONLY to the physically separated **2019-2023 MNQ dual-feed slice** (\`harness.data.load_unadj_train()\`, \`harness.data.load_nt_backadj_train()\`), **2010-2018 full-size NQ** (\`harness.context.load_pre2019_nq_grid()\`), verified **\`<= 2023-12-31\` multi-layer context** (\`harness.context.load_daily_context()\`, \`load_minute_context()\`), outcome-blind \`execution_physics.json\`, and the \`14,214\`-paper library.
+- The **2024-2026-07-31 private exam** and **2026-08-01..2026-10-28 sealed holdout** are strictly outside this sandbox.
 
-## Mandatory Workflow Inside \`$PACK_DIR/\`
-1. Query the read-only local paper library FIRST:
+## Mandatory High-Potency Workflow Inside \`$PACK_DIR/\`
+1. **Reuse \`harness.research_lab\`** instead of writing boilerplate: \`one_micro_report(..., rescaled_yard_pts=195.0)\` (for 2011-2018 pre-MNQ ranking & yearly/overlap checks), \`screen_dev_train(...)\` (cached stock baseline + Romano-Wolf FWER), and \`verify_candidate_full(...)\` (per-sleeve causality, +1-bar delay, all mandatory stresses + \`target_first\` + \`measured_1\`, 21-start halves, 3-seed solvency).
+2. Query the read-only local paper library FIRST:
    - \`python3 -B $WS/scripts/query_papers_ro.py query --query "<your mechanism query>" --top-k 8\`
    - \`python3 -B $WS/scripts/query_papers_ro.py research-brief --query "<your topic>" --top-k 12\`
-2. Build and screen candidate strategies in a self-contained \`strategy.py\` exporting explicit \`MODE\` (\`"standalone"\` or \`"composite"\`), \`EVAL_MODE\` (\`"same"\` or \`"incumbent_v48"\`), \`PARAM_GRID\` (\`<= 2\` monotonic free parameters / \`<= 4\` actable arms), and \`generate_events(grid, instrument, params)\` (\`GENERIC_EVENT_COLUMNS\`, whole-tick \`stop_ticks >= 1\`, \`0 < exit_m <= min(1365, session_end)\`) directly on real 2019-2023 MNQ dual feeds (\`load_unadj_train()\` + \`load_nt_backadj_train()\`).
-3. Verify ALL development marks before locking:
-   - Causality suite (perturbation + truncated-future NaN probes + deliberately peeking negative test) on BOTH 2019-2023 feeds + six hand-worked trades.
-   - Chronological yearly breakdown (\`2020\`, \`2021\`, \`2022\`, \`2023\`) on standardized \`lucid_phase1_policy()\` AND 1-micro trade-level edge (specifically report 2021 chop-year survival and trade overlap with incumbent VORB/VBreak2).
-   - Parameter-plateau check (\`+-15%\` neighbor stability), \`+1\` bar delayed-entry check (\`private_exam.shift_events_entry_delay\`), \`track2_4tick\`, \`all_in_3.30\`, \`list_223\`, \`half_edge\`, \`target_first\`, diagnostic \`measured_1\`, and exact \`p_ruin == 0.0\`.
-   - Honest disclosure of total development trials evaluated.
-4. If a candidate clears all development marks (beating both \`incumbent_v9\` and \`no_trade\` across both 2019-2023 feeds and stresses on the standardized policy with exact zero ruin), freeze exact rules, arms, mode, and file checksums into \`REGISTRATION.md\` and \`REGISTRATION.sha256\` (\`sha256sum REGISTRATION.md strategy.py ...\`) and STOP. If no candidate clears development, write an honest \`RESULT.md\` recording all tested hypotheses and failures so nothing is lost.
+3. Screen strictly on \`2011-2018\` \`pre_nq\` (rescaled R/yr, Sharpe, PF, positive years) and/or \`2020-2021\` \`MNQ\`. Check \`+-15%\` plateau, clock-shift invariance, and \`+1\`-bar delay BEFORE freezing \`<= 2\` clean arms (max \`3\` for multi-pillar waves) + kill rule in \`ledger/FREEZE.json\`; open untouched internal holdback ONCE only if your operating mode and screening bar warrant it.
+4. Only if a candidate clears ALL marks (\`+\$1,500+/yr\` on BOTH feeds, paired \`p <= 0.04\`, positive in both halves, \`+1\`-bar delay, all 5 mandatory stresses + \`target_first\` + \`measured_1\`, per-sleeve causality + deliberate peeking control, 6 hand-worked trades, and \`p_ruin <= incumbent_p_ruin\` on EVERY cell across 3 seeds), freeze **EXACTLY \`1\` primary arm** (max \`2\`) into \`strategy.py\`, \`REGISTRATION.md\`, and \`REGISTRATION.sha256\` and STOP. Otherwise write a crisp, honest \`RESULT.md\` with NO lock so priors compound cleanly.
 EOF
     else
         cat > "$PROMPT_FILE" <<EOF
@@ -296,7 +310,7 @@ EOF
 fi
 
 if (( DRY_RUN == 1 )); then
-    echo "DRY_RUN STAGE1: phase=$PHASE slot=$SLOT role=$ROLE pack=$PACK runner=$RUNNER agent_runner=$AGENT_RUNNER dev_train=$DEV_TRAIN prompt=$PROMPT_FILE out=$OUT_FILE"
+    echo "DRY_RUN STAGE1: phase=$PHASE slot=$SLOT role=$ROLE pack=$PACK runner=$RUNNER agent_runner=$AGENT_RUNNER dev_train=$DEV_TRAIN concurrency=$CONCURRENCY prompt=$PROMPT_FILE out=$OUT_FILE"
     exit 0
 fi
 

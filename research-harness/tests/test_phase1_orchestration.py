@@ -1896,6 +1896,9 @@ class Phase1PortableTests(unittest.TestCase):
         self.assertIn('"$CLAUDE_BIN" -p', wk_txt)
         self.assertIn('"${AGY_HOME:-}"', sb_txt)
         self.assertIn("HARNESS_AGENT_MIN_MEM_GIB", sb_txt)
+        self.assertIn("HARNESS_AGENT_CONCURRENCY", sb_txt)
+        self.assertIn("DEV_TRAIN_PRIORS.md", sb_txt)
+        self.assertIn("(( DEV_TRAIN == 0 )) && _RO_SUBS+=(README.md)", sb_txt)
         self.assertIn('AGENT_RUNNER="auto"', wk_txt)
         self.assertIn("agy-neon-xhigh", wk_txt)
         self.assertIn("--no-server", wk_txt)
@@ -1930,6 +1933,13 @@ class Phase1PortableTests(unittest.TestCase):
                         self.assertIn(f"slot={slot_val} role={exp_role}", r.stdout)
                         self.assertIn("runner=harness.prop_bridge.run_prop_study", r.stdout)
                         self.assertIn("agent_runner=agy-neon-xhigh", r.stdout)
+                for conc, mode_tag in (("1", "FLAGSHIP_DEEP_1X"), ("5", "ORTHOGONAL_PILLAR_WAVE_5X"), ("10", "FAST_SCOUT_SWARM_10X")):
+                    r = subprocess.run(
+                        [worker, "--slot", "1", "--pack", pack_name, "--runner", "claude-da",
+                         "--dev-train", "--concurrency", conc, "--dry-run"],
+                        env=env, capture_output=True, text=True, check=True,
+                    )
+                    self.assertIn(f"dev_train=1 concurrency={conc}", r.stdout)
             finally:
                 shutil.rmtree(pack_dir, ignore_errors=True)
 
@@ -1964,6 +1974,11 @@ class Phase1PortableTests(unittest.TestCase):
                 (["--slot", "12", "--pack", "example_orb", "--study-script", "strategy.py", "--mechanism", "   ", "--dry-run"], "--mechanism must not be blank"),
                 (["--slot", "12", "--pack", "example_orb", "--phase", "phase2", "--dev-train", "--dry-run"], "--dev-train requires Stage-1"),
                 (["--slot", "12", "--pack", "example_orb", "--study-script", "strategy.py", "--mechanism", "m", "--dev-train", "--dry-run"], "--dev-train requires Stage-1"),
+                (["--slot", "12", "--pack", invalid_pack, "--concurrency", "0", "--dry-run"], "--concurrency must be"),
+                (["--slot", "12", "--pack", invalid_pack, "--concurrency=-2", "--dry-run"], "--concurrency must be"),
+                (["--slot", "12", "--pack", invalid_pack, "--concurrency", "abc", "--dry-run"], "--concurrency must be"),
+                (["--slot", "12", "--pack", invalid_pack, "--concurrency=", "--dry-run"], "--concurrency requires"),
+                (["--slot", "12", "--pack", invalid_pack, "--concurrency", "--dry-run"], "--concurrency requires"),
             ]
             try:
                 for extra_args, needle in bad_cases:
