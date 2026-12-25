@@ -1,0 +1,30 @@
+# Synchronized MNQ fleet plus late-session time-series momentum
+
+## Why test continuation near the close?
+
+If investors rebalance or hedge in the direction of the day's move near the cash close, the sign of MNQ's move from the open through the completed 14:31 CT bar may predict the direction of the subsequent move. The proposed entry is at 14:32 CT. This uses the instrument's own history and excludes the overnight return.
+
+- Gao, Han, Li and Zhou (2018), *Market Intraday Momentum*, indexed pp. 1–3 (`2018_Market-Intraday-Momentum__37d4d1`, June 2017 draft). For the S&P 500 ETF, the return from the previous close through the first half-hour predicts the final half-hour return. The authors discuss infrequent rebalancing and late informed trading as possible explanations.
+- Baltussen, Da, Lammers and Martens (2021), *Hedging Demand and Market Intraday Momentum*, indexed pp. 1–2, 7 and 9 (`2021_Hedging-Demand-and-Market-Intraday-Momentum__623ba8`, journal pp. 377–378, 383 and 385). Their futures sample includes Nasdaq-100 futures (NQ, Table 1). The authors find that the return from the previous close until 30 minutes before the cash close predicts the final half-hour. They link continuation to short-gamma hedging and leveraged ETF rebalancing. Their sign-based trading rule appears in Eq. 12.
+
+**Limit of the evidence.** The second paper's S&P 500 analysis finds no extension of the predictive relationship beyond the cash close (Table 12 and discussion, indexed pp. 18–19, journal pp. 394–395). Only 28 minutes of the proposed 14:32–15:40 CT window precede the regular 15:00 CT cash close. The remaining 40 minutes could dilute or reverse any continuation. Whether the modified predictor and full holding window add value to the fleet after costs is an open hypothesis. Synthetic tests can check timing and accounting only.
+
+**Retrieval.** The requested `/home/sean/git/academic-papers/_tools/rag/textbook_rag.py` was unavailable (file not found). From this pack, `python3 ../../scripts/query_papers_ro.py --db /home/sean/git/academic-papers/rag/academic.db query --query 'intraday time-series momentum last-hour equity index momentum'` searched the specified database in immutable read-only mode. Follow-up searches included `intraday momentum Gao Han Li Zhou SPY` and `intraday momentum Baltussen Da Lammers Martens` in `momentum-trend-following`. The page references above use that database's indexed text.
+
+## Locked comparison
+
+Measure five-slot LucidPro $50K DLL_OFF MNQ after-tax cash per 252 sessions and per trading day. Only bank receipts count. The two questions are whether coordinating the fleet improves the incumbent's cash and whether adding afternoon exposure improves that same coordinated fleet. The second comparison isolates the incremental sleeve including changes in evaluation outcomes, sizing, payouts and survival.
+
+| Arm | Rule | Target |
+|---|---|---|
+| policy_only | No additional events | — |
+| pm_z06 | Absolute move ≥ 0.35 A | 2.0 stops |
+| pm_z10 | Absolute move ≥ 0.55 A | 2.5 stops |
+
+Use the price change in points from the cash open (O[931]) through C[1291]. Trade its sign on the next callback, ordinarily bar 1292, with a 0.15 A stop. A is the median cash range of up to 20 completed earlier sessions, minimum ten. Round to ticks, ties up, floor the stop at two ticks, then round the target from the actual stop. Skip shortened sessions, inadequate session endpoints, invalid signal inputs and missing incumbent flatten callbacks. Exit by the close of 1360. Minute labels denote closing stamps. A missing entry open can defer a fill to the next available bar under the shared execution model. There is no inspection of that future bar in the signal. VBreak2's timed decision at 1290 normally exits on the 1291 callback. A same-day trade in two sleeves is compatible with sequential exposure.
+
+All three arms add to the incumbent tape and share an immediate five-slot launch, canary off, zero stagger, 126 sessions of cooldown, stop after three failed launch groups, P1 day cap disabled, $950 repeat threshold, 7.5% and 12.5% risk fractions, and reserves of $2,000 through P4 then zero. The repeat threshold checks modeled profit before the next trade. A last trade may overshoot. The contract still enforces 40% consistency. Compare funded-only participation (`incumbent_v48`) with participation at both stages (`same`). The untouched baseline retains v48/v9 with the canary, three-session stagger, both $300 thresholds and all five $2,000 reserves. No trade earns zero with zero expense.
+
+Require positive marginal cash over the matched control, incumbent and zero in each era under both base block lengths and under half-edge. Require exactly zero observed candidate ruin across all primary scenarios, with no rounding. The bridge requires a positive cap, so use 1e-12 plus the explicit zero veto. Both the absolute worst-5% outlay cap and relative budget are $2,500. Use a $1,250 annual fleet hurdle ($250 per slot for new code). The list-price stress can spend $2,830 for two full groups plus VPS. Even at the regular $156.10 fee, ten tickets and twelve $50 VPS payments cost exactly $2,161. A strict bound below $2,161 is unwarranted. The $5,000 initial wallet covers either envelope.
+
+The decision design uses FRICTION_VERSION 4, s = 13, alpha = 0.0005494505494505495, B = 6,000, complete circular era redraws, L = 21 and 63, and starts every 21 sessions. Keep all three arms in the multiplicity family. Use the unmodified bridge gates versus incumbent and zero, including five mandatory stresses and the target-first sensitivity. Measured_1 uses the bridge's VBreak2 proxy for the afternoon sleeve. A synthetic pass cannot establish dual-feed agreement or authorize trading. Select the mode by the larger worst Main mean incremental cash across the two eras and base and half-edge, maximizing over the two sleeve arms within each mode. Use Strong and the nulls as diagnostics. The admission assessment must disclose any gap between the synthetic run and this decision design.
