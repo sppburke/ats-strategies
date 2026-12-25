@@ -420,17 +420,19 @@ def verify_causality_suite(
         (mid_day, min(int(grid.session_end[mid_day]) - 1, mid_m + 1)),
     ]
     if len(events):
-        # Sample decision bars chronologically across the event span AND per distinct sleeve_id
-        # so rare auxiliary sleeves (e.g., 10-20 trades/yr) cannot evade pooled quantile probes.
+        # Sample decision bars chronologically across the event span AND per distinct (sleeve_id, side)
+        # so rare auxiliary sleeves and side-specific rules (e.g., short-only filters) cannot evade probes.
         ordered = events[np.lexsort((events[:, 1], events[:, 0]))]
         for frac in (0.10, 0.25, 0.50, 0.75, 0.90):
             row = ordered[min(len(ordered) - 1, int(len(ordered) * frac))]
             probes.append((int(row[0]), int(row[1])))
         for sid in np.unique(ordered[:, 2]):
-            sub = ordered[ordered[:, 2] == sid]
-            for frac in (0.0, 0.5, 1.0):
-                row = sub[min(len(sub) - 1, int((len(sub) - 1) * frac))]
-                probes.append((int(row[0]), int(row[1])))
+            sid_rows = ordered[ordered[:, 2] == sid]
+            for side in np.unique(sid_rows[:, 3]):
+                sub = sid_rows[sid_rows[:, 3] == side]
+                for frac in (0.0, 0.25, 0.5, 0.75, 1.0):
+                    row = sub[min(len(sub) - 1, int((len(sub) - 1) * frac))]
+                    probes.append((int(row[0]), int(row[1])))
     if len(shortened):
         sd = int(shortened[0])
         probes.append((sd, min(945, int(grid.session_end[sd]) // 2)))

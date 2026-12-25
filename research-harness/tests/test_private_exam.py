@@ -338,6 +338,23 @@ class DevTrainAndPrivateExamTests(unittest.TestCase):
         with self.assertRaises(AssertionError):
             lucid_bridge.verify_causality_suite(grid, inst, rare_sleeve_peeker, {})
 
+        # Short-only look-ahead on the same sleeve_id=3 where longs dominate and stay strictly causal
+        # (including first, median, and last sleeve_id=3 rows) must be caught by per-(sleeve, side) probes.
+        def short_only_same_sleeve_peeker(g, _inst, _params):
+            rows = []
+            for d in range(len(g.dates)):
+                if not np.isfinite(g.C[d, 120]):
+                    continue
+                if d in (12, 23, 34, 45, 78):
+                    if np.isfinite(g.C[d, 130]):
+                        rows.append((d, 120, 3, -1, 40, 120, 130))
+                else:
+                    rows.append((d, 120, 3, 1, 40, 120, 130))
+            return np.asarray(rows, dtype=np.int64).reshape(-1, 7)
+
+        with self.assertRaises(AssertionError):
+            lucid_bridge.verify_causality_suite(grid, inst, short_only_same_sleeve_peeker, {})
+
         with tempfile.TemporaryDirectory() as td:
             pack = Path(td) / "alpha_solvency"
             _write_locked_pack(pack, _CAUSAL_STRATEGY_SRC)
