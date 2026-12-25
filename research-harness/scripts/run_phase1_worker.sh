@@ -7,7 +7,7 @@
 #
 # Usage:
 #   scripts/run_phase1_worker.sh [--phase phase1|phase2|phase3] --slot <1..10|12..111> --pack <pack> [--prompt-file <path>] \
-#       [--runner auto|claude-da3|claude-da|multicodex|agy-neon-xhigh] [--min-mem-gib <gib>] \
+#       [--runner auto|claude-da3|claude-da|multicodex|agy-neon-xhigh] [--dev-train] [--min-mem-gib <gib>] \
 #       [--study-script <pack_rel_script.py> --mechanism <key> --params-json <design> --hypothesis-family <family>] \
 #       [--allow-high-load|--strict-load] [--dry-run]
 set -euo pipefail
@@ -32,6 +32,7 @@ ALLOW_HIGH_LOAD=1
 DRY_RUN=0
 OUT_FILE=""
 AGENT_RUNNER="auto"
+DEV_TRAIN=0
 MIN_MEM_GIB=""
 
 _require_val() {
@@ -72,6 +73,7 @@ while [[ $# -gt 0 ]]; do
         --out=*) OUT_FILE="${1#--out=}"; _require_val --out "$OUT_FILE"; shift ;;
         --runner) _require_val "$1" "${2:-}"; AGENT_RUNNER="$2"; shift 2 ;;
         --runner=*) AGENT_RUNNER="${1#--runner=}"; _require_val --runner "$AGENT_RUNNER"; shift ;;
+        --dev-train) DEV_TRAIN=1; shift ;;
         --min-mem-gib) [[ $# -ge 2 && -n "${2:-}" && "${2:-}" != --* ]] || { echo "ERROR: --min-mem-gib requires a positive finite number" >&2; exit 2; }; MIN_MEM_GIB="$2"; shift 2 ;;
         --min-mem-gib=*) MIN_MEM_GIB="${1#--min-mem-gib=}"; [[ -n "$MIN_MEM_GIB" && "$MIN_MEM_GIB" != --* ]] || { echo "ERROR: --min-mem-gib requires a positive finite number" >&2; exit 2; }; shift ;;
         --allow-high-load) ALLOW_HIGH_LOAD=1; shift ;;
@@ -103,6 +105,10 @@ esac
 
 if [[ -n "$STUDY_SCRIPT" && "$AGENT_RUNNER" != "auto" ]]; then
     echo "ERROR: --runner cannot be set with --study-script" >&2
+    exit 2
+fi
+if (( DEV_TRAIN == 1 )) && [[ -n "$STUDY_SCRIPT" || "$PHASE" != "phase1" ]]; then
+    echo "ERROR: --dev-train requires Stage-1 --phase phase1 without --study-script" >&2
     exit 2
 fi
 
@@ -245,7 +251,30 @@ trap cleanup EXIT
 if [[ -z "$PROMPT_FILE" ]]; then
     TMP_PROMPT=$(mktemp "/tmp/ats_${PHASE}_slot${SLOT}.XXXXXX.md")
     PROMPT_FILE="$TMP_PROMPT"
-    cat > "$PROMPT_FILE" <<EOF
+    if (( DEV_TRAIN == 1 )); then
+        cat > "$PROMPT_FILE" <<EOF
+# Phase 1 Strategy-Research Worker (Real 2019-2023 MNQ Development Slice) — Slot $SLOT ($ROLE) | Pack: $PACK
+
+**Mission:** Find **superior trading alpha in the strategy itself** for LucidPro \$50,000 (\`DLL_OFF\`) MNQ (new entry rules, stop-loss and take-profit geometry, trailing/volatility-scaled exits, regime filters, or genuinely independent MNQ trading strategies). **Do NOT tune account staggering, rebuy cooldowns, payout caps, or reserve schedules** — keep the standardized LucidPro \$50,000 policy (\`lucid_phase1_policy()\`) fixed so every gain comes strictly from superior trading signals and exit design.
+
+## Hard Data Boundary
+- You have read-only access ONLY to the physically separated **2019-2023 MNQ dual-feed development slice** via \`harness.data.load_unadj_train()\` and \`harness.data.load_nt_backadj_train()\` (\`<= 2023-12-31\`), plus outcome-blind \`$STATE/inputs/execution_physics.json\` and the local \`14,214\`-paper library.
+- The **2024-2026-07-31 private exam** and **2026-08-01..2026-10-28 sealed holdout** are strictly outside this sandbox and are run ONLY by the lead after you lock \`REGISTRATION.md\` + \`REGISTRATION.sha256\`.
+
+## Mandatory Workflow Inside \`$PACK_DIR/\`
+1. Query the read-only local paper library FIRST:
+   - \`python3 -B $WS/scripts/query_papers_ro.py query --query "<your mechanism query>" --top-k 8\`
+   - \`python3 -B $WS/scripts/query_papers_ro.py research-brief --query "<your topic>" --top-k 12\`
+2. Build and screen candidate strategies in a self-contained \`strategy.py\` exporting explicit \`MODE\` (\`"standalone"\` or \`"composite"\`), \`EVAL_MODE\` (\`"same"\` or \`"incumbent_v48"\`), \`PARAM_GRID\` (\`<= 2\` monotonic free parameters / \`<= 4\` actable arms), and \`generate_events(grid, instrument, params)\` (\`GENERIC_EVENT_COLUMNS\`, whole-tick \`stop_ticks >= 1\`, \`0 < exit_m <= min(1365, session_end)\`) directly on real 2019-2023 MNQ dual feeds (\`load_unadj_train()\` + \`load_nt_backadj_train()\`).
+3. Verify ALL development marks before locking:
+   - Causality suite (perturbation + truncated-future NaN probes + deliberately peeking negative test) on BOTH 2019-2023 feeds + six hand-worked trades.
+   - Chronological yearly breakdown (\`2020\`, \`2021\`, \`2022\`, \`2023\`) on standardized \`lucid_phase1_policy()\` AND 1-micro trade-level edge (specifically report 2021 chop-year survival and trade overlap with incumbent VORB/VBreak2).
+   - Parameter-plateau check (\`+-15%\` neighbor stability), \`+1\` bar delayed-entry check (\`private_exam.shift_events_entry_delay\`), \`track2_4tick\`, \`all_in_3.30\`, \`list_223\`, \`half_edge\`, \`target_first\`, diagnostic \`measured_1\`, and exact \`p_ruin == 0.0\`.
+   - Honest disclosure of total development trials evaluated.
+4. If a candidate clears all development marks (beating both \`incumbent_v9\` and \`no_trade\` across both 2019-2023 feeds and stresses on the standardized policy with exact zero ruin), freeze exact rules, arms, mode, and file checksums into \`REGISTRATION.md\` and \`REGISTRATION.sha256\` (\`sha256sum REGISTRATION.md strategy.py ...\`) and STOP. If no candidate clears development, write an honest \`RESULT.md\` recording all tested hypotheses and failures so nothing is lost.
+EOF
+    else
+        cat > "$PROMPT_FILE" <<EOF
 # $PHASE Research Worker — Slot $SLOT ($ROLE) | Pack: $PACK
 
 **Owner mission** — $MISSION Phase 4, holdout access and deployment remain locked.
@@ -263,10 +292,11 @@ if [[ -z "$PROMPT_FILE" ]]; then
 4. Verify your strategy on **synthetic bars** inside your workspace (causality on every feed including truncation and a peeking negative test, six hand-worked trades, relative_half_edge=False for back-adjusted prices). The host admits real-bar execution separately after code review and commit.
 5. Output a concise summary of your hypothesis, literature citations, synthetic verification, and exact \`run_study.py\` path.
 EOF
+    fi
 fi
 
 if (( DRY_RUN == 1 )); then
-    echo "DRY_RUN STAGE1: phase=$PHASE slot=$SLOT role=$ROLE pack=$PACK runner=$RUNNER agent_runner=$AGENT_RUNNER prompt=$PROMPT_FILE out=$OUT_FILE"
+    echo "DRY_RUN STAGE1: phase=$PHASE slot=$SLOT role=$ROLE pack=$PACK runner=$RUNNER agent_runner=$AGENT_RUNNER dev_train=$DEV_TRAIN prompt=$PROMPT_FILE out=$OUT_FILE"
     exit 0
 fi
 
@@ -372,6 +402,9 @@ _is_sandbox_admission_refusal() {
     esac
 }
 
+AGENT_SB_FLAGS=(--mode=agent --phase "$PHASE" --worker-pack "$PACK")
+(( DEV_TRAIN == 1 )) && AGENT_SB_FLAGS+=(--dev-train)
+
 RUNNER_USED="none"
 RC=1
 
@@ -393,7 +426,7 @@ if [[ -n "$CLAUDE_BIN" ]]; then
         _stage_auth "$SRC_CLAUDE" "$ISO_AUTH" .credentials.json
         RC=0
         HARNESS_STATE="$STATE" "$WS/scripts/sandbox.sh" \
-            --mode=agent --phase "$PHASE" --worker-pack "$PACK" --agent-config-dir "$ISO_AUTH" -- \
+            "${AGENT_SB_FLAGS[@]}" --agent-config-dir "$ISO_AUTH" -- \
             "$CLAUDE_BIN" -p \
                 --model claude-opus-5-6 \
                 --effort max \
@@ -425,7 +458,7 @@ if [[ "$AGENT_RUNNER" == "multicodex" || ( "$AGENT_RUNNER" == "auto" && $RC -ne 
     _stage_multicodex_home "${MULTICODEX_HOME:-$HOME/multicodex}" "${MULTICODEX_DEFAULT_CODEX_HOME:-$HOME/.codex-da}" "$ISO_HOME"
     RC=0
     HARNESS_STATE="$STATE" "$WS/scripts/sandbox.sh" \
-        --mode=agent --phase "$PHASE" --worker-pack "$PACK" --agent-config-dir "$ISO_AUTH" --agent-home "$ISO_HOME" -- \
+        "${AGENT_SB_FLAGS[@]}" --agent-config-dir "$ISO_AUTH" --agent-home "$ISO_HOME" -- \
         multicodex exec --sandbox workspace-write --ephemeral --color never --skip-git-repo-check \
             -C "$PACK_DIR" -o "$OUT_FILE" - < "$PROMPT_FILE" >/dev/null 2>"$STDERR_TMP" || RC=$?
     if _is_sandbox_admission_refusal "$RC" "$STDERR_TMP"; then
@@ -468,7 +501,7 @@ os.chmod(out_path, 0o600)
 PY
         RC=0
         HARNESS_STATE="$STATE" "$WS/scripts/sandbox.sh" \
-            --mode=agent --phase "$PHASE" --worker-pack "$PACK" --agent-home "$ISO_HOME" -- \
+            "${AGENT_SB_FLAGS[@]}" --agent-home "$ISO_HOME" -- \
             agy --no-server -p "" --input-format stream-json --output-format stream-json \
                 --model gemini-4-neon-xhigh --effort xhigh --mode auto \
                 --dangerously-skip-permissions --disable-slash-commands \

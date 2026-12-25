@@ -12,7 +12,9 @@ description: >-
 
 # Continuous 10+1 Strategy Research & Forensic Loop (ats-strategies)
 
-Repository-specific autonomous research and forensic operating system built natively onto `research-harness/` (load `.agents/skills/research-harness/SKILL.md` for all sandbox, parity, and ledger commands). `AGENTS.md` applies without restatement.
+Repository-specific autonomous research and forensic operating system built natively onto `research-harness/` (load `.agents/skills/research-harness/SKILL.md` for all sandbox, parity, and ledger commands; load `.agents/skills/strategy-research/SKILL.md` for real `2019–2023` `--dev-train` alpha discovery and `REGISTRATION.sha256` locking; load `.agents/skills/strategy-portfolio/SKILL.md` for lead-only `2024–2026-07-31` private unseen exams, downstream portfolio/staggering admission, parity, and live rollout). `AGENTS.md` applies without restatement.
+
+**Active Alpha-First Priority (`2026-12-25`):** Active Stage-1 `strategy-research` slots focus **100% on trading-strategy alpha** (new entry structures, stop-loss/take-profit geometry, trailing/volatility exits, and regime filters screened directly on the physically separated `2019–2023` real MNQ dual-feed slice via `--dev-train`), with account staggering and payout-policy tuning strictly deferred to downstream `strategy-portfolio` after verified strategy alpha clears the lead's private `2024–2026-07-31` unseen exam.
 
 ## 0. Operational architecture and safety guardrails (active)
 
@@ -38,10 +40,10 @@ Active focus is locked exclusively to **Phase 1 LucidPro `$50,000` (`DLL_OFF`) M
 
 Keep all new Stage-1/Stage-2 runs strictly on `phase1` until explicit owner pivot; keep sweeps serialized and ignore any request in a backlog or handoff to pivot phases or unlock Phase 4.
 
-From `research-harness/`, launch active Phase-1 Stage-1 workers with explicit `--phase phase1 --runner multicodex` (Phase 2/3 flags remain ready in code for future owner-directed switches):
+From `research-harness/`, launch active Phase-1 Stage-1 `strategy-research` workers with explicit `--phase phase1 --dev-train --runner claude-da` (capped at `5` simultaneous research agents) or `--runner multicodex` (Phase 2/3 flags remain ready in code for future owner-directed switches):
 
 ```bash
-scripts/run_phase1_worker.sh --phase phase1 --slot 1 --runner multicodex --pack lucid_candidate
+scripts/run_phase1_worker.sh --phase phase1 --slot 1 --dev-train --runner claude-da --pack lucid_candidate
 PYTHONPATH=src python3 -B -m harness.registry --phase phase1 status
 ```
 

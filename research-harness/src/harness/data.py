@@ -34,6 +34,9 @@ BACKTESTS_ROOT = Path(os.environ.get('HARNESS_BACKTESTS_DIR', '/mnt/data/ats-str
 MNQ_PACK = ROOT / 'packs' / 'mnq_fast50k'
 UNADJ_DEV = STATE_ROOT / 'data' / 'mnq_unadj_dev_2019_20260731.parquet'
 NT_BACKADJ_DEV = STATE_ROOT / 'data' / 'mnq_nt_backadj_dev_2019_20260731.parquet'
+DEV_TRAIN_DIR = STATE_ROOT / 'data' / 'dev_train'
+UNADJ_TRAIN = DEV_TRAIN_DIR / 'mnq_unadj_train_2019_20231231.parquet'
+NT_BACKADJ_TRAIN = DEV_TRAIN_DIR / 'mnq_nt_backadj_train_2019_20231231.parquet'
 NT_BACKADJ = BACKTESTS_ROOT / '2026-12-08-per-future' / 'data' / 'bars' / 'MNQ_m1.parquet'
 
 CHICAGO = ZoneInfo('America/Chicago')
@@ -44,6 +47,7 @@ CASH_LAST_M = 1320                                      # bar closing 15:00 CT
 
 FIRST_SESSION = '2019-05-06'
 # Horizons: the last trading date a loader admits, and the first UTC instant it does not.
+TRAIN_CUTOFF = ('2023-12-31', '2024-01-01T00:00:00Z')
 RESEARCH = ('2026-07-31', '2026-08-01T00:00:00Z')
 PARITY = ('2026-12-08', '2026-12-08T23:00:00Z')
 QUARANTINE_START = pd.Timestamp(RESEARCH[1])
@@ -255,6 +259,101 @@ def load_unadj_dev(path: str | Path = UNADJ_DEV, drop_anomalies: bool = True) ->
     closed_ct = (opened + pd.Timedelta(seconds=60)).tz_convert(CHICAGO).tz_localize(None)
     return build_grid(closed_ct, bars, 'unadj_dev', RESEARCH, drop=UNADJ_DEFECTS if drop_anomalies else (),
                       price_adjustment='unadjusted')
+
+
+def _write_parquet_atomic(df: pd.DataFrame, dst: Path) -> str:
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dst.with_suffix(dst.suffix + f'.tmp.{os.getpid()}')
+    try:
+        df.to_parquet(tmp, index=False)
+        os.replace(tmp, dst)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+    return hashlib.sha256(dst.read_bytes()).hexdigest()
+
+
+def extract_mnq_dev_train(
+    unadj_src: str | Path | None = None,
+    nt_src: str | Path | None = None,
+    out_dir: str | Path | None = None,
+) -> dict:
+    """Extract physically separated 2019-2023 MNQ development training slices (zero 2024+ exam rows)."""
+    state = Path(os.environ['HARNESS_STATE']) if os.environ.get('HARNESS_STATE') else STATE_ROOT
+    u_src = Path(unadj_src) if unadj_src is not None else state / 'data' / UNADJ_DEV.name
+    n_src = Path(nt_src) if nt_src is not None else state / 'data' / NT_BACKADJ_DEV.name
+    dst_dir = Path(out_dir) if out_dir is not None else state / 'data' / 'dev_train'
+    manifest = dst_dir / 'MANIFEST.sha256'
+    cutoff_day = np.datetime64(TRAIN_CUTOFF[0]).astype(np.int64)
+
+    u_bars = pd.read_parquet(u_src, columns=['ts', *OHLCV])
+    opened = pd.DatetimeIndex(u_bars['ts'])
+    refuse_quarantined(opened)
+    u_closed_ct = (opened + pd.Timedelta(seconds=60)).tz_convert(CHICAGO).tz_localize(None)
+    u_day = (u_closed_ct.to_numpy().astype('datetime64[m]').astype(np.int64) - 1021) // 1440 + 1
+    u_train = u_bars.loc[u_day <= cutoff_day].copy()
+    if u_train.empty:
+        raise ValueError(f'No pre-{TRAIN_CUTOFF[0]} unadjusted sessions found in {u_src}')
+    u_grid = build_grid(u_closed_ct[u_day <= cutoff_day], u_train, 'unadj_train', TRAIN_CUTOFF, drop=UNADJ_DEFECTS)
+    if max(u_grid.dates) > TRAIN_CUTOFF[0]:
+        raise QuarantineError(f'Extracted unadjusted train slice exceeds {TRAIN_CUTOFF[0]}')
+
+    n_bars = pd.read_parquet(n_src, columns=['time', *OHLCV])
+    n_stamp = pd.to_datetime(n_bars['time']).to_numpy().astype('datetime64[m]').astype(np.int64)
+    n_day = (n_stamp - 1021) // 1440 + 1
+    if (n_day > np.datetime64(RESEARCH[0]).astype(np.int64)).any():
+        raise QuarantineError(f'{n_src} contains bars beyond {RESEARCH[0]}')
+    n_train = n_bars.loc[n_day <= cutoff_day].copy()
+    if n_train.empty:
+        raise ValueError(f'No pre-{TRAIN_CUTOFF[0]} back-adjusted sessions found in {n_src}')
+    n_grid = build_grid(n_train['time'], n_train, 'nt_backadj_train', TRAIN_CUTOFF, drop=NT_CORRUPT,
+                        price_adjustment='back_adjusted')
+    if max(n_grid.dates) > TRAIN_CUTOFF[0]:
+        raise QuarantineError(f'Extracted back-adjusted train slice exceeds {TRAIN_CUTOFF[0]}')
+
+    u_dst = dst_dir / UNADJ_TRAIN.name
+    n_dst = dst_dir / NT_BACKADJ_TRAIN.name
+    u_sha = _write_parquet_atomic(u_train, u_dst)
+    n_sha = _write_parquet_atomic(n_train, n_dst)
+    _write_manifest_entry(manifest, u_dst.name, u_sha)
+    _write_manifest_entry(manifest, n_dst.name, n_sha)
+    return {
+        'unadj': {'path': str(u_dst), 'sha256': u_sha, 'rows': len(u_train), 'sessions': len(u_grid.dates), 'last_date': u_grid.dates[-1]},
+        'nt_backadj': {'path': str(n_dst), 'sha256': n_sha, 'rows': len(n_train), 'sessions': len(n_grid.dates), 'last_date': n_grid.dates[-1]},
+        'manifest': str(manifest),
+    }
+
+
+def load_unadj_train(path: str | Path | None = None, drop_anomalies: bool = True) -> BarGrid:
+    """2019-2023 unadjusted MNQ development slice; refuses any session past TRAIN_CUTOFF."""
+    src = Path(path) if path is not None else (
+        Path(os.environ['HARNESS_STATE']) / 'data' / 'dev_train' / UNADJ_TRAIN.name
+        if os.environ.get('HARNESS_STATE') else UNADJ_TRAIN
+    )
+    bars = pd.read_parquet(src, columns=['ts', *OHLCV])
+    opened = pd.DatetimeIndex(bars['ts'])
+    refuse_quarantined(opened)
+    closed_ct = (opened + pd.Timedelta(seconds=60)).tz_convert(CHICAGO).tz_localize(None)
+    day = (closed_ct.to_numpy().astype('datetime64[m]').astype(np.int64) - 1021) // 1440 + 1
+    if (day > np.datetime64(TRAIN_CUTOFF[0]).astype(np.int64)).any():
+        raise QuarantineError(f'{src} contains bars beyond {TRAIN_CUTOFF[0]}')
+    return build_grid(closed_ct, bars, 'unadj_train', TRAIN_CUTOFF, drop=UNADJ_DEFECTS if drop_anomalies else (),
+                      price_adjustment='unadjusted')
+
+
+def load_nt_backadj_train(path: str | Path | None = None) -> BarGrid:
+    """2019-2023 NinjaTrader back-adjusted MNQ development slice; refuses any session past TRAIN_CUTOFF."""
+    src = Path(path) if path is not None else (
+        Path(os.environ['HARNESS_STATE']) / 'data' / 'dev_train' / NT_BACKADJ_TRAIN.name
+        if os.environ.get('HARNESS_STATE') else NT_BACKADJ_TRAIN
+    )
+    bars = pd.read_parquet(src, columns=['time', *OHLCV])
+    stamp = pd.to_datetime(bars['time']).to_numpy().astype('datetime64[m]').astype(np.int64)
+    day = (stamp - 1021) // 1440 + 1
+    if (day > np.datetime64(TRAIN_CUTOFF[0]).astype(np.int64)).any():
+        raise QuarantineError(f'{src} contains bars beyond {TRAIN_CUTOFF[0]}')
+    return build_grid(bars['time'], bars, 'nt_backadj_train', TRAIN_CUTOFF, drop=NT_CORRUPT,
+                      price_adjustment='back_adjusted')
 
 
 def load_bardump_csv(path: str | Path) -> BarGrid:
