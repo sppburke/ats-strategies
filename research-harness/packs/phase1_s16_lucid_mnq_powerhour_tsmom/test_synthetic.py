@@ -75,7 +75,7 @@ class SignalTests(unittest.TestCase):
                 validate_generic_events(events, grid)
                 target = 30 if arm == "pm_z10" else 24
                 self.assertEqual(
-                    events.tolist(), [[d, 1291, 1, side, 12, target, 1360] for d, side in expected]
+                    events.tolist(), [[d, 1291, 1, side, 12, target, 1320] for d, side in expected]
                 )
 
     def test_short_sessions_missing_inputs_and_no_future_fill_check(self):
@@ -83,7 +83,7 @@ class SignalTests(unittest.TestCase):
         for d in range(10, 18):
             afternoon(grid, d, 12, 1012)
         grid.is_shortened[10] = True
-        grid.session_end[11] = 1359
+        grid.session_end[11] = 1319
         grid.O[12, 931] = grid.C[13, 1291] = np.nan
         grid.O[14, 1290] = grid.O[15, 1291] = np.nan
         grid.C[16, 1291] = np.inf
@@ -111,7 +111,7 @@ class SignalTests(unittest.TestCase):
         grid.H[30, 931] = 1500
         afternoon(grid, 30, -16.5, 980)
         self.assertEqual(
-            generate_events(grid, MNQ, PARAM_GRID["pm_z10"]).tolist(), [[30, 1291, 1, -1, 18, 45, 1360]]
+            generate_events(grid, MNQ, PARAM_GRID["pm_z10"]).tolist(), [[30, 1291, 1, -1, 18, 45, 1320]]
         )
 
     def test_perturb_and_truncate_all_arms(self):
@@ -130,7 +130,7 @@ class SignalTests(unittest.TestCase):
                 (10, 1292),
                 (13, 1291),
                 (15, 1291),
-                (15, 1360),
+                (15, 1320),
             ]:
                 with self.subTest(arm=arm, day=d, minute=m):
                     for check in (assert_causal_strategy, assert_truncated_future_causal):
@@ -177,7 +177,7 @@ class AfternoonExecutionTests(unittest.TestCase):
         grid.H[10, 1292] = 1016.25  # Long target through by one tick.
         grid.H[11, 1293] = 993  # Short stop on touch.
         grid.H[12, 1292] = 1016  # Target touch alone fails to fill.
-        grid.C[12, 1360] = grid.H[12, 1360] = 1011.25
+        grid.C[12, 1320] = grid.H[12, 1320] = 1011.25
         grid.L[13, 1294] = 983.75  # Short target through by one tick.
         grid.O[14, 1295] = grid.L[14, 1295] = 1005  # Long gaps below stop.
         grid.H[15, 1292], grid.L[15, 1292] = 994, 983  # Dual touch, stop first.
@@ -194,7 +194,7 @@ class AfternoonExecutionTests(unittest.TestCase):
             [
                 [3, 1292, 6, 2, 1010, 1016],
                 [3, 1293, -3, 1, 990, 993],
-                [3, 1360, 1.25, 3, 1010, 1011.25],
+                [3, 1320, 1.25, 3, 1010, 1011.25],
                 [3, 1294, 6, 2, 990, 984],
                 [3, 1295, -5, 1, 1010, 1005],
                 [3, 1292, -3, 1, 990, 993],
@@ -294,9 +294,9 @@ class BridgeTests(unittest.TestCase):
         )
         self.assertEqual(payload, expected)
         fixed = payload["fixed"]
-        self.assertEqual((fixed["study_s"], fixed["B"], fixed["blocks"]), (16, 6000, [21, 63]))
+        self.assertEqual((fixed["study_s"], fixed["B"], fixed["blocks"]), (17, 6000, [21, 63]))
         self.assertEqual((fixed["max_ruin_prob"], fixed["max_outlay"]), (1e-6, 5000.0))
-        self.assertEqual(registry.alpha_for_study(study.STUDY_S), 0.1 / (16 * 17))
+        self.assertEqual(registry.alpha_for_study(study.STUDY_S), 0.1 / (17 * 18))
         self.assertGreaterEqual(study.B, registry.min_bootstrap_for_study(study.STUDY_S))
         for n, k in [(939, 45), (675, 33)]:
             registry.check_bootstrap_memory(study.B, n, study.HORIZON, study.STRIDE)

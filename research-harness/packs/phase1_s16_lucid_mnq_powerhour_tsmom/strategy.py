@@ -10,7 +10,7 @@ from harness.signals import CASH_FIRST_M, compute_yardstick
 
 DEC_M = 1291
 ENTRY_M = DEC_M + 1  # First eligible open, resolved by fleet_sim (skip missing bars).
-EXIT_M = 1360  # 15:40 CT close.
+EXIT_M = 1320  # 15:00 CT (16:00 ET) regular cash close — Gao-Han-Li-Zhou (2018) JFE last-half-hour exit, zero missing bars on both MNQ dev feeds.
 SLEEVE = 1  # Remapped to 4 by the composite bridge.
 
 PARAM_GRID = {

@@ -16,7 +16,7 @@ from harness import data, lucid_bridge, registry, stats, studies
 import strategy
 
 
-STUDY_S = 16
+STUDY_S = 17
 B = 6000
 SEED = 20261222
 HORIZON = 252
