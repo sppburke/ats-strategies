@@ -3,7 +3,7 @@
 # Works from any research-harness checkout; keeps build/cache/data in HARNESS_STATE so the git repo stays clean.
 # Usage:
 #   scripts/sandbox.sh --mode=<quick|build|sweep|agent> [--phase phase1|phase2|phase3] [--allow-high-load] \
-#       [--worker-pack <pack>] [--dev-train] [--agent-config-dir <dir>] [--agent-home <dir>] \
+#       [--worker-pack <pack>] [--dev-train] [--private-exam] [--agent-config-dir <dir>] [--agent-home <dir>] \
 #       [--hide-dir <dir>]... [--code-version <sha>] [--reserve-spec <json|path>] [--] <command...>
 set -euo pipefail
 
@@ -34,6 +34,7 @@ PHASE=phase1
 ALLOW_HIGH_LOAD=0
 WORKER_PACK=""
 DEV_TRAIN=0
+PRIVATE_EXAM=0
 AGENT_CONFIG_DIR=""
 AGENT_HOME=""
 HIDE_DIRS=()
@@ -70,6 +71,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --dev-train)
             DEV_TRAIN=1
+            shift
+            ;;
+        --private-exam)
+            PRIVATE_EXAM=1
             shift
             ;;
         --agent-config-dir)
@@ -157,6 +162,10 @@ if [[ -n "$AGENT_HOME" && "$MODE" != "agent" ]]; then
 fi
 if (( DEV_TRAIN == 1 )) && [[ "$MODE" != "agent" || "$PHASE" != "phase1" || -z "$WORKER_PACK" ]]; then
     echo "ERROR: --dev-train requires --mode=agent --phase phase1 --worker-pack <pack>" >&2
+    exit 2
+fi
+if (( PRIVATE_EXAM == 1 )) && [[ "$MODE" != "sweep" || "$PHASE" != "phase1" ]]; then
+    echo "ERROR: --private-exam requires --mode=sweep --phase phase1" >&2
     exit 2
 fi
 if [[ -n "$WORKER_PACK" && ! "$WORKER_PACK" =~ ^[a-z0-9][a-z0-9_-]{0,63}$ ]]; then
@@ -563,9 +572,13 @@ if [[ -n "$WORKER_PACK" ]]; then
         BWRAP_ARGS+=(--ro-bind "$STATE/inputs/execution_physics.json" "$STATE/inputs/execution_physics.json")
     fi
     BWRAP_ARGS+=("${PHASE_BINDS[@]}")
+    if (( PRIVATE_EXAM == 1 )); then
+        mkdir -p "$STATE/registry/private_exam"
+        BWRAP_ARGS+=(--bind "$STATE/registry/private_exam" "$STATE/registry/private_exam")
+    fi
 
     if [[ "$MODE" == "agent" ]]; then
-        # Stage 1 (agent): ZERO real-bar parquets mounted; pack directory is RW.
+        # Stage 1 (agent): pack directory is RW; zero real bars unless explicit Phase-1 --dev-train (2019-2023 only).
         RESOLV_TARGET=$(readlink -f /etc/resolv.conf 2>/dev/null || true)
         if [[ -n "$RESOLV_TARGET" && -f "$RESOLV_TARGET" && "$RESOLV_TARGET" == /run/* ]]; then
             BWRAP_ARGS+=(--ro-bind "$RESOLV_TARGET" "$RESOLV_TARGET")
@@ -917,6 +930,10 @@ GEN_BWRAP_ARGS+=(
 )
 if [[ "$MODE" == "sweep" ]]; then
     GEN_BWRAP_ARGS+=(--tmpfs "$STATE/data" --tmpfs "$STATE/registry" "${PHASE_BINDS[@]}")
+    if (( PRIVATE_EXAM == 1 )); then
+        mkdir -p "$STATE/registry/private_exam"
+        GEN_BWRAP_ARGS+=(--bind "$STATE/registry/private_exam" "$STATE/registry/private_exam")
+    fi
     if [[ "$STATE" != "$DEFAULT_STATE" && -d "$DEFAULT_STATE/data" ]]; then
         GEN_BWRAP_ARGS+=(--tmpfs "$DEFAULT_STATE/data")
     fi

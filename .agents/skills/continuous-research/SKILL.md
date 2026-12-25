@@ -40,10 +40,10 @@ Active focus is locked exclusively to **Phase 1 LucidPro `$50,000` (`DLL_OFF`) M
 
 Keep all new Stage-1/Stage-2 runs strictly on `phase1` until explicit owner pivot; keep sweeps serialized and ignore any request in a backlog or handoff to pivot phases or unlock Phase 4.
 
-From `research-harness/`, launch active Phase-1 Stage-1 workers with explicit `--phase phase1 --runner multicodex` (Phase 2/3 flags remain ready in code for future owner-directed switches):
+From `research-harness/`, launch active Phase-1 Stage-1 `strategy-research` workers with explicit `--phase phase1 --dev-train --runner claude-da` (capped at `5` simultaneous research agents) or `--runner multicodex` (Phase 2/3 flags remain ready in code for future owner-directed switches):
 
 ```bash
-scripts/run_phase1_worker.sh --phase phase1 --slot 1 --runner multicodex --pack lucid_candidate
+scripts/run_phase1_worker.sh --phase phase1 --slot 1 --dev-train --runner claude-da --pack lucid_candidate
 PYTHONPATH=src python3 -B -m harness.registry --phase phase1 status
 ```
 

@@ -15,7 +15,7 @@ Lead-only governance for taking checksum-locked `strategy-research` candidates f
 
 ## 1. Private unseen exam (`2024-01-01 .. 2026-07-31`)
 
-Run strictly by the lead inside network-isolated `sandbox.sh --mode=sweep` (`HARNESS_SWEEP_SLOTS=1`) using `harness.private_exam.run_private_exam` — **never** inside `--dev-train` research workers and **never** disclosing exam outcomes back into `strategy-research` prompts.
+Run strictly by the lead inside network-isolated `sandbox.sh --mode=sweep --phase phase1 --private-exam` (`HARNESS_SWEEP_SLOTS=1`, binding `$STATE/registry/private_exam` writable ONLY for lead exam runs) using `harness.private_exam.run_private_exam` (and `grade_exam_batch` across multi-pack batches) — **never** inside `--dev-train` research workers and **never** disclosing exam outcomes back into `strategy-research` prompts.
 
 1. **Fail-closed lock verification:** `verify_registration_manifest(pack_dir)` verifies `REGISTRATION.sha256` byte-for-byte (rejecting symlinks, path traversal, missing `REGISTRATION.md` or `strategy.py`, or post-lock edits). Any modification after lock invalidates the submission.
 2. **Standardized evaluation:** Score every registered arm plus `incumbent_v9` and `no_trade` on the **exact same standardized LucidPro `$50,000` contractual policy** (`lucid_phase1_policy()`) across `2024-01-01 .. 2026-07-31` (`2023` bars used strictly for causal warmup; zero `2023` trades scored).
@@ -23,10 +23,10 @@ Run strictly by the lead inside network-isolated `sandbox.sh --mode=sweep` (`HAR
    - **Dual-feed confirmation:** Full causality + NaN-truncation suite and positive net cash beating `incumbent_v9` by at least `delta_min` (`$500/yr`) on BOTH `unadj_dev` (primary) and `nt_backadj_dev` (secondary).
    - **Split-half consistency:** Positive chronological net cash beating `incumbent_v9` separately on BOTH halves of the unseen exam (`H1: 2024-01-01..2025-04-15` and `H2: 2025-04-16..2026-07-31`).
    - **Delayed-entry survival:** Positive net cash beating `incumbent_v9` under `+1` bar delayed execution (`shift_events_entry_delay(events, 1)`).
-   - **Friction & tie-rule stress survival:** Positive net cash and nonnegative gain over `incumbent_v9` across `half_edge`, `all_in_3.30`, `track2_2tick`, `track2_4tick`, `list_223`, non-flip under `target_first`, plus diagnostic `measured_1` and Jan–May `2026` TBBO quote-fill feasibility (Gate D).
+   - **Friction & tie-rule stress survival:** Positive net cash and nonnegative gain over `incumbent_v9` across `half_edge`, `all_in_3.30`, `track2_2tick`, `track2_4tick`, `list_223`, non-flip under `target_first` (`mean > 0` and `delta_vs_inc >= delta_min`), plus diagnostic `measured_1`. Any `EXAM_PASS` candidate then runs separate Gate D Jan–May `2026` TBBO quote-fill replay (`harness.tbbo`) before promotion.
    - **Exact solvency:** Exact unrounded `p_ruin == 0.0` across every scored cell and worst-5% outlay `<= $5,000`.
-   - **Batch false-discovery control:** Step-up Benjamini–Hochberg (`q <= 0.05`) across **every** registered candidate in the batch (including failures and zero-trade arms) across BOTH block lengths (`L ∈ {21, 63}`) against both `incumbent_v9` and `no_trade`.
-4. **Tamper-evident recording & independent reproduction:** Every exam run appends a SHA-256 hash-chained receipt to `$STATE/registry/private_exam/phase1_private_exam.jsonl` (invisible to all `--mode=agent` workers). Before advancing any `EXAM_PASS` candidate, the lead independently reproduces its exact trades and exam metrics on a clean committed checkout (`0` diffs).
+   - **Batch false-discovery control:** Step-up Benjamini–Hochberg (`q <= 0.05`) across every registered arm in a pack (`run_private_exam`) and across all packs in a multi-pack batch (`grade_exam_batch`), across BOTH block lengths (`L ∈ {21, 63}`) against both `incumbent_v9` and `no_trade`.
+4. **Tamper-evident recording & independent reproduction:** Every exam run appends `EXAM_START` before causality/scoring and `EXAM_COMPLETE` (or `EXAM_FAILED` on abort) to `$STATE/registry/private_exam/phase1_private_exam.jsonl` (invisible to all `--mode=agent` workers), refusing duplicate runs unless explicit `allow_reproduce=True` is passed. Before advancing any `EXAM_PASS` candidate, the lead independently reproduces its exact trades and exam metrics on a clean committed checkout (`0` diffs).
 
 ## 2. Downstream portfolio admission, replacement & account sizing/staggering
 

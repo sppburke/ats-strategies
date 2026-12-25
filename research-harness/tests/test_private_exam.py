@@ -4,6 +4,8 @@ from __future__ import annotations
 import hashlib
 import os
 from pathlib import Path
+import shutil
+import subprocess
 import tempfile
 import unittest
 
@@ -18,7 +20,6 @@ def _make_synthetic_parquets(root: Path) -> tuple[Path, Path]:
     u_rows = []
     n_rows = []
     for day in ("2023-12-28", "2023-12-29", "2024-01-02", "2024-01-03"):
-        # Bar closing at 09:00 CT (m=960 after 17:00 CT prior day) -> opens at 08:59 CT = 14:59 UTC (CST)
         ts_open = pd.Timestamp(f"{day} 08:59:00", tz="America/Chicago").tz_convert("UTC")
         ts_close = pd.Timestamp(f"{day} 09:00:00")
         u_rows.append({"ts": ts_open, "open": 16000.0, "high": 16010.0, "low": 15995.0, "close": 16005.0, "volume": 100.0})
@@ -30,7 +31,13 @@ def _make_synthetic_parquets(root: Path) -> tuple[Path, Path]:
     return u_path, n_path
 
 
-def _synthetic_exam_grid(dataset_id: str, start: str = "2023-07-03", n_days: int = 440, drift_pts: float = 0.0) -> data.BarGrid:
+def _synthetic_exam_grid(
+    dataset_id: str,
+    start: str = "2023-07-03",
+    n_days: int = 440,
+    drift_pts: float = 0.0,
+    incumbent_trend: bool = False,
+) -> data.BarGrid:
     """Synthetic BarGrid spanning late-2023 warmup through 2025-03 with exact whole-tick prices."""
     dates = pd.bdate_range(start, periods=n_days).strftime("%Y-%m-%d").tolist()
     days = np.array([np.datetime64(d).astype(np.int64) for d in dates], dtype=np.int64)
@@ -41,18 +48,30 @@ def _synthetic_exam_grid(dataset_id: str, start: str = "2023-07-03", n_days: int
     V = np.full((n_days, 1381), np.nan)
     for d in range(n_days):
         base = 16000.0
-        for m in (120, 121, 122, 125, 130, 944, 945, 1095, 1096, 1320):
+        for m in (61, 120, 121, 122, 125, 130, 931, 944, 945, 960, 961, 1095, 1096, 1320):
             O[d, m] = base
             H[d, m] = base + 1.0
             L[d, m] = base - 1.0
             C[d, m] = base
             V[d, m] = 100.0
-        # Controlled generic sleeve window at m=121..130 (decision 120, entry 121, delayed 122, exit 130).
         if drift_pts != 0.0:
             O[d, 121], H[d, 121], L[d, 121], C[d, 121] = base, base + max(drift_pts, 1.0), base - 1.0, base + drift_pts
             O[d, 122], H[d, 122], L[d, 122], C[d, 122] = base, base + max(drift_pts, 1.0), base - 1.0, base + drift_pts
             O[d, 130], H[d, 130], L[d, 130], C[d, 130] = base + drift_pts, base + drift_pts + 1.0, base + drift_pts - 1.0, base + drift_pts
-        # Keep incumbent flat so incumbent_v9 generates zero trades/profit in this controlled fixture.
+        if incumbent_trend:
+            # Populate full session so compute_yardstick > 0 and VORB fires cleanly on m=960 -> fill m=961 -> target hit.
+            O[d, 1:] = base
+            H[d, 1:] = base + 1.0
+            L[d, 1:] = base - 1.0
+            C[d, 1:] = base
+            V[d, 1:] = 100.0
+            if drift_pts != 0.0:
+                O[d, 121], H[d, 121], L[d, 121], C[d, 121] = base, base + max(drift_pts, 1.0), base - 1.0, base + drift_pts
+                O[d, 122], H[d, 122], L[d, 122], C[d, 122] = base, base + max(drift_pts, 1.0), base - 1.0, base + drift_pts
+                O[d, 130], H[d, 130], L[d, 130], C[d, 130] = base + drift_pts, base + drift_pts + 1.0, base + drift_pts - 1.0, base + drift_pts
+            O[d, 960], H[d, 960], L[d, 960], C[d, 960] = base, base + 8.0, base - 1.0, base + 8.0
+            O[d, 961], H[d, 961], L[d, 961], C[d, 961] = base + 8.0, base + 180.0, base + 7.5, base + 170.0
+            H[d, 1110], L[d, 1110] = base + 120.0, base - 120.0
     return data.BarGrid(
         days=days,
         dates=dates,
@@ -65,6 +84,45 @@ def _synthetic_exam_grid(dataset_id: str, start: str = "2023-07-03", n_days: int
         symbol="MNQ",
         price_adjustment="unadjusted",
     )
+
+
+def _write_locked_pack(pack_dir: Path, strategy_code: str) -> None:
+    pack_dir.mkdir(parents=True, exist_ok=True)
+    reg = pack_dir / "REGISTRATION.md"
+    strat = pack_dir / "strategy.py"
+    reg.write_text("# Locked Candidate\n", encoding="utf-8")
+    strat.write_text(strategy_code, encoding="utf-8")
+    (pack_dir / "REGISTRATION.sha256").write_text(
+        f"{hashlib.sha256(reg.read_bytes()).hexdigest()}  REGISTRATION.md\n"
+        f"{hashlib.sha256(strat.read_bytes()).hexdigest()}  strategy.py\n",
+        encoding="utf-8",
+    )
+
+
+_CAUSAL_STRATEGY_SRC = """
+import numpy as np
+MODE = "standalone"
+EVAL_MODE = "same"
+PARAM_GRID = {"win": {"active": True}, "flat": {"active": False}}
+def generate_events(g, inst, params):
+    if not params["active"]:
+        return np.empty((0, 7), dtype=np.int64)
+    rows = [(d, 120, 1, 1, 40, 120, 130) for d in range(len(g.dates)) if np.isfinite(g.C[d, 120])]
+    return np.asarray(rows, dtype=np.int64).reshape(-1, 7)
+"""
+
+_PEEKING_STRATEGY_SRC = """
+import numpy as np
+MODE = "standalone"
+EVAL_MODE = "same"
+PARAM_GRID = {"peek": {"active": True}}
+def generate_events(g, inst, params):
+    rows = []
+    for d in range(len(g.dates)):
+        if np.isfinite(g.C[d, 120]) and np.isfinite(g.C[d, 130]) and g.C[d, 130] > g.C[d, 120]:
+            rows.append((d, 120, 1, 1, 40, 120, 130))
+    return np.asarray(rows, dtype=np.int64).reshape(-1, 7)
+"""
 
 
 class DevTrainAndPrivateExamTests(unittest.TestCase):
@@ -84,13 +142,11 @@ class DevTrainAndPrivateExamTests(unittest.TestCase):
             self.assertEqual(u_grid.dates, ["2023-12-28", "2023-12-29"])
             self.assertEqual(n_grid.dates, ["2023-12-28", "2023-12-29"])
 
-            # Passing a 2024-containing file to train loaders MUST fail closed with QuarantineError.
             with self.assertRaises(data.QuarantineError):
                 data.load_unadj_train(u_src)
             with self.assertRaises(data.QuarantineError):
                 data.load_nt_backadj_train(n_src)
 
-            # datasets.verified_train_hashes verifies both digests and fails on tamper.
             old_state = data.STATE_ROOT
             try:
                 data.STATE_ROOT = root
@@ -105,86 +161,33 @@ class DevTrainAndPrivateExamTests(unittest.TestCase):
     def test_manifest_verification_delay_and_bh(self):
         with tempfile.TemporaryDirectory() as td:
             pack = Path(td) / "pack_a"
-            pack.mkdir()
-            reg = pack / "REGISTRATION.md"
-            strat = pack / "strategy.py"
-            reg.write_text("# Locked\n", encoding="utf-8")
-            strat.write_text("X = 1\n", encoding="utf-8")
-            man = pack / "REGISTRATION.sha256"
-            man.write_text(
-                f"{hashlib.sha256(reg.read_bytes()).hexdigest()}  REGISTRATION.md\n"
-                f"{hashlib.sha256(strat.read_bytes()).hexdigest()}  strategy.py\n",
-                encoding="utf-8",
-            )
+            _write_locked_pack(pack, _CAUSAL_STRATEGY_SRC)
             verified = private_exam.verify_registration_manifest(pack)
             self.assertEqual(set(verified), {"REGISTRATION.md", "strategy.py"})
 
-            # Post-lock modification fails closed.
-            strat.write_text("X = 2\n", encoding="utf-8")
+            (pack / "strategy.py").write_text("X = 2\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
                 private_exam.verify_registration_manifest(pack)
 
-            # Path traversal fails closed.
-            man.write_text(f"{'0'*64}  ../escape.py\n", encoding="utf-8")
+            (pack / "REGISTRATION.sha256").write_text(f"{'0'*64}  ../escape.py\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "Invalid or duplicate path"):
                 private_exam.verify_registration_manifest(pack)
 
-        # Delayed entry drops events whose delayed decision hits exit_m.
         ev = np.array([[0, 120, 1, 1, 40, 80, 130], [1, 129, 1, 1, 40, 80, 130]], dtype=np.int64)
-        shifted = private_exam.shift_events_entry_delay(ev, 1)
-        self.assertEqual(shifted.tolist(), [[0, 121, 1, 1, 40, 80, 130]])
+        self.assertEqual(private_exam.shift_events_entry_delay(ev, 1).tolist(), [[0, 121, 1, 1, 40, 80, 130]])
 
-        # Step-up BH control.
         bh = private_exam.benjamini_hochberg([0.04, 0.005, 0.20, 0.015], q=0.05)
         self.assertEqual([r["passed"] for r in bh], [False, True, False, True])
         self.assertAlmostEqual(bh[1]["p_bh"], 0.02)
         self.assertAlmostEqual(bh[3]["p_bh"], 0.03)
 
-    def test_private_exam_end_to_end_and_dev_train_refusal(self):
+    def test_private_exam_loads_verified_pack_guards_duplicates_aborts_and_decoupled_mode(self):
         with tempfile.TemporaryDirectory() as td:
             pack = Path(td) / "alpha_winner"
-            pack.mkdir()
-            (pack / "REGISTRATION.md").write_text("# Candidate\n", encoding="utf-8")
-            (pack / "strategy.py").write_text("# causal\n", encoding="utf-8")
-            (pack / "REGISTRATION.sha256").write_text(
-                f"{hashlib.sha256((pack / 'REGISTRATION.md').read_bytes()).hexdigest()}  REGISTRATION.md\n"
-                f"{hashlib.sha256((pack / 'strategy.py').read_bytes()).hexdigest()}  strategy.py\n",
-                encoding="utf-8",
-            )
+            _write_locked_pack(pack, _CAUSAL_STRATEGY_SRC)
             ledger = Path(td) / "private_exam.jsonl"
             grid = _synthetic_exam_grid("unadj_fixture", start="2023-07-03", n_days=440, drift_pts=45.0)
-
-            def strat(g, inst, params):
-                if not params["active"]:
-                    return np.empty((0, 7), dtype=np.int64)
-                rows = [
-                    (d, 120, 1, 1, 40, 120, 130)
-                    for d in range(len(g.dates))
-                    if np.isfinite(g.C[d, 120])
-                ]
-                return np.asarray(rows, dtype=np.int64).reshape(-1, 7)
-
-            # Refusal inside --dev-train worker environment.
-            prev_env = os.environ.get("HARNESS_DEV_TRAIN")
-            os.environ["HARNESS_DEV_TRAIN"] = "1"
-            try:
-                with self.assertRaisesRegex(RuntimeError, "dev-train"):
-                    private_exam.run_private_exam(
-                        pack, strategy_fn=strat, param_grid={"win": {"active": True}},
-                        primary_grid=grid, secondary_grid=grid, exam_ledger_path=ledger,
-                    )
-            finally:
-                if prev_env is None:
-                    os.environ.pop("HARNESS_DEV_TRAIN", None)
-                else:
-                    os.environ["HARNESS_DEV_TRAIN"] = prev_env
-
-            res = private_exam.run_private_exam(
-                pack,
-                strategy_fn=strat,
-                param_grid={"win": {"active": True}, "flat": {"active": False}},
-                mode="standalone",
-                eval_mode="same",
+            common = dict(
                 primary_grid=grid,
                 secondary_grid=grid,
                 exam_window=(grid.dates[130], grid.dates[-1]),
@@ -199,19 +202,65 @@ class DevTrainAndPrivateExamTests(unittest.TestCase):
                 exam_ledger_path=ledger,
                 git_sha="synthetic_exam_fixture",
             )
+
+            # Cannot override strategy_fn when require_manifest=True.
+            with self.assertRaisesRegex(ValueError, "Cannot override strategy_fn"):
+                private_exam.run_private_exam(pack, strategy_fn=lambda g, i, p: np.empty((0, 7), np.int64), **common)
+
+            # Refusal inside --dev-train worker environment.
+            prev_env = os.environ.get("HARNESS_DEV_TRAIN")
+            os.environ["HARNESS_DEV_TRAIN"] = "1"
+            try:
+                with self.assertRaisesRegex(RuntimeError, "dev-train"):
+                    private_exam.run_private_exam(pack, **common)
+            finally:
+                if prev_env is None:
+                    os.environ.pop("HARNESS_DEV_TRAIN", None)
+                else:
+                    os.environ["HARNESS_DEV_TRAIN"] = prev_env
+
+            # End-to-end verified run loads generate_events & PARAM_GRID directly from verified strategy.py.
+            res = private_exam.run_private_exam(pack, **common)
             self.assertEqual(res["overall_verdict"], "EXAM_PASS")
             self.assertEqual(res["passing_arms"], ["win"])
-            self.assertEqual(res["arms"]["win"]["verdict"], "EXAM_PASS")
             self.assertEqual(res["arms"]["flat"]["verdict"], "EXAM_FAIL")
-            self.assertTrue(all(res["arms"]["win"]["marks"].values()))
-            head = private_exam.verify_private_exam_chain(ledger)
-            self.assertEqual(head, res["ledger_entry_hash"])
+            self.assertEqual(private_exam.verify_private_exam_chain(ledger), res["ledger_entry_hash"])
+
+            # Duplicate run on the exact same locked pack is refused unless allow_reproduce=True.
+            with self.assertRaisesRegex(ValueError, "Duplicate private exam refused"):
+                private_exam.run_private_exam(pack, **common)
+            repro = private_exam.run_private_exam(pack, allow_reproduce=True, **common)
+            self.assertEqual(repro["overall_verdict"], res["overall_verdict"])
+            self.assertEqual(repro["arms"]["win"]["primary_base_mean"], res["arms"]["win"]["primary_base_mean"])
+
+            # Cross-pack batch BH grading across multiple packs.
+            batch = private_exam.grade_exam_batch([res, repro], q_fdr=0.05)
+            self.assertEqual(batch["total_arms"], 4)
+            self.assertEqual(len(batch["passing"]), 2)
+
+            # Peeking pack aborts causality AND records EXAM_START + EXAM_FAILED in hash-chained ledger.
+            bad_pack = Path(td) / "alpha_peeker"
+            _write_locked_pack(bad_pack, _PEEKING_STRATEGY_SRC)
+            with self.assertRaises(AssertionError):
+                private_exam.run_private_exam(bad_pack, **common)
+            rows = private_exam._read_ledger_rows(ledger)
+            self.assertEqual(rows[-2]["event"], "EXAM_START")
+            self.assertEqual(rows[-1]["event"], "EXAM_FAILED")
+            private_exam.verify_private_exam_chain(ledger)
+
+            # mode="standalone" + eval_mode="incumbent_v48" uses composite tape with eval_incumbent_only + funded_generic_only.
+            dec_pack = Path(td) / "alpha_decoupled"
+            _write_locked_pack(dec_pack, _CAUSAL_STRATEGY_SRC.replace('EVAL_MODE = "same"', 'EVAL_MODE = "incumbent_v48"'))
+            inc_grid = _synthetic_exam_grid("inc_fixture", start="2023-07-03", n_days=440, drift_pts=45.0, incumbent_trend=True)
+            dec_res = private_exam.run_private_exam(
+                dec_pack,
+                **{**common, "primary_grid": inc_grid, "secondary_grid": inc_grid},
+            )
+            self.assertGreater(dec_res["arms"]["win"]["primary_base_mean"], 0.0)
+            self.assertLess(dec_res["arms"]["flat"]["primary_base_mean"], 0.0)
 
     @unittest.skipUnless(os.environ.get("PHASE1_HOST_TEST") == "1", "Set PHASE1_HOST_TEST=1 for host bwrap isolation proof")
-    def test_dev_train_sandbox_hides_2024_exam_quotes_and_private_ledger(self):
-        import shutil
-        import subprocess
-
+    def test_dev_train_and_private_exam_sandbox_boundaries(self):
         ws = Path(__file__).resolve().parents[1]
         pack = f"tmp_dev_train_iso_{os.getpid()}"
         pack_dir = ws / "packs" / pack
@@ -219,13 +268,43 @@ class DevTrainAndPrivateExamTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as td:
                 state = Path(td) / "state"
                 (state / "data").mkdir(parents=True)
-                (state / "registry" / "private_exam").mkdir(parents=True)
                 u_src, n_src = _make_synthetic_parquets(state / "data")
                 (state / "data" / "mnq_tbbo_windows_202601_05.parquet").write_bytes(b"SECRET_2026_QUOTES")
-                (state / "registry" / "private_exam" / "phase1_private_exam.jsonl").write_text('{"secret":"exam"}\n')
+                (state / "data" / "mnq_tbbo_boundaries_202601_05.parquet").write_bytes(b"SECRET_2026_BOUNDS")
+                (state / "data" / "MANIFEST.sha256").write_text(
+                    f"{hashlib.sha256(u_src.read_bytes()).hexdigest()}  {u_src.name}\n"
+                    f"{hashlib.sha256(n_src.read_bytes()).hexdigest()}  {n_src.name}\n",
+                    encoding="utf-8",
+                )
                 data.extract_mnq_dev_train(u_src, n_src, state / "data" / "dev_train")
+                clean_env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+                clean_env["HARNESS_STATE"] = str(state)
 
-                probe = (
+                # Two consecutive --mode=sweep --private-exam runs persist seq 1 -> seq 2 on the host.
+                write_probe = (
+                    "from harness import private_exam\n"
+                    "p = private_exam.default_exam_ledger_path()\n"
+                    "rec = private_exam._append_private_exam_record(p, {'event': 'TEST_PERSIST'})\n"
+                    "print('SEQ', rec['seq'])\n"
+                )
+                for expected_seq in (1, 2):
+                    r_sw = subprocess.run(
+                        [
+                            str(ws / "scripts" / "sandbox.sh"),
+                            "--mode=sweep", "--allow-high-load", "--phase", "phase1", "--private-exam", "--",
+                            "env", f"PYTHONPATH={ws / 'src'}", "python3", "-B", "-c", write_probe,
+                        ],
+                        env=clean_env, capture_output=True, text=True, check=True,
+                    )
+                    self.assertIn(f"SEQ {expected_seq}", r_sw.stdout)
+
+                host_ledger = state / "registry" / "private_exam" / "phase1_private_exam.jsonl"
+                self.assertTrue(host_ledger.is_file())
+                self.assertEqual(len(private_exam._read_ledger_rows(host_ledger)), 2)
+                private_exam.verify_private_exam_chain(host_ledger)
+
+                # --dev-train agent reads 2019-2023 train slice ONLY; 2024+ dev bars, 2026 quotes, and host private exam ledger are invisible.
+                iso_probe = (
                     "import os, sys\n"
                     "from harness import data\n"
                     "assert os.environ.get('HARNESS_DEV_TRAIN') == '1'\n"
@@ -235,20 +314,16 @@ class DevTrainAndPrivateExamTests(unittest.TestCase):
                     "    assert not os.path.exists(forbidden), f'LEAKED: {forbidden}'\n"
                     "print('DEV_TRAIN_ISOLATION_OK')\n"
                 )
-                clean_env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
-                clean_env["HARNESS_STATE"] = str(state)
                 r = subprocess.run(
                     [
                         str(ws / "scripts" / "sandbox.sh"),
                         "--mode=agent", "--phase", "phase1", "--worker-pack", pack, "--dev-train", "--",
-                        "python3", "-B", "-c", probe,
-                        str(u_src),
-                        str(n_src),
+                        "python3", "-B", "-c", iso_probe,
+                        str(u_src), str(n_src),
                         str(state / "data" / "mnq_tbbo_windows_202601_05.parquet"),
-                        str(state / "registry" / "private_exam" / "phase1_private_exam.jsonl"),
+                        str(host_ledger),
                     ],
-                    env=clean_env,
-                    capture_output=True, text=True, check=True,
+                    env=clean_env, capture_output=True, text=True, check=True,
                 )
                 self.assertIn("DEV_TRAIN_ISOLATION_OK", r.stdout)
         finally:
