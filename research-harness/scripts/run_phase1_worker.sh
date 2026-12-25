@@ -7,7 +7,7 @@
 #
 # Usage:
 #   scripts/run_phase1_worker.sh [--phase phase1|phase2|phase3] --slot <1..10|12..111> --pack <pack> [--prompt-file <path>] \
-#       [--runner auto|claude-da3|multicodex|agy-neon-xhigh] [--min-mem-gib <gib>] \
+#       [--runner auto|claude-da3|claude-da|multicodex|agy-neon-xhigh] [--min-mem-gib <gib>] \
 #       [--study-script <pack_rel_script.py> --mechanism <key> --params-json <design> --hypothesis-family <family>] \
 #       [--allow-high-load|--strict-load] [--dry-run]
 set -euo pipefail
@@ -97,8 +97,8 @@ case "$PHASE" in
 esac
 
 case "$AGENT_RUNNER" in
-    auto|claude-da3|multicodex|agy-neon-xhigh) ;;
-    *) echo "ERROR: --runner must be auto, claude-da3, multicodex or agy-neon-xhigh (got '$AGENT_RUNNER')" >&2; exit 2 ;;
+    auto|claude-da3|claude-da|multicodex|agy-neon-xhigh) ;;
+    *) echo "ERROR: --runner must be auto, claude-da3, claude-da, multicodex or agy-neon-xhigh (got '$AGENT_RUNNER')" >&2; exit 2 ;;
 esac
 
 if [[ -n "$STUDY_SCRIPT" && "$AGENT_RUNNER" != "auto" ]]; then
@@ -375,33 +375,45 @@ _is_sandbox_admission_refusal() {
 RUNNER_USED="none"
 RC=1
 
-# Primary runner: `claude-da3` wrapper (Opus 5.6 max), staged from CLAUDE_DA3_HOME or ~/.claude-da3.
-if [[ "$AGENT_RUNNER" == "auto" || "$AGENT_RUNNER" == "claude-da3" ]] && command -v claude-da3 >/dev/null 2>&1; then
+# Primary (`auto` -> `claude-da3`) or explicit (`claude-da3` / `claude-da`) Claude wrapper (Opus 5.6 max).
+CLAUDE_BIN=""
+SRC_CLAUDE=""
+if [[ "$AGENT_RUNNER" == "auto" || "$AGENT_RUNNER" == "claude-da3" ]]; then
+    CLAUDE_BIN="claude-da3"
     SRC_CLAUDE="${CLAUDE_DA3_HOME:-$HOME/.claude-da3}"
-    ISO_AUTH="$AUTH_TMP/claude"
-    _stage_auth "$SRC_CLAUDE" "$ISO_AUTH" .credentials.json
-    RC=0
-    HARNESS_STATE="$STATE" "$WS/scripts/sandbox.sh" \
-        --mode=agent --phase "$PHASE" --worker-pack "$PACK" --agent-config-dir "$ISO_AUTH" -- \
-        claude-da3 -p \
-            --model claude-opus-5-6 \
-            --effort max \
-            --no-session-persistence \
-            --strict-mcp-config \
-            --disable-slash-commands \
-            --permission-mode bypassPermissions \
-            --disallowedTools WebFetch,WebSearch \
-        < "$PROMPT_FILE" > "$OUT_FILE" 2>"$STDERR_TMP" || RC=$?
-    if _is_sandbox_admission_refusal "$RC" "$STDERR_TMP"; then
-        rm -f "$OUT_FILE"
-        cat "$STDERR_TMP" >&2 || true
-        exit "$RC"
-    fi
-    if [[ $RC -eq 0 && -s "$OUT_FILE" ]] && ! grep -qiE 'hit your limit|rate limit|quota exceeded|credit balance' "$OUT_FILE" "$STDERR_TMP"; then
-        RUNNER_USED="claude-da3:opus-5.6-max"
+elif [[ "$AGENT_RUNNER" == "claude-da" ]]; then
+    CLAUDE_BIN="claude-da"
+    SRC_CLAUDE="${CLAUDE_DA_HOME:-$HOME/.claude-da}"
+fi
+if [[ -n "$CLAUDE_BIN" ]]; then
+    if ! command -v "$CLAUDE_BIN" >/dev/null 2>&1; then
+        [[ "$AGENT_RUNNER" == "$CLAUDE_BIN" ]] && echo "ERROR: $CLAUDE_BIN binary not found in PATH" >"$STDERR_TMP"
     else
-        rm -f "$OUT_FILE"
-        RC=1
+        ISO_AUTH="$AUTH_TMP/claude"
+        _stage_auth "$SRC_CLAUDE" "$ISO_AUTH" .credentials.json
+        RC=0
+        HARNESS_STATE="$STATE" "$WS/scripts/sandbox.sh" \
+            --mode=agent --phase "$PHASE" --worker-pack "$PACK" --agent-config-dir "$ISO_AUTH" -- \
+            "$CLAUDE_BIN" -p \
+                --model claude-opus-5-6 \
+                --effort max \
+                --no-session-persistence \
+                --strict-mcp-config \
+                --disable-slash-commands \
+                --permission-mode bypassPermissions \
+                --disallowedTools WebFetch,WebSearch \
+            < "$PROMPT_FILE" > "$OUT_FILE" 2>"$STDERR_TMP" || RC=$?
+        if _is_sandbox_admission_refusal "$RC" "$STDERR_TMP"; then
+            rm -f "$OUT_FILE"
+            cat "$STDERR_TMP" >&2 || true
+            exit "$RC"
+        fi
+        if [[ $RC -eq 0 && -s "$OUT_FILE" ]] && ! grep -qiE 'hit your limit|rate limit|quota exceeded|credit balance' "$OUT_FILE" "$STDERR_TMP"; then
+            RUNNER_USED="${CLAUDE_BIN}:opus-5.6-max"
+        else
+            rm -f "$OUT_FILE"
+            RC=1
+        fi
     fi
 fi
 

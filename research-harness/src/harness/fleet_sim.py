@@ -317,6 +317,7 @@ class EvalOutcomes(NamedTuple):
     max_micros: int
     whole_ticks: bool
     anchor_px: np.ndarray
+    hard_cap_m: np.ndarray
 
 
 @njit
@@ -330,6 +331,7 @@ def _gross_dollars(raw_pts_per_micro, tick_size, point_value, whole_ticks):
 def _walk_event(ev, d, k, typ, side, st, tg, native_target=-1.0):
     bar, entry, anchor = int(ev.fills[k, 0]), ev.fills[k, 1], ev.anchor_px[k]
     cutoff = int(ev.cutoff_m[k]) if ev.generic_mode else int(ev.end[d])
+    hard_cap = int(ev.hard_cap_m[k]) if ev.generic_mode else int(ev.end[d])
     if ev.incumbent_flag[k]:
         tgp = _eval_target_px(anchor, entry, side, tg, native_target, TICK) if native_target >= 0.0 else np.nan
         xb, xp, why = _walk(ev.O, ev.H, ev.L, ev.C, cutoff, d, bar, typ, side, anchor,
@@ -347,14 +349,14 @@ def _walk_event(ev, d, k, typ, side, st, tg, native_target=-1.0):
         else:
             eff_tg = tg
         tgp_ticks, has_tg = anchor_ticks + side * eff_tg, eff_tg > 0
-        for m in range(bar, cutoff + 1):
+        for m in range(bar, hard_cap + 1):
             o, hi, lo, cl = ev.O[d, m], ev.H[d, m], ev.L[d, m], ev.C[d, m]
             if not (isfinite(o) and isfinite(hi) and isfinite(lo) and isfinite(cl)):
                 continue
             xt, reason = _generic_bar(
                 side, stp_ticks, tgp_ticks, has_tg, _to_ticks(o, tick), _to_ticks(hi, tick),
                 _to_ticks(lo, tick), _to_ticks(cl, tick), int(ev.timed[typ]), int(ev.stop[typ]),
-                ev.touch, ev.stop_first, m == cutoff, True)
+                ev.touch, ev.stop_first, m >= cutoff, True)
             if reason:
                 return m, xt * tick, reason, side * (xt - entry_ticks) * tick
     else:
@@ -362,13 +364,13 @@ def _walk_event(ev, d, k, typ, side, st, tg, native_target=-1.0):
         tgp = (_eval_target_px(anchor, entry, side, tg, native_target, tick)
                if native_target >= 0.0 else anchor + side * tg * tick)
         has_tg = tg > 0
-        for m in range(bar, cutoff + 1):
+        for m in range(bar, hard_cap + 1):
             o, hi, lo, cl = ev.O[d, m], ev.H[d, m], ev.L[d, m], ev.C[d, m]
             if not (isfinite(o) and isfinite(hi) and isfinite(lo) and isfinite(cl)):
                 continue
             xp, why = _generic_bar(
                 side, stp, tgp, has_tg, o, hi, lo, cl, ev.timed[typ] * tick,
-                ev.stop[typ] * tick, ev.touch, ev.stop_first, m == cutoff, False)
+                ev.stop[typ] * tick, ev.touch, ev.stop_first, m >= cutoff, False)
             if why:
                 return m, xp, why, side * (xp - entry)
     raise ValueError("Missing exit bar at or before scheduled cutoff")
@@ -429,7 +431,7 @@ def precompute_eval_outcomes(O, H, L, C, session_end, A, eo, E, slip_entry_ticks
                       np.empty((len(E), 2)), slip_exit_ticks_by_type.copy(), slip_stop_ticks_by_type.copy(),
                       limit_on_touch, real_rt_fee, internal_cost_per_micro,
                       False, True, np.ones(len(E), dtype=np.int8), np.full(len(E), -1, dtype=np.int64),
-                      TICK, POINT, _MAX_N, False, np.empty(len(E)))
+                      TICK, POINT, _MAX_N, False, np.empty(len(E)), np.full(len(E), -1, dtype=np.int64))
     for d in range(len(A)):
         for k in range(eo[d], eo[d + 1]):
             ev.fills[k, 0], ev.fills[k, 1], ev.anchor_px[k] = _entry(
@@ -478,9 +480,10 @@ def _generic_cache(O, H, L, C, session_end, A, eo, E, incumbent_flag, slip_entry
             or np.any(E[:, 2] < 1) or np.any(E[:, 2] >= len(slip_entry)) or np.any(np.abs(E[:, 3]) != 1)):
         raise ValueError("Expected whole-tick generic events with positive stop_ticks and dec_m < exit_m")
 
-    cutoff = np.repeat(np.minimum(session_end, max_exit_m), np.diff(eo)).astype(np.int64)
-    if not whole_ticks and news_flatten_m is None and np.any(generic[:, 6] > cutoff[~inc]):
+    hard_cap = np.repeat(np.minimum(session_end, max_exit_m), np.diff(eo)).astype(np.int64)
+    if not whole_ticks and news_flatten_m is None and np.any(generic[:, 6] > hard_cap[~inc]):
         raise ValueError("Generic event exit_m exceeds min(max_exit_m, session_end)")
+    cutoff = hard_cap.copy()
     cutoff[~inc] = np.minimum(cutoff[~inc], generic[:, 6])
     if whole_ticks or news_flatten_m is not None:
         # Incumbent column 6 holds raw risk. Its timed signal fills on the next open.
@@ -488,12 +491,13 @@ def _generic_cache(O, H, L, C, session_end, A, eo, E, incumbent_flag, slip_entry
     if news_flatten_m is not None:
         if np.shape(news_flatten_m) != (len(E),):
             raise ValueError("Expected a news limit for each event")
-        cutoff = np.minimum(cutoff, news_flatten_m).astype(np.int64)
+        hard_cap = np.minimum(hard_cap, news_flatten_m).astype(np.int64)
+        cutoff = np.minimum(cutoff, hard_cap).astype(np.int64)
     fee = round_trip_fee(spec, 0., 0., 1, fee_per_unit_rt=real_rt_fee)
     ev = EvalOutcomes(np.empty((nd, 3)), O, H, L, C, session_end, np.empty((len(E), 2)),
                       slip_exit.copy(), slip_stop.copy(), touch, fee, internal, True, stop_first,
                       incumbent_flag.copy(), cutoff, spec.tick_size, spec.point_value, int(cap), whole_ticks,
-                      np.empty(len(E)))
+                      np.empty(len(E)), hard_cap)
     _fill_entries(ev, A, eo, E, slip_entry, shift, incumbent_only, generic_only)
     return ev
 
