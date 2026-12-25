@@ -8,7 +8,9 @@ aligned 1-to-1 with `harness.data.BarGrid`.
 Causality guarantees:
   1. Split firewall: refuses any date > 2023-12-31 when HARNESS_DEV_TRAIN=1, and refuses any date
      > 2026-07-31 unconditionally (raising `QuarantineError`).
-  2. Daily prior-EOD guarantee: asserts every `prior_*_eod_date < date` on `daily_context.parquet`.
+  2. Daily causality guarantee: asserts every `prior_*_eod_date < date`, and enforces explicit
+     `prior_*_pub_date < date` (with `prior_*_eod_date < prior_*_pub_date`) for next-morning
+     publications (`rate_sofr`, `cme_*`) so bond holidays and exchange closures cannot leak.
   3. Exact bar-close alignment: bar-open ET feeds (`qqq_orderflow_1m`, `qqq_ohlcv_1m`) convert to
      America/Chicago and shift +1 minute so column `m` is closed at or before `grid.C[:, m]`.
   4. NaN-truncation propagation: masks context rows/cells where `grid.C` is non-finite so
@@ -80,6 +82,15 @@ def _enforce_date_cutoff(dates: pd.Series, label: str, *, dev_train: bool | None
         raise data.QuarantineError(f"{label}: newest date {max_d} exceeds allowed cutoff {limit}")
 
 
+# Next-morning / post-open published series must store their actual publication date (`prior_*_pub_date`)
+# and guarantee `prior_*_pub_date < date` (and `prior_*_eod_date < prior_*_pub_date`) whenever any value
+# column is non-null, so bond-market holidays (e.g., Veterans Day) and exchange closures cannot leak.
+_PUB_DATE_GUARDS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
+    ("prior_sofr_pub_date", "prior_sofr_eod_date", ("rate_sofr",)),
+    ("prior_cme_pub_date", "prior_cme_eod_date", ("cme_",)),
+)
+
+
 def load_daily_context(
     grid: data.BarGrid,
     *,
@@ -95,21 +106,31 @@ def load_daily_context(
     _enforce_date_cutoff(df["date"], str(path), dev_train=dev_train)
 
     for col in df.columns:
-        if col.startswith("prior_") and col.endswith("_eod_date"):
+        if col.startswith("prior_") and (col.endswith("_eod_date") or col.endswith("_pub_date")):
             valid = df[col].notna()
             if not (df.loc[valid, col].astype(str) < df.loc[valid, "date"].astype(str)).all():
                 raise ValueError(f"Lookahead detected in {path}: {col} >= date")
 
-    # Next-morning publications (SOFR ~08:00 ET, CME official OI/cleared volume) must lag by one extra
-    # completed session (strictly earlier than prior_vol_eod_date) to be public before 17:00 CT Globex open.
-    if "prior_vol_eod_date" in df.columns:
-        for col in ("prior_sofr_eod_date", "prior_cme_eod_date"):
-            if col in df.columns:
-                valid = df[col].notna() & df["prior_vol_eod_date"].notna()
-                if not (df.loc[valid, col].astype(str) < df.loc[valid, "prior_vol_eod_date"].astype(str)).all():
-                    raise ValueError(
-                        f"Overnight lookahead detected in {path}: {col} must precede prior_vol_eod_date"
-                    )
+    for pub_col, eod_col, matchers in _PUB_DATE_GUARDS:
+        val_cols = [
+            c for c in df.columns
+            if any((c.startswith(m) if m.endswith("_") else c == m) for m in matchers)
+        ]
+        if not val_cols:
+            continue
+        has_val = df[val_cols].notna().any(axis=1)
+        if not has_val.any():
+            continue
+        if pub_col not in df.columns:
+            raise ValueError(f"Overnight lookahead guard missing {pub_col} for {val_cols} in {path}")
+        if not df.loc[has_val, pub_col].notna().all():
+            raise ValueError(f"Overnight lookahead guard null {pub_col} where {val_cols} present in {path}")
+        if not (df.loc[has_val, pub_col].astype(str) < df.loc[has_val, "date"].astype(str)).all():
+            raise ValueError(f"Overnight lookahead detected in {path}: {pub_col} >= date")
+        if eod_col in df.columns:
+            both = has_val & df[eod_col].notna()
+            if not (df.loc[both, eod_col].astype(str) < df.loc[both, pub_col].astype(str)).all():
+                raise ValueError(f"Invalid publication ordering in {path}: {eod_col} >= {pub_col}")
 
     df = df.drop_duplicates("date", keep="last").set_index("date")
     aligned = df.reindex(grid.dates).reset_index().rename(columns={"index": "date"})

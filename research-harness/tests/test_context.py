@@ -72,13 +72,50 @@ class ContextLayerTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Lookahead"):
                     context.load_daily_context(grid, context_dir=tmp)
 
-                # Next-morning published columns (SOFR, CME OI) must strictly precede prior_vol_eod_date
-                # so overnight strategies deciding at 17:01 CT cannot read unpublished D-1 fixings.
-                bad_overnight = df.copy()
-                bad_overnight["prior_sofr_eod_date"] = ["2023-06-12", "2023-06-14", "2023-06-14"]
-                bad_overnight.to_parquet(tmp / "daily_context.parquet", index=False)
-                with self.assertRaisesRegex(ValueError, "Overnight lookahead"):
-                    context.load_daily_context(grid, context_dir=tmp)
+                # Bond-holiday overnight lookahead (e.g., Veterans Day 2024-11-11 where equities/VIX traded
+                # but Friday 2024-11-08 SOFR was not published until Tuesday morning 2024-11-12 08:00 ET)
+                # must fail closed via prior_sofr_pub_date < date, and missing/null pub dates cannot bypass.
+                vet_grid = _make_grid(["2023-10-10"])
+                bad_holiday = pd.DataFrame({
+                    "date": ["2023-10-10"],
+                    "prior_vol_eod_date": ["2023-10-09"],
+                    "prior_sofr_eod_date": ["2023-10-06"],
+                    "prior_sofr_pub_date": ["2023-10-10"],
+                    "rate_sofr": [5.31],
+                })
+                bad_holiday.to_parquet(tmp / "daily_context.parquet", index=False)
+                with self.assertRaisesRegex(ValueError, "Lookahead"):
+                    context.load_daily_context(vet_grid, context_dir=tmp)
+
+                # Missing or null publication-date column when rate_sofr/cme_* values exist must fail closed.
+                bad_missing_pub = bad_holiday.drop(columns=["prior_sofr_pub_date"])
+                bad_missing_pub.to_parquet(tmp / "daily_context.parquet", index=False)
+                with self.assertRaisesRegex(ValueError, "missing prior_sofr_pub_date"):
+                    context.load_daily_context(vet_grid, context_dir=tmp)
+
+                bad_null_cme_pub = pd.DataFrame({
+                    "date": ["2023-10-10"],
+                    "prior_cme_eod_date": ["2023-10-06"],
+                    "prior_cme_pub_date": [None],
+                    "cme_mnq_oi": [250000.0],
+                })
+                bad_null_cme_pub.to_parquet(tmp / "daily_context.parquet", index=False)
+                with self.assertRaisesRegex(ValueError, "null prior_cme_pub_date"):
+                    context.load_daily_context(vet_grid, context_dir=tmp)
+
+                ok_pub = pd.DataFrame({
+                    "date": ["2023-10-10"],
+                    "prior_vol_eod_date": ["2023-10-09"],
+                    "prior_sofr_eod_date": ["2023-10-05"],
+                    "prior_sofr_pub_date": ["2023-10-06"],
+                    "rate_sofr": [5.32],
+                    "prior_cme_eod_date": ["2023-10-06"],
+                    "prior_cme_pub_date": ["2023-10-09"],
+                    "cme_mnq_oi": [250000.0],
+                })
+                ok_pub.to_parquet(tmp / "daily_context.parquet", index=False)
+                out_ok = context.load_daily_context(vet_grid, context_dir=tmp)
+                self.assertAlmostEqual(float(out_ok.loc[0, "rate_sofr"]), 5.32)
 
                 # Explicit dev_train=False cannot override HARNESS_DEV_TRAIN=1.
                 with self.assertRaises(PermissionError):
