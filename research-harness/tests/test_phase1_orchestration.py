@@ -3180,6 +3180,42 @@ echo "STAGE1_CONFINEMENT_OK"
                 self.assertNotEqual(recorded_da_cfg, str(dummy_da_home))
                 self.assertIn("DIRECT_CLAUDE_DA_OK", out_rep.read_text())
 
+                # 5c3. Explicit --runner claude uses isolated CLAUDE_HOME staging (only .claude.json and .credentials.json, never calls claude-da* or multicodex).
+                dummy_def_home = cstate_base / "dummy_claude_home"
+                dummy_def_home.mkdir(mode=0o700, exist_ok=True)
+                (dummy_def_home / ".credentials.json").write_text('{"claudeAiOauth":{"accessToken":"dummy_def"}}', encoding="utf-8")
+                (dummy_def_home / "history.jsonl").write_text("PRIVATE_DEF_HISTORY\n", encoding="utf-8")
+                fake_bin_def = pack_dir / ".fake_bin_def"
+                fake_bin_def.mkdir(exist_ok=True)
+                (fake_bin_def / "claude-da").write_text(f"#!/usr/bin/env bash\necho DECOY_DA >> '{trace_file}'\nexit 99\n")
+                (fake_bin_def / "claude-da").chmod(0o700)
+                (fake_bin_def / "claude-da3").write_text(f"#!/usr/bin/env bash\necho DECOY_DA3 >> '{trace_file}'\nexit 99\n")
+                (fake_bin_def / "claude-da3").chmod(0o700)
+                shutil.copy2(fake_bin / "multicodex", fake_bin_def / "multicodex")
+                (fake_bin_def / "claude").write_text(
+                    "#!/usr/bin/env bash\n"
+                    "set -euo pipefail\n"
+                    f"echo claude_def >> '{trace_file}'\n"
+                    f"printf '%s\\n' \"${{CLAUDE_CONFIG_DIR:-}}\" > '{cfg_dir_file}'\n"
+                    "python3 -B -c 'import os; actual = sorted(os.listdir(os.environ[\"CLAUDE_CONFIG_DIR\"])); assert actual == [\".claude.json\", \".credentials.json\"], f\"unexpected staged files: {actual}\"'\n"
+                    "echo 'DIRECT_CLAUDE_DEF_OK'\n"
+                    "exit 0\n"
+                )
+                (fake_bin_def / "claude").chmod(0o700)
+                trace_file.unlink(missing_ok=True)
+                cfg_dir_file.unlink(missing_ok=True)
+                r_def_host = subprocess.run(
+                    [str(self.WS / "scripts" / "run_phase1_worker.sh"), "--slot", "5", "--pack", pack, "--runner", "claude", "--out", str(out_rep)],
+                    env={**env_base, "CLAUDE_HOME": str(dummy_def_home), "PATH": f"{fake_bin_def}:/usr/bin:/bin"},
+                    capture_output=True, text=True, check=True,
+                )
+                self.assertIn("runner=claude:opus-5.6-max", r_def_host.stdout)
+                self.assertEqual(trace_file.read_text().splitlines(), ["claude_def"])
+                recorded_def_cfg = cfg_dir_file.read_text().strip()
+                self.assertTrue(recorded_def_cfg.startswith(staged_prefix))
+                self.assertNotEqual(recorded_def_cfg, str(dummy_def_home))
+                self.assertIn("DIRECT_CLAUDE_DEF_OK", out_rep.read_text())
+
                 # 5d. Empty report on rc=0 must remove stale OUT_FILE and exit non-zero (never 0)!
                 out_rep.write_text("STALE_OLD_REPORT")
                 (fake_bin_nocl / "multicodex").write_text("#!/usr/bin/env bash\nexit 0\n")

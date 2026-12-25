@@ -421,7 +421,7 @@ def verify_causality_suite(
     ]
     if len(events):
         # Sample decision bars chronologically across the event span AND per distinct (sleeve_id, side)
-        # so rare auxiliary sleeves and side-specific rules (e.g., short-only filters) cannot evade probes.
+        # so rare auxiliary sleeves and side-specific rules (e.g., short-only filters) are directly probed across their timeline.
         ordered = events[np.lexsort((events[:, 1], events[:, 0]))]
         for frac in (0.10, 0.25, 0.50, 0.75, 0.90):
             row = ordered[min(len(ordered) - 1, int(len(ordered) * frac))]

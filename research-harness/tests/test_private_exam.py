@@ -345,7 +345,7 @@ class DevTrainAndPrivateExamTests(unittest.TestCase):
             for d in range(len(g.dates)):
                 if not np.isfinite(g.C[d, 120]):
                     continue
-                if d in (12, 23, 34, 45, 78):
+                if d in (13, 23, 34, 45, 78):
                     if np.isfinite(g.C[d, 130]):
                         rows.append((d, 120, 3, -1, 40, 120, 130))
                 else:

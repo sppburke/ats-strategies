@@ -38,7 +38,7 @@ Adapt worker compute budget, mission structure, and freezing discipline to the a
 
 ## 2. Explain the Mechanism First, Anti-Amnesia Priors & Literature Search (`DEV_TRAIN_PRIORS.md` + `~/git/academic-papers`)
 
-1. **Read `research-harness/packs/DEV_TRAIN_PRIORS.md` FIRST** (strictly `<= 2023-12-31`, including its Alpha Anatomy / How Our Live Alpha Works section) so you inherit every verified payoff mechanic, data-hygiene rule, closed dead-end, and open structural clue without burning minutes rediscovering solved facts.
+1. **Read `research-harness/packs/DEV_TRAIN_PRIORS.md` FIRST** (strictly `<= 2023-12-31`, including its Alpha Anatomy / How Our Live Alpha Works section when present) so you inherit every verified payoff mechanic, data-hygiene rule, closed dead-end, and open structural clue without burning minutes rediscovering solved facts.
 2. **Mandatory "Explain the Mechanism First" gate (BEFORE writing strategy code):** Query the local read-only `14,214`-document quantitative library first, then write a concise mechanism section in `HYPOTHESIS.md` / `RESULT.md` answering four concrete questions before running any strategy search:
    - **How live alpha works in this window:** Explain how `VORB` and/or `VBreak2` generate or leak edge in your target window, and prove by construction how your rule avoids displacing winning legs (`VORB` `+27 R/yr`, `VBreak2` long `+34.4 R/yr` in `2020–2023`) or explicitly earns well above the displaced leg budget.
    - **Economic mechanism & counterparty:** State who takes the other side (e.g., forced hedging, benchmark rebalancing, institutional execution flow) and why that flow creates persistent price impact after `1`-bar entry delay and costs.

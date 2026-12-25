@@ -280,7 +280,7 @@ if [[ -z "$PROMPT_FILE" ]]; then
 - The **2024-2026-07-31 private exam** and **2026-08-01..2026-10-28 sealed holdout** are strictly outside this sandbox.
 
 ## Mandatory High-Potency Workflow Inside \`$PACK_DIR/\`
-1. **Explain the Mechanism First (before writing strategy code):** Read \`$WS/packs/DEV_TRAIN_PRIORS.md\` (including its Alpha Anatomy / How Our Live Alpha Works section) and query the read-only paper library FIRST:
+1. **Explain the Mechanism First (before writing strategy code):** Read \`$WS/packs/DEV_TRAIN_PRIORS.md\` (including its Alpha Anatomy / How Our Live Alpha Works section when present) and query the read-only paper library FIRST:
    - \`python3 -B $WS/scripts/query_papers_ro.py query --query "<your mechanism query>" --top-k 8\`
    - \`python3 -B $WS/scripts/query_papers_ro.py research-brief --query "<your topic>" --top-k 12\`
    Before coding any strategy, write a crisp mechanism section in \`HYPOTHESIS.md\` / \`RESULT.md\` explaining: (a) how live \`VORB\`/\`VBreak2\` alpha behaves in your target window and how you avoid displacing winning legs, (b) the exact economic mechanism and who takes the other side, (c) why it survives volatility/regime shifts with \`<= 2\` parameters, and (d) why closed dead ends in \`DEV_TRAIN_PRIORS.md\` do not already falsify it.
