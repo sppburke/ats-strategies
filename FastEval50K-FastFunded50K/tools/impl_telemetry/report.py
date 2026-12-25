@@ -741,7 +741,7 @@ def _log_trade(session, trade):
     }
 
 
-def _merged_audit_sessions(sources, *, since=None, until=None):
+def _merged_audit_sessions(sources, *, since=None, until=None, prefer_complete=False):
     """Merge audit sessions across sources, keeping one authoritative session per (day, alias, bot)."""
     first, last = str(since or date.min), str(until or date.max)
     sessions = {}
@@ -757,12 +757,17 @@ def _merged_audit_sessions(sources, *, since=None, until=None):
             previous = sessions.get(key)
             if previous is not None:
                 prev_stamp, prev_session = previous
-                if None not in (stamp, prev_stamp):
+                prev_complete = bool(prev_session.get("twin_audited"))
+                curr_complete = bool(session.get("twin_audited"))
+                if prefer_complete and prev_complete != curr_complete:
+                    if prev_complete:
+                        continue
+                elif None not in (stamp, prev_stamp):
                     if stamp < prev_stamp:
                         continue
-                    if stamp == prev_stamp and prev_session.get("twin_audited") and not session.get("twin_audited"):
+                    if stamp == prev_stamp and prev_complete and not curr_complete:
                         continue
-                elif prev_session.get("twin_audited") and not session.get("twin_audited"):
+                elif prev_complete and not curr_complete:
                     continue
             sessions[key] = stamp, session
     return [
@@ -828,7 +833,7 @@ def _select_parity_drift(cumulative_drift, rolling_drift, *, start=None, end=Non
         gen_candidates = [d.get("generatedUtc") for d in sources if isinstance(d.get("generatedUtc"), str)]
         meta_docs = sources
 
-    merged_sessions = _merged_audit_sessions(sources, since=start, until=end)
+    merged_sessions = _merged_audit_sessions(sources, since=start, until=end, prefer_complete=True)
     uncovered = _uncovered_intervals(sources, start, end)
     combined = {
         **base_doc,

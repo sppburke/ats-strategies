@@ -2601,6 +2601,21 @@ class PlainLogReportTests(Harness):
         self.assertEqual(self.report("--days", "90", "--through", "2026-03-31", "--firm", "boxcar")["drift"]["sessions"], [])
         self.assertEqual(self.report("--days", "90", "--through", "2026-03-31", "--bot", "FastFunded50K")["drift"]["sessions"], [])
 
+        # Newer incomplete/pending rolling session must NOT clobber an older complete audited session.
+        pending_rolling = {
+            **self.audit(
+                self.session("2026-03-20", bot="FastEval50K", bar_status="PENDING_BAR_FLUSH", twin_audited=False, flags=[], trades=[clean_trade]),
+                first="2026-03-02",
+                through="2026-03-31",
+            ),
+            "generatedUtc": "2026-03-31T23:59:00Z",
+        }
+        self.write_json("state/drift_latest.json", pending_rolling)
+        self.write_json("state/drift_cumulative.json", cumulative)
+        kept = self.report("--days", "30", "--through", "2026-03-31")["drift"]
+        self.assertEqual(kept["summary"]["audited_sessions"], 1)
+        self.assertTrue(kept["sessions"][0]["twin_audited"])
+
         # Without cumulative coverage, an uncovered 7-day Jan 31 window must NOT return unconditional OK!
         (self.state / "drift_cumulative.json").unlink()
         uncov_card = self.report("--days", "7", "--through", "2026-01-31")
