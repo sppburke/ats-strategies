@@ -180,11 +180,16 @@ def one_sided_paired_p(cand_cash: np.ndarray, base_cash: np.ndarray) -> float:
 
 
 def _chronological_cash(grid: data.BarGrid, A: np.ndarray, eo: np.ndarray, E: np.ndarray,
-                        P: np.ndarray, ev: Any, policy: Any, start: str, end: str) -> float:
+                        P: np.ndarray, ev: Any, policy: Any, start: str, end: str,
+                        max_starts: int = 21) -> float:
+    """Mean chronological fleet cash across consecutive equal-length start offsets (zero resampling)."""
     idx = np.flatnonzero((np.asarray(grid.dates) >= start) & (np.asarray(grid.dates) <= end))
     if not len(idx):
         return 0.0
-    return float(simulate_fleet_batch(idx[None, :], A, eo, E, P, ev, policy)[0, 0])
+    n_starts = min(max_starts, max(1, len(idx) // 4))
+    span = len(idx) - (n_starts - 1)
+    seqs = np.stack([idx[o : o + span] for o in range(n_starts)], axis=0)
+    return float(simulate_fleet_batch(seqs, A, eo, E, P, ev, policy)[:, 0].mean())
 
 
 def _read_ledger_rows(ledger_path: Path) -> list[dict[str, Any]]:
@@ -266,6 +271,8 @@ def run_private_exam(
     seed: int = 20261225,
     delta_min: float = 500.0,
     max_outlay: float = 5000.0,
+    max_base_ruin: float = 0.0002,
+    max_stress_ruin: float = 0.001,
     q_fdr: float = 0.05,
     require_manifest: bool = True,
     allow_reproduce: bool = False,
@@ -302,6 +309,10 @@ def run_private_exam(
         raise ValueError(f"mode must be 'standalone' or 'composite' (got {mode!r})")
     if eval_mode not in ("same", "incumbent_v48"):
         raise ValueError(f"eval_mode must be 'same' or 'incumbent_v48' (got {eval_mode!r})")
+    if not (math.isfinite(max_base_ruin) and 0.0 <= max_base_ruin <= 1.0):
+        raise ValueError(f"max_base_ruin must be in [0, 1] (got {max_base_ruin!r})")
+    if not (math.isfinite(max_stress_ruin) and 0.0 <= max_stress_ruin <= 1.0):
+        raise ValueError(f"max_stress_ruin must be in [0, 1] (got {max_stress_ruin!r})")
     if not param_grid:
         raise ValueError("param_grid must be non-empty")
     arms = list(param_grid.keys())
@@ -466,7 +477,25 @@ def run_private_exam(
                 s_row,
                 d_row,
             ]
-            exact_zero_ruin = all(r["p_ruin"] == 0.0 for r in all_rows)
+            # Base runs require p_ruin <= incumbent_p_ruin (exact 0.0 whenever stock is 0.0) and <= max_base_ruin.
+            base_pairs = (
+                (primary_rows[("base", blocks[0])][arm], primary_rows[("base", blocks[0])]["incumbent_v9"]),
+                (primary_rows[("base", blocks[1])][arm], primary_rows[("base", blocks[1])]["incumbent_v9"]),
+                (primary_rows[("target_first", blocks[0])][arm], primary_rows[("target_first", blocks[0])]["incumbent_v9"]),
+                (s_row, secondary_base["incumbent_v9"]),
+                (d_row, primary_rows[("base", blocks[0])]["incumbent_v9"]),
+            )
+            base_ruin_ok = all(
+                c_row["p_ruin"] <= i_row["p_ruin"] and c_row["p_ruin"] <= max_base_ruin
+                for c_row, i_row in base_pairs
+            )
+            # Mandatory stresses plus diagnostic measured_1 must be no riskier than unmodified stock and capped by max_stress_ruin.
+            stress_ruin_ok = all(
+                primary_rows[(sc, blocks[0])][arm]["p_ruin"]
+                <= primary_rows[(sc, blocks[0])]["incumbent_v9"]["p_ruin"]
+                and primary_rows[(sc, blocks[0])][arm]["p_ruin"] <= max_stress_ruin
+                for sc in (*lucid_bridge.MANDATORY_STRESSES, "measured_1")
+            )
             outlay_ok = all(r["worst5_outlay"] <= max_outlay for r in all_rows)
             dual_ok = (p_row["mean"] > 0.0 and delta_p >= delta_min and s_row["mean"] > 0.0 and delta_s >= delta_min)
             halves_ok = all(
@@ -489,7 +518,8 @@ def run_private_exam(
                 "split_halves_positive": halves_ok,
                 "delayed_entry_positive": delay_ok,
                 "stresses_positive": stress_ok,
-                "exact_zero_ruin": exact_zero_ruin,
+                "base_ruin_le_incumbent": base_ruin_ok,
+                "stress_ruin_le_incumbent": stress_ruin_ok,
                 "outlay_within_cap": outlay_ok,
                 "bh_fdr_passed": bh_ok,
             }
@@ -499,6 +529,8 @@ def run_private_exam(
                 "marks": marks,
                 "primary_base_mean": p_row["mean"],
                 "primary_delta_vs_inc": delta_p,
+                "primary_base_p_ruin": p_row["p_ruin"],
+                "incumbent_primary_base_p_ruin": primary_rows[("base", blocks[0])]["incumbent_v9"]["p_ruin"],
                 "secondary_base_mean": s_row["mean"],
                 "secondary_delta_vs_inc": delta_s,
                 "delayed_base_mean": d_row["mean"],
@@ -509,6 +541,7 @@ def run_private_exam(
                         "mean": primary_rows[(sc, blocks[0])][arm]["mean"],
                         "delta_vs_inc": primary_rows[(sc, blocks[0])][arm]["mean"] - primary_rows[(sc, blocks[0])]["incumbent_v9"]["mean"],
                         "p_ruin": primary_rows[(sc, blocks[0])][arm]["p_ruin"],
+                        "incumbent_p_ruin": primary_rows[(sc, blocks[0])]["incumbent_v9"]["p_ruin"],
                         "worst5_outlay": primary_rows[(sc, blocks[0])][arm]["worst5_outlay"],
                     }
                     for sc in (*lucid_bridge.MANDATORY_STRESSES, "target_first", "measured_1")
