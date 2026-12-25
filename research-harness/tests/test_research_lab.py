@@ -1,6 +1,7 @@
 """Unit tests for the shared development-slice research workbench (`harness.research_lab`)."""
 from __future__ import annotations
 
+from dataclasses import replace
 import unittest
 
 import numpy as np
@@ -87,6 +88,10 @@ class ResearchLabTests(unittest.TestCase):
         try:
             with self.assertRaises(ValueError):
                 research_lab.screen_dev_train(g1, g2, _morning_long, {"a": {}}, split="bogus")
+            with self.assertRaises(ValueError):
+                research_lab.screen_dev_train(g1, g2, _morning_long, {"a": {}}, mode="bogus")
+            with self.assertRaises(ValueError):
+                research_lab.screen_dev_train(g1, g2, _morning_long, {"a": {}}, eval_mode="bogus")
             screen = research_lab.screen_dev_train(
                 g1, g2, _morning_long,
                 {"a": {"stop_ticks": 40, "target_ticks": 80}, "b": {"stop_ticks": 60, "target_ticks": 120}},
@@ -109,6 +114,21 @@ class ResearchLabTests(unittest.TestCase):
             research_lab.DEV_SPLITS["2020-2021"] = ("2020-01-01", "2021-12-31")
             research_lab.DEV_SPLITS["2022-2023"] = ("2022-01-01", "2023-12-31")
             research_lab.DEV_SPLITS["2020-2023"] = ("2020-01-01", "2023-12-31")
+
+    def test_baseline_cache_distinguishes_modified_grids_and_bounds_size(self) -> None:
+        base = _synthetic_grid("2019-11-01", 80, drift_pts=10.0, dataset_id="syn_cache")
+        window = (base.dates[20], base.dates[-1])
+        research_lab._BASELINE_CACHE.clear()
+        seen_yards = []
+        for mult in (1.0, 1.5, 2.0, 2.5, 3.0, 3.5):
+            # Build transient replaced grids in a loop (where Python reuses freed object id()).
+            mod = replace(base, O=base.O * mult, H=base.H * mult, L=base.L * mult, C=base.C * mult)
+            entry = research_lab._get_baseline(mod, window, base.dates[15], ("base",), (21,), 8, 42, 30, 21)
+            seen_yards.append(float(np.nanmedian(entry["A"][entry["idx"]])))
+        # Every scaled grid must compute its own distinct yardstick instead of hitting a stale id() entry.
+        for a, b in zip(seen_yards, seen_yards[1:]):
+            self.assertGreater(b, a * 1.1)
+        self.assertLessEqual(len(research_lab._BASELINE_CACHE), research_lab._MAX_BASELINE_CACHE)
 
 
 if __name__ == "__main__":

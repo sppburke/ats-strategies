@@ -11,7 +11,9 @@ Eliminates repetitive boilerplate across research packs by providing:
 """
 from __future__ import annotations
 
+from collections import OrderedDict
 from collections.abc import Callable, Mapping, Sequence
+import hashlib
 from typing import Any
 
 import numpy as np
@@ -35,7 +37,19 @@ MANDATORY_STRESSES: tuple[str, ...] = (
     "measured_1",
 )
 
-_BASELINE_CACHE: dict[tuple[Any, ...], dict[str, Any]] = {}
+_BASELINE_CACHE: OrderedDict[tuple[Any, ...], dict[str, Any]] = OrderedDict()
+_MAX_BASELINE_CACHE = 4
+
+
+def _grid_fingerprint(grid: data.BarGrid) -> str:
+    """Fast content digest so modified/clock-shifted BarGrids never collide on reused Python id()."""
+    h = hashlib.blake2b(digest_size=16)
+    h.update(grid.dataset_id.encode("utf-8"))
+    for arr in (grid.O, grid.H, grid.L, grid.C, grid.session_end):
+        a = np.ascontiguousarray(arr)
+        h.update(a.shape.__repr__().encode("ascii"))
+        h.update(memoryview(a).cast("B"))
+    return h.hexdigest()
 
 
 def _incumbent_day_series(
@@ -193,6 +207,7 @@ def one_micro_report(
         "trades": n_trades,
         "trades_per_year": float(n_trades / years_span),
         "sum_r": sum_r,
+        "r_per_day": float(sum_r / max(n_sessions, 1)),
         "r_per_year": float(sum_r / years_span),
         "mean_r": float(tr.mean()) if n_trades else 0.0,
         "win_rate": float((tr > 0).mean()) if n_trades else 0.0,
@@ -228,10 +243,11 @@ def _get_baseline(
     bootstrap_stride: int,
 ) -> dict[str, Any]:
     key = (
-        id(grid), grid.dataset_id, len(grid.dates), window, warmup_end_date,
+        _grid_fingerprint(grid), grid.dataset_id, len(grid.dates), window, warmup_end_date,
         tuple(scenarios), tuple(blocks), B, seed, horizon, bootstrap_stride,
     )
     if key in _BASELINE_CACHE:
+        _BASELINE_CACHE.move_to_end(key)
         return _BASELINE_CACHE[key]
 
     A = signals.compute_yardstick(grid)
@@ -258,6 +274,8 @@ def _get_baseline(
         scen_res[sc_name] = {"per_L": per_L, "eo": eo_i, "E": E_i, "P": P_i, "ev": ev_i, "policy": pol}
     entry = {"A": A, "idx": idx, "years_by_L": years_by_L, "scenarios": scen_res}
     _BASELINE_CACHE[key] = entry
+    while len(_BASELINE_CACHE) > _MAX_BASELINE_CACHE:
+        _BASELINE_CACHE.popitem(last=False)
     return entry
 
 
@@ -279,6 +297,10 @@ def screen_dev_train(
     bootstrap_stride: int = 21,
 ) -> dict[str, Any]:
     """Screen param_grid on both real dev_train feeds against cached unmodified incumbent_v9."""
+    if mode not in ("standalone", "composite"):
+        raise ValueError(f"Unsupported mode {mode!r}; expected 'standalone' or 'composite'")
+    if eval_mode not in ("same", "incumbent_v48"):
+        raise ValueError(f"Unsupported eval_mode {eval_mode!r}; expected 'same' or 'incumbent_v48'")
     if isinstance(split, str):
         if split not in DEV_SPLITS:
             raise ValueError(f"Unknown split {split!r}; expected one of {sorted(DEV_SPLITS)} or a (start, end) tuple")
@@ -321,6 +343,12 @@ def screen_dev_train(
                     c_cash, c_row = lucid_bridge._simulate_fleet_matrix(yrs, A, eo, E, P, ev, pol)
                     delta = float(c_row["mean"] - b_row["mean"])
                     p_val = private_exam.one_sided_paired_p(c_cash, b_cash)
+                    ruin_cap = 0.0002 if sc_name == "base" else 0.001
+                    ruin_ok = (
+                        float(c_row["p_ruin"]) <= float(b_row["p_ruin"]) + 1e-12
+                        and float(c_row["p_ruin"]) <= ruin_cap + 1e-12
+                        and float(c_row["worst5_outlay"]) <= 5000.0 + 1e-9
+                    )
                     per_L[int(L)] = {
                         "mean": float(c_row["mean"]),
                         "incumbent_mean": float(b_row["mean"]),
@@ -328,7 +356,7 @@ def screen_dev_train(
                         "p": p_val,
                         "p_ruin": float(c_row["p_ruin"]),
                         "incumbent_p_ruin": float(b_row["p_ruin"]),
-                        "ruin_ok": float(c_row["p_ruin"]) <= float(b_row["p_ruin"]) + 1e-12,
+                        "ruin_ok": ruin_ok,
                         "worst5_outlay": float(c_row["worst5_outlay"]),
                     }
                     if sc_name == "base":

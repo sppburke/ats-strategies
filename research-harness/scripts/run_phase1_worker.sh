@@ -275,7 +275,7 @@ if [[ -z "$PROMPT_FILE" ]]; then
 **Operating Mode:** $CONCURRENCY_MODE
 
 ## Hard Data Boundary & Anti-Amnesia Priors
-- Read \`$WS/packs/DEV_TRAIN_PRIORS.md\` and \`$WS/PLAYBOOK.md\` FIRST (skip post-2023 summary tables in \`README.md\`). Never re-test closed dead ends listed in \`DEV_TRAIN_PRIORS.md\`.
+- Read \`$WS/packs/DEV_TRAIN_PRIORS.md\` and \`$WS/PLAYBOOK.md\` FIRST (\`README.md\` is physically unmounted in \`--dev-train\` mode). Never re-test closed dead ends listed in \`DEV_TRAIN_PRIORS.md\`.
 - You have read-only access ONLY to the physically separated **2019-2023 MNQ dual-feed slice** (\`harness.data.load_unadj_train()\`, \`harness.data.load_nt_backadj_train()\`), **2010-2018 full-size NQ** (\`harness.context.load_pre2019_nq_grid()\`), verified **\`<= 2023-12-31\` multi-layer context** (\`harness.context.load_daily_context()\`, \`load_minute_context()\`), outcome-blind \`execution_physics.json\`, and the \`14,214\`-paper library.
 - The **2024-2026-07-31 private exam** and **2026-08-01..2026-10-28 sealed holdout** are strictly outside this sandbox.
 
@@ -284,7 +284,7 @@ if [[ -z "$PROMPT_FILE" ]]; then
 2. Query the read-only local paper library FIRST:
    - \`python3 -B $WS/scripts/query_papers_ro.py query --query "<your mechanism query>" --top-k 8\`
    - \`python3 -B $WS/scripts/query_papers_ro.py research-brief --query "<your topic>" --top-k 12\`
-3. Screen strictly on \`2011-2018\` \`pre_nq\` (rescaled R/yr, Sharpe, PF, positive years) and/or \`2020-2021\` \`MNQ\`. Check \`+-15%\` plateau, clock-shift invariance, and \`+1\`-bar delay BEFORE freezing \`<= 3\` arms + kill rule in \`ledger/FREEZE.json\`, then open untouched \`2022-2023\` (or \`2019-2023\`) ONCE.
+3. Screen strictly on \`2011-2018\` \`pre_nq\` (rescaled R/yr, Sharpe, PF, positive years) and/or \`2020-2021\` \`MNQ\`. Check \`+-15%\` plateau, clock-shift invariance, and \`+1\`-bar delay BEFORE freezing \`<= 2\` clean arms (max \`3\` for multi-pillar waves) + kill rule in \`ledger/FREEZE.json\`; open untouched internal holdback ONCE only if your operating mode and screening bar warrant it.
 4. Only if a candidate clears ALL marks (\`+\$1,500+/yr\` on BOTH feeds, paired \`p <= 0.04\`, positive in both halves, \`+1\`-bar delay, all 5 mandatory stresses + \`target_first\` + \`measured_1\`, per-sleeve causality + deliberate peeking control, 6 hand-worked trades, and \`p_ruin <= incumbent_p_ruin\` on EVERY cell across 3 seeds), freeze **EXACTLY \`1\` primary arm** (max \`2\`) into \`strategy.py\`, \`REGISTRATION.md\`, and \`REGISTRATION.sha256\` and STOP. Otherwise write a crisp, honest \`RESULT.md\` with NO lock so priors compound cleanly.
 EOF
     else
