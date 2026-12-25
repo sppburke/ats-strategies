@@ -2510,6 +2510,111 @@ class PlainLogReportTests(Harness):
                 extras = report.log_only_trades([doc], [{**stored, **changes}])
                 self.assertEqual(len(extras), int(not matched))
 
+    def test_spd177_historical_parity_window_coverage_and_alerts(self):
+        """Historical parity selection uses cumulative/combined evidence and refuses OK on uncovered empty windows."""
+        missed_vorb = {
+            "status": "MISSED_UNEXPLAINED",
+            "flags": ["MISSED_UNEXPLAINED"],
+            "slot": "VORB",
+            "side": "LONG",
+            "twinQty": 5,
+            "pathDivergence": False,
+        }
+        clean_trade = {
+            "status": "MATCHED",
+            "flags": [],
+            "slot": "VORB",
+            "side": "SHORT",
+            "liveQty": 5,
+            "twinQty": 5,
+            "pathDivergence": False,
+            "settlement": "CONFIRMED",
+        }
+        jan_sess = self.session(
+            "2026-01-30",
+            bot="FastEval50K",
+            bar_status="COMPLETE",
+            twin_audited=True,
+            flags=["MISSED_UNEXPLAINED"],
+            trades=[missed_vorb],
+        )
+        mar_sess_old = self.session(
+            "2026-03-20",
+            bot="FastEval50K",
+            bar_status="COMPLETE",
+            twin_audited=True,
+            flags=[],
+            trades=[clean_trade],
+        )
+        mar_sess_fresh = self.session(
+            "2026-03-20",
+            bot="FastEval50K",
+            bar_status="COMPLETE",
+            twin_audited=True,
+            flags=[],
+            trades=[{**clean_trade, "entryVsNextOpenTicks": 1.0, "exitVsExpectedTicks": 0.5}],
+        )
+        cumulative = {
+            **self.audit(jan_sess, mar_sess_old, first=None, through="2026-03-31"),
+            "generatedUtc": "2026-03-31T21:00:00Z",
+        }
+        rolling = {
+            **self.audit(mar_sess_fresh, first="2026-03-02", through="2026-03-31"),
+            "generatedUtc": "2026-03-31T21:05:00Z",
+        }
+        self.write_json("state/drift_cumulative.json", cumulative)
+        self.write_json("state/drift_latest.json", rolling)
+
+        # All-history and 90-day reports through Mar 31 must include BOTH sessions (no dupes), 1 miss, ALERT.
+        for days in ("all", "90"):
+            with self.subTest(days=days):
+                card = self.report("--days", days, "--through", "2026-03-31")
+                d = card["drift"]
+                self.assertEqual(d["summary"]["audited_sessions"], 2)
+                self.assertEqual(d["summary"]["counts"]["MISSED_UNEXPLAINED"], 1)
+                self.assertEqual(d["summary"]["parity_status"], "ALERT")
+                self.assertTrue(d["summary"]["coverage_complete"])
+                self.assertIn("MODEL_PARITY_MISMATCH", card["flags"])
+                # Newer rolling evidence must win on the overlapping Mar 20 session (no duplicate trades).
+                mar = next(s for s in d["sessions"] if s["tradingDate"] == "2026-03-20")
+                self.assertEqual(len(mar["trades"]), 1)
+                self.assertEqual(mar["trades"][0].get("entryVsNextOpenTicks"), 1.0)
+
+        # 7-day historical window through Jan 31 must surface Jan 30 miss, ALERT, and effective_through=2026-01-31.
+        jan_card = self.report("--days", "7", "--through", "2026-01-31")
+        jd = jan_card["drift"]
+        self.assertEqual(jd["summary"]["audited_sessions"], 1)
+        self.assertEqual(jd["summary"]["counts"]["MISSED_UNEXPLAINED"], 1)
+        self.assertEqual(jd["summary"]["parity_status"], "ALERT")
+        self.assertEqual(jd["scope"]["effective_through"], "2026-01-31")
+        self.assertEqual(jd["scope"]["requested_through"], "2026-01-31")
+        self.assertEqual(jd["scope"]["source_through"], "2026-03-31")
+        self.assertIn("MODEL_PARITY_MISMATCH", jan_card["flags"])
+
+        # Ordinary 30-day current window through Mar 31 stays clean OK on Mar 20 only.
+        cur_card = self.report("--days", "30", "--through", "2026-03-31")
+        self.assertEqual(cur_card["drift"]["summary"]["audited_sessions"], 1)
+        self.assertEqual(cur_card["drift"]["summary"]["parity_status"], "OK")
+        self.assertNotIn("MODEL_PARITY_MISMATCH", cur_card["flags"])
+
+        # Firm/bot filters apply cleanly to the combined selection.
+        self.assertEqual(self.report("--days", "90", "--through", "2026-03-31", "--firm", "boxcar")["drift"]["sessions"], [])
+        self.assertEqual(self.report("--days", "90", "--through", "2026-03-31", "--bot", "FastFunded50K")["drift"]["sessions"], [])
+
+        # Without cumulative coverage, an uncovered 7-day Jan 31 window must NOT return unconditional OK!
+        (self.state / "drift_cumulative.json").unlink()
+        uncov_card = self.report("--days", "7", "--through", "2026-01-31")
+        ud = uncov_card["drift"]
+        self.assertEqual(ud["summary"]["sessions"], 0)
+        self.assertEqual(ud["summary"]["parity_status"], "UNCOVERED")
+        self.assertFalse(ud["summary"]["coverage_complete"])
+        self.assertIsNone(ud["scope"]["effective_through"])
+        self.assertEqual(ud["scope"]["requested_through"], "2026-01-31")
+        self.assertEqual(ud["scope"]["source_through"], "2026-03-31")
+        md = report.markdown(uncov_card)
+        self.assertIn("**Parity UNCOVERED**", md)
+        self.assertIn("Incomplete historical audit coverage", md)
+
 
 if __name__ == "__main__":
     unittest.main()
