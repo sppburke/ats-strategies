@@ -203,9 +203,22 @@ class DevTrainAndPrivateExamTests(unittest.TestCase):
                 git_sha="synthetic_exam_fixture",
             )
 
-            # Cannot override strategy_fn when require_manifest=True.
-            with self.assertRaisesRegex(ValueError, "Cannot override strategy_fn"):
-                private_exam.run_private_exam(pack, strategy_fn=lambda g, i, p: np.empty((0, 7), np.int64), **common)
+            # Cannot override strategy_fn, param_grid, mode, or eval_mode when require_manifest=True.
+            for kw in (
+                {"strategy_fn": lambda g, i, p: np.empty((0, 7), np.int64)},
+                {"param_grid": {"other": {"active": True}}},
+                {"mode": "composite"},
+                {"eval_mode": "incumbent_v48"},
+            ):
+                with self.assertRaisesRegex(ValueError, "Cannot override"):
+                    private_exam.run_private_exam(pack, **kw, **common)
+
+            # Missing MODE / EVAL_MODE / PARAM_GRID in verified strategy.py fails closed BEFORE writing EXAM_START.
+            incomplete_pack = Path(td) / "alpha_missing_mode"
+            _write_locked_pack(incomplete_pack, _CAUSAL_STRATEGY_SRC.replace('MODE = "standalone"\n', ""))
+            with self.assertRaisesRegex(ValueError, "missing required constants"):
+                private_exam.run_private_exam(incomplete_pack, **common)
+            self.assertFalse(ledger.exists())
 
             # Refusal inside --dev-train worker environment.
             prev_env = os.environ.get("HARNESS_DEV_TRAIN")

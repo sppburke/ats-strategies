@@ -278,16 +278,19 @@ def run_private_exam(
 
     pack_path = Path(pack_dir)
     if require_manifest:
-        if strategy_fn is not None:
-            raise ValueError("Cannot override strategy_fn when require_manifest=True; score verified pack_dir/strategy.py")
+        if any(x is not None for x in (strategy_fn, param_grid, mode, eval_mode)):
+            raise ValueError(
+                "Cannot override strategy_fn, param_grid, mode, or eval_mode when require_manifest=True; "
+                "all four must come from the checksum-verified pack_dir/strategy.py"
+            )
         manifest, mod = load_verified_strategy(pack_path)
         strategy_fn = mod.generate_events
-        if param_grid is None:
-            param_grid = getattr(mod, "PARAM_GRID", None)
-        if mode is None:
-            mode = getattr(mod, "MODE", "standalone")
-        if eval_mode is None:
-            eval_mode = getattr(mod, "EVAL_MODE", "same")
+        missing = [k for k in ("PARAM_GRID", "MODE", "EVAL_MODE") if not hasattr(mod, k)]
+        if missing:
+            raise ValueError(f"Verified {pack_path / 'strategy.py'} is missing required constants: {missing}")
+        param_grid = mod.PARAM_GRID
+        mode = mod.MODE
+        eval_mode = mod.EVAL_MODE
     else:
         manifest = {}
         if strategy_fn is None:

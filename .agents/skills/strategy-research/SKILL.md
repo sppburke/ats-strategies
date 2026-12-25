@@ -41,7 +41,7 @@ Record the economic mechanism, who takes the other side, retrieved citations (`t
 
 Start `RESULT.md` immediately and keep it truthful (recording failures and nulls so zero work is lost). Inside the assigned pack directory (`research-harness/packs/<pack>/`):
 
-1. **Causal strategy contract (`strategy.py`):** Implement `generate_events(grid, instrument, params)` returning `GENERIC_EVENT_COLUMNS` (`int64` `(n, 7)` with whole-tick `stop_ticks >= 1`, `0 < exit_m <= min(1365, session_end)`). Limit each registered study to `<= 2` monotonic free parameters and `<= 4` actable arms.
+1. **Causal strategy contract (`strategy.py`):** Implement a self-contained `strategy.py` exporting `MODE` (`"standalone"` or `"composite"`), `EVAL_MODE` (`"same"` or `"incumbent_v48"`), `PARAM_GRID` (`<= 2` monotonic free parameters / `<= 4` actable arms), and `generate_events(grid, instrument, params)` returning `GENERIC_EVENT_COLUMNS` (`int64` `(n, 7)` with whole-tick `stop_ticks >= 1`, `0 < exit_m <= min(1365, session_end)`).
 2. **Mandatory pre-registration checks on BOTH `2019–2023` feeds (`unadj_train` + `nt_backadj_train`):**
    - Full causality suite (`lucid_bridge.verify_causality_suite`: future-bar perturbations + truncated-future `NaN` probes) plus a deliberately peeking negative test and six hand-worked trades.
    - Set `relative_half_edge=False` for all back-adjusted generic runs.
@@ -55,8 +55,8 @@ Start `RESULT.md` immediately and keep it truthful (recording failures and nulls
 
 Only when a candidate clears **every** development mark above (beating both `incumbent_v9` and `no_trade` across both `2019–2023` feeds, yearly blocks, plateau check, delayed entry, and all mandatory stresses with exact zero ruin):
 
-1. Write `REGISTRATION.md` freezing exact strategy rules, `mode` (`standalone` or `composite`), `eval_mode` (`same` or `incumbent_v48`), exact `PARAM_GRID` arms (`<= 4`), mechanism rationale, citations, development trial count, and `2019–2023` development metrics.
-2. Write `REGISTRATION.sha256` from inside the pack directory covering `REGISTRATION.md`, `strategy.py`, and every helper module required to run the strategy (`sha256sum REGISTRATION.md strategy.py ... > REGISTRATION.sha256`).
+1. Write `REGISTRATION.md` freezing exact strategy rules, `MODE` (`standalone` or `composite`), `EVAL_MODE` (`same` or `incumbent_v48`), exact `PARAM_GRID` arms (`<= 4`), mechanism rationale, citations, development trial count, and `2019–2023` development metrics (matching the explicit `MODE`, `EVAL_MODE`, and `PARAM_GRID` constants exported in self-contained `strategy.py`).
+2. Write `REGISTRATION.sha256` from inside the pack directory covering `REGISTRATION.md` and self-contained `strategy.py` (`sha256sum REGISTRATION.md strategy.py > REGISTRATION.sha256`).
 3. **Stop immediately at lock.** Do not modify registered files after hashing, do not touch unseen `2024–2026-07-31` exam data, and hand off cleanly to the lead (`strategy-portfolio`).
 
 If no candidate beats the development bar, leave no `REGISTRATION.sha256`, record all tested ideas and failure diagnostics cleanly in `RESULT.md`, and close out so future rounds never repeat the same dead end.

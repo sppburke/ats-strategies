@@ -265,7 +265,7 @@ if [[ -z "$PROMPT_FILE" ]]; then
 1. Query the read-only local paper library FIRST:
    - \`python3 -B $WS/scripts/query_papers_ro.py query --query "<your mechanism query>" --top-k 8\`
    - \`python3 -B $WS/scripts/query_papers_ro.py research-brief --query "<your topic>" --top-k 12\`
-2. Build and screen candidate strategies in \`strategy.py\` (\`generate_events(grid, instrument, params)\`, \`GENERIC_EVENT_COLUMNS\`, whole-tick \`stop_ticks >= 1\`, \`0 < exit_m <= min(1365, session_end)\`, \`<= 2\` monotonic free parameters / \`<= 4\` actable arms) directly on real 2019-2023 MNQ dual feeds (\`load_unadj_train()\` + \`load_nt_backadj_train()\`).
+2. Build and screen candidate strategies in a self-contained \`strategy.py\` exporting explicit \`MODE\` (\`"standalone"\` or \`"composite"\`), \`EVAL_MODE\` (\`"same"\` or \`"incumbent_v48"\`), \`PARAM_GRID\` (\`<= 2\` monotonic free parameters / \`<= 4\` actable arms), and \`generate_events(grid, instrument, params)\` (\`GENERIC_EVENT_COLUMNS\`, whole-tick \`stop_ticks >= 1\`, \`0 < exit_m <= min(1365, session_end)\`) directly on real 2019-2023 MNQ dual feeds (\`load_unadj_train()\` + \`load_nt_backadj_train()\`).
 3. Verify ALL development marks before locking:
    - Causality suite (perturbation + truncated-future NaN probes + deliberately peeking negative test) on BOTH 2019-2023 feeds + six hand-worked trades.
    - Chronological yearly breakdown (\`2020\`, \`2021\`, \`2022\`, \`2023\`) on standardized \`lucid_phase1_policy()\` AND 1-micro trade-level edge (specifically report 2021 chop-year survival and trade overlap with incumbent VORB/VBreak2).
