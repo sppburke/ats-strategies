@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Host-controlled research launcher (Slots 1-10: 4 Deeper, 4 Adjacent, 2 Different).
+# Host-controlled research launcher (Slots 1-10 and auxiliary 12-111: 40/40/20 Deeper/Adjacent/Different; Slot 11 reserved for Forensic).
 # Confines Stage-1 agent design inside `sandbox.sh --mode=agent --worker-pack <pack>` (isolated
 # credential-only dir / isolated effective HOME, zero real-bar parquets) and routes Stage-2 real-bar
 # studies strictly through host-admitted `sandbox.sh --mode=sweep --worker-pack <pack>` with verified
 # code_version, measured disk/memory headroom freeze/thaw, and atomic registry reservation.
 #
 # Usage:
-#   scripts/run_phase1_worker.sh [--phase phase1|phase2|phase3] --slot <1..10> --pack <pack> [--prompt-file <path>] \
+#   scripts/run_phase1_worker.sh [--phase phase1|phase2|phase3] --slot <1..10|12..111> --pack <pack> [--prompt-file <path>] \
+#       [--runner auto|claude-da3|multicodex|agy-neon-xhigh] [--min-mem-gib <gib>] \
 #       [--study-script <pack_rel_script.py> --mechanism <key> --params-json <design> --hypothesis-family <family>] \
 #       [--allow-high-load|--strict-load] [--dry-run]
 set -euo pipefail
@@ -30,13 +31,17 @@ MAX_OUTLAY="5000"
 ALLOW_HIGH_LOAD=1
 DRY_RUN=0
 OUT_FILE=""
+AGENT_RUNNER="auto"
+MIN_MEM_GIB=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --phase) [[ $# -ge 2 ]] || { echo "ERROR: --phase requires a phase" >&2; exit 2; }; PHASE="$2"; shift 2 ;;
         --phase=*) PHASE="${1#--phase=}"; shift ;;
-        --slot) SLOT="$2"; shift 2 ;;
-        --pack) PACK="$2"; shift 2 ;;
+        --slot) [[ $# -ge 2 ]] || { echo "ERROR: --slot requires a slot" >&2; exit 2; }; SLOT="$2"; shift 2 ;;
+        --slot=*) SLOT="${1#--slot=}"; shift ;;
+        --pack) [[ $# -ge 2 ]] || { echo "ERROR: --pack requires a pack" >&2; exit 2; }; PACK="$2"; shift 2 ;;
+        --pack=*) PACK="${1#--pack=}"; shift ;;
         --prompt-file) PROMPT_FILE="$2"; shift 2 ;;
         --study-script) STUDY_SCRIPT="$2"; shift 2 ;;
         --mechanism) MECHANISM_KEY="$2"; shift 2 ;;
@@ -47,6 +52,10 @@ while [[ $# -gt 0 ]]; do
         --max-ruin) MAX_RUIN="$2"; shift 2 ;;
         --max-outlay) MAX_OUTLAY="$2"; shift 2 ;;
         --out) OUT_FILE="$2"; shift 2 ;;
+        --runner) [[ $# -ge 2 && -n "$2" ]] || { echo "ERROR: --runner requires a value" >&2; exit 2; }; AGENT_RUNNER="$2"; shift 2 ;;
+        --runner=*) AGENT_RUNNER="${1#--runner=}"; [[ -n "$AGENT_RUNNER" ]] || { echo "ERROR: --runner requires a value" >&2; exit 2; }; shift ;;
+        --min-mem-gib) [[ $# -ge 2 && -n "$2" ]] || { echo "ERROR: --min-mem-gib requires a positive finite number" >&2; exit 2; }; MIN_MEM_GIB="$2"; shift 2 ;;
+        --min-mem-gib=*) MIN_MEM_GIB="${1#--min-mem-gib=}"; [[ -n "$MIN_MEM_GIB" ]] || { echo "ERROR: --min-mem-gib requires a positive finite number" >&2; exit 2; }; shift ;;
         --allow-high-load) ALLOW_HIGH_LOAD=1; shift ;;
         --strict-load) ALLOW_HIGH_LOAD=0; shift ;;
         --dry-run) DRY_RUN=1; shift ;;
@@ -69,8 +78,37 @@ case "$PHASE" in
     *) echo "ERROR: --phase must be phase1, phase2 or phase3" >&2; exit 2 ;;
 esac
 
-if [[ ! "$SLOT" =~ ^([1-9]|10)$ ]]; then
-    echo "ERROR: --slot must be 1..10 (Slot 11 is reserved for continuous Forensic)" >&2
+case "$AGENT_RUNNER" in
+    auto|claude-da3|multicodex|agy-neon-xhigh) ;;
+    *) echo "ERROR: --runner must be auto, claude-da3, multicodex or agy-neon-xhigh (got '$AGENT_RUNNER')" >&2; exit 2 ;;
+esac
+
+if [[ -n "$STUDY_SCRIPT" && "$AGENT_RUNNER" != "auto" ]]; then
+    echo "ERROR: --runner cannot be set with --study-script" >&2
+    exit 2
+fi
+
+if [[ -n "$MIN_MEM_GIB" ]]; then
+    python3 -B - "$MIN_MEM_GIB" <<'PY'
+import math, sys
+raw = sys.argv[1]
+try:
+    val = float(raw)
+except ValueError:
+    print(f"ERROR: --min-mem-gib must be a positive finite float (got {raw!r})", file=sys.stderr)
+    sys.exit(2)
+if not math.isfinite(val) or val <= 0.0:
+    print(f"ERROR: --min-mem-gib must be a positive finite float (got {raw!r})", file=sys.stderr)
+    sys.exit(2)
+PY
+fi
+
+if [[ "$SLOT" == "11" ]]; then
+    echo "ERROR: --slot 11 is reserved for continuous Forensic (use 1..10 or 12..111)" >&2
+    exit 2
+fi
+if [[ ! "$SLOT" =~ ^([1-9]|10|1[2-9]|[2-9][0-9]|10[0-9]|11[01])$ ]]; then
+    echo "ERROR: --slot must be 1..10 or 12..111 (Slot 11 is reserved for continuous Forensic)" >&2
     exit 2
 fi
 if [[ ! "$PACK" =~ ^[a-z0-9][a-z0-9_-]{0,63}$ ]]; then
@@ -78,10 +116,11 @@ if [[ ! "$PACK" =~ ^[a-z0-9][a-z0-9_-]{0,63}$ ]]; then
     exit 2
 fi
 
-if (( SLOT <= 4 )); then
+SLOT_MOD=$(( SLOT <= 10 ? SLOT : ((SLOT - 12) % 10) + 1 ))
+if (( SLOT_MOD <= 4 )); then
     ROLE="DEEPER"
     ROLE_BRIEF="Investigate structural improvements to sizing, funded payout policy or fleet coordination under the chosen contract. Never reopen inner-rule micro-tweaks, account grids or Q2."
-elif (( SLOT <= 8 )); then
+elif (( SLOT_MOD <= 8 )); then
     ROLE="ADJACENT"
     ROLE_BRIEF="Design slippage-resilient single-instrument intraday entries or exits. Respect the instrument calendar and firm limits. No SPD-011 passive breakout limit orders."
 else
@@ -134,7 +173,14 @@ print(json.dumps({
 }))
 PY
     )
+    if [[ -n "$MIN_MEM_GIB" ]]; then
+        export HARNESS_MIN_MEM_AVAIL_GIB="$MIN_MEM_GIB"
+    fi
     exec env HARNESS_STATE="$STATE" "$WS/scripts/sandbox.sh" "${SWEEP_FLAGS[@]}" --reserve-spec "$SPEC_JSON" -- python3 -B "$STUDY_PATH"
+fi
+
+if [[ -n "$MIN_MEM_GIB" ]]; then
+    export HARNESS_AGENT_MIN_MEM_GIB="$MIN_MEM_GIB"
 fi
 
 # Stage 1 (design) has no access to real bars.
@@ -170,7 +216,7 @@ EOF
 fi
 
 if (( DRY_RUN == 1 )); then
-    echo "DRY_RUN STAGE1: phase=$PHASE slot=$SLOT role=$ROLE pack=$PACK runner=$RUNNER prompt=$PROMPT_FILE out=$OUT_FILE"
+    echo "DRY_RUN STAGE1: phase=$PHASE slot=$SLOT role=$ROLE pack=$PACK runner=$RUNNER agent_runner=$AGENT_RUNNER prompt=$PROMPT_FILE out=$OUT_FILE"
     exit 0
 fi
 
@@ -264,11 +310,24 @@ AUTH_TMP=$(mktemp -d "$WORKER_BUILD/auth.XXXXXX")
 chmod 700 "$AUTH_TMP"
 STDERR_TMP="$AUTH_TMP/stderr.log"
 
+_is_sandbox_admission_refusal() {
+    local rc="$1"
+    local err_file="$2"
+    [[ -f "$err_file" ]] || return 1
+    case "$rc" in
+        2) grep -qE '^ERROR: HARNESS_(MIN_MEM_AVAIL_GIB|MIN_DISK_FREE_GIB|HEADROOM_POLL_SEC) ' "$err_file" ;;
+        42) grep -qE '^BLOCKED_DISK_(CAP|HEADROOM):' "$err_file" ;;
+        46) grep -qE '^BLOCKED_MEMORY_HEADROOM:' "$err_file" ;;
+        *) return 1 ;;
+    esac
+}
+
 RUNNER_USED="none"
 RC=1
+rm -f "$OUT_FILE"
 
 # Primary runner: `claude-da3` wrapper (Opus 5.6 max), staged from CLAUDE_DA3_HOME or ~/.claude-da3.
-if command -v claude-da3 >/dev/null 2>&1; then
+if [[ "$AGENT_RUNNER" == "auto" || "$AGENT_RUNNER" == "claude-da3" ]] && command -v claude-da3 >/dev/null 2>&1; then
     rm -f "$OUT_FILE"
     SRC_CLAUDE="${CLAUDE_DA3_HOME:-$HOME/.claude-da3}"
     ISO_AUTH="$AUTH_TMP/claude"
@@ -285,6 +344,11 @@ if command -v claude-da3 >/dev/null 2>&1; then
             --permission-mode bypassPermissions \
             --disallowedTools WebFetch,WebSearch \
         < "$PROMPT_FILE" > "$OUT_FILE" 2>"$STDERR_TMP" || RC=$?
+    if _is_sandbox_admission_refusal "$RC" "$STDERR_TMP"; then
+        rm -f "$OUT_FILE"
+        cat "$STDERR_TMP" >&2 || true
+        exit "$RC"
+    fi
     if [[ $RC -eq 0 && -s "$OUT_FILE" ]] && ! grep -qiE 'hit your limit|rate limit|quota exceeded|credit balance' "$OUT_FILE" "$STDERR_TMP"; then
         RUNNER_USED="claude-da3:opus-5.6-max"
     else
@@ -293,8 +357,8 @@ if command -v claude-da3 >/dev/null 2>&1; then
     fi
 fi
 
-# Failover runner: isolated effective-HOME multicodex (Astra 6.3 Ultra).
-if [[ $RC -ne 0 ]] && command -v multicodex >/dev/null 2>&1; then
+# Failover or explicit runner: isolated effective-HOME multicodex (Astra 6.3 Ultra).
+if [[ "$AGENT_RUNNER" == "multicodex" || ( "$AGENT_RUNNER" == "auto" && $RC -ne 0 ) ]] && command -v multicodex >/dev/null 2>&1; then
     rm -f "$OUT_FILE"
     ISO_AUTH="$AUTH_TMP/codex"
     ISO_HOME="$AUTH_TMP/mc_home"
@@ -305,8 +369,97 @@ if [[ $RC -ne 0 ]] && command -v multicodex >/dev/null 2>&1; then
         --mode=agent --phase "$PHASE" --worker-pack "$PACK" --agent-config-dir "$ISO_AUTH" --agent-home "$ISO_HOME" -- \
         multicodex exec --sandbox workspace-write --ephemeral --color never --skip-git-repo-check \
             -C "$PACK_DIR" -o "$OUT_FILE" - < "$PROMPT_FILE" >/dev/null 2>"$STDERR_TMP" || RC=$?
+    if _is_sandbox_admission_refusal "$RC" "$STDERR_TMP"; then
+        rm -f "$OUT_FILE"
+        cat "$STDERR_TMP" >&2 || true
+        exit "$RC"
+    fi
     if [[ $RC -eq 0 && -s "$OUT_FILE" ]]; then
         RUNNER_USED="multicodex:astra-6.3-ultra"
+    else
+        rm -f "$OUT_FILE"
+        [[ $RC -eq 0 ]] && RC=1
+    fi
+fi
+
+# Explicit auxiliary runner: embedded-server Antigravity Gemini Neon Extra-High over native stream-json stdin.
+if [[ "$AGENT_RUNNER" == "agy-neon-xhigh" ]]; then
+    rm -f "$OUT_FILE"
+    ISO_HOME="$AUTH_TMP/agy_home"
+    SRC_AGY="${AGY_HOME:-$HOME/.gemini/antigravity-cli}"
+    if ! command -v agy >/dev/null 2>&1; then
+        echo "ERROR: agy binary not found in PATH" >"$STDERR_TMP"
+        RC=1
+    elif [[ ! -f "$SRC_AGY/antigravity-oauth-token" ]]; then
+        echo "ERROR: missing antigravity-oauth-token in $SRC_AGY" >"$STDERR_TMP"
+        RC=1
+    else
+        mkdir -p "$ISO_HOME/.gemini"
+        chmod 700 "$ISO_HOME" "$ISO_HOME/.gemini"
+        _stage_auth "$SRC_AGY" "$ISO_HOME/.gemini/antigravity-cli" antigravity-oauth-token installation_id
+        AGY_IN="$AUTH_TMP/agy_in.jsonl"
+        AGY_OUT="$AUTH_TMP/agy_out.jsonl"
+        python3 -B - "$PROMPT_FILE" "$AGY_IN" <<'PY'
+import json, os, sys
+from pathlib import Path
+
+prompt_path, out_path = Path(sys.argv[1]), Path(sys.argv[2])
+payload = {"event": "user", "message": {"content": prompt_path.read_text(encoding="utf-8")}}
+out_path.write_text(json.dumps(payload, ensure_ascii=False) + "\n", encoding="utf-8")
+os.chmod(out_path, 0o600)
+PY
+        RC=0
+        HARNESS_STATE="$STATE" "$WS/scripts/sandbox.sh" \
+            --mode=agent --phase "$PHASE" --worker-pack "$PACK" --agent-home "$ISO_HOME" -- \
+            agy --no-server -p "" --input-format stream-json --output-format stream-json \
+                --model gemini-4-neon-xhigh --effort xhigh --mode auto \
+                --dangerously-skip-permissions --disable-slash-commands \
+            < "$AGY_IN" > "$AGY_OUT" 2>"$STDERR_TMP" || RC=$?
+        if _is_sandbox_admission_refusal "$RC" "$STDERR_TMP"; then
+            rm -f "$OUT_FILE"
+            cat "$STDERR_TMP" >&2 || true
+            exit "$RC"
+        fi
+        if [[ $RC -eq 0 && -s "$AGY_OUT" ]]; then
+            PARSE_RC=0
+            python3 -B - "$AGY_OUT" "$OUT_FILE" "$STDERR_TMP" <<'PY' || PARSE_RC=$?
+import json, re, sys
+from pathlib import Path
+
+out_jsonl, report_path, stderr_path = map(Path, sys.argv[1:4])
+quota_re = re.compile(r"hit your limit|rate limit|quota exceeded|credit balance", re.I)
+result_obj = None
+for raw_line in out_jsonl.read_text(encoding="utf-8", errors="replace").splitlines():
+    line = raw_line.strip()
+    if not line:
+        continue
+    try:
+        obj = json.loads(line)
+    except json.JSONDecodeError:
+        continue
+    if isinstance(obj, dict) and obj.get("event") == "result" and isinstance(obj.get("result"), dict):
+        result_obj = obj["result"]
+if result_obj is None or result_obj.get("status") != "SUCCESS":
+    raise SystemExit(1)
+resp = result_obj.get("response")
+err = result_obj.get("error") or ""
+stderr_txt = stderr_path.read_text(encoding="utf-8", errors="replace") if stderr_path.is_file() else ""
+if not isinstance(resp, str) or not resp.strip():
+    raise SystemExit(1)
+if quota_re.search(resp) or quota_re.search(str(err)) or quota_re.search(stderr_txt):
+    raise SystemExit(1)
+report_path.write_text(resp, encoding="utf-8")
+PY
+            if [[ $PARSE_RC -eq 0 && -s "$OUT_FILE" ]]; then
+                RUNNER_USED="agy:gemini-4-neon-xhigh"
+            else
+                rm -f "$OUT_FILE"
+                RC=1
+            fi
+        else
+            rm -f "$OUT_FILE"
+            [[ $RC -eq 0 ]] && RC=1
+        fi
     fi
 fi
 

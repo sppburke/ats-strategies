@@ -25,6 +25,7 @@ INCOMING_CRED_ROOTS=(
     "${MULTICODEX_HOME:-}"
     "${MULTICODEX_DEFAULT_CODEX_HOME:-}"
     "${CODEX_HOME:-}"
+    "${AGY_HOME:-}"
 )
 
 MODE=""
@@ -286,6 +287,11 @@ case "$MODE" in
         LIMIT=240
         ;;
     agent)
+        if [[ -n "${HARNESS_AGENT_MIN_MEM_GIB:-}" ]]; then
+            MIN_MEM_GIB="$HARNESS_AGENT_MIN_MEM_GIB"
+            _validate_headroom_config
+            _check_sweep_headroom 0
+        fi
         LIMIT=1800
         ;;
     sweep)
