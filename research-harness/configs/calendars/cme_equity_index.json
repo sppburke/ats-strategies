@@ -1,13 +1,13 @@
 {
   "schema_version": "1.0",
   "calendar_name": "cme_equity_index",
-  "description": "Pinned CME Equity Index (MNQ, ES, NQ, MES) early-close session endpoints in 1-indexed minutes after 17:00 CT.",
+  "description": "Pinned CME Equity Index (MNQ, ES, NQ, MES) early-close session endpoints in 1-indexed minutes after 17:00 CT. Extended 2026-12-24..2027-12-31 (verified 2026-12-24 against CME Group equity-index holiday schedules); 2027 holiday and early-close hours are provisional pending finalized CME Group exchange notices and must be reconciled before accepting results on affected 2027 holiday dates.",
   "timezone": "America/Chicago",
   "session_open_hhmm": "17:00",
   "overnight_session": true,
   "regular_session_length_min": 1380,
   "first_date": "2019-05-06",
-  "last_date": "2026-12-08",
+  "last_date": "2027-12-31",
   "full_holidays": [
     "2019-12-25",
     "2020-01-01", "2020-04-10", "2020-12-25",
@@ -16,7 +16,8 @@
     "2023-01-02", "2023-12-25",
     "2024-01-01", "2024-03-29", "2024-12-25",
     "2025-01-01", "2025-04-18", "2025-12-25",
-    "2026-01-01"
+    "2026-01-01", "2026-12-25",
+    "2027-01-01", "2027-03-26", "2027-12-24"
   ],
   "early_closes": {
     "2019-05-27": 1140, "2019-07-03": 1155, "2019-07-04": 1140, "2019-09-02": 1140, "2019-11-28": 1140,
@@ -35,6 +36,8 @@
     "2025-07-03": 1155, "2025-07-04": 1140, "2025-09-01": 1140, "2025-11-27": 1140, "2025-11-28": 1155,
     "2025-12-24": 1155,
     "2026-01-19": 1140, "2026-02-16": 1140, "2026-04-03": 915,  "2026-05-25": 1140, "2026-06-19": 1140,
-    "2026-07-03": 1140, "2026-09-07": 1140, "2026-11-26": 1140, "2026-11-27": 1155
+    "2026-07-03": 1140, "2026-09-07": 1140, "2026-11-26": 1140, "2026-11-27": 1155, "2026-12-24": 1155,
+    "2027-01-18": 1140, "2027-02-15": 1140, "2027-05-31": 1140, "2027-06-18": 1140, "2027-07-05": 1140,
+    "2027-09-06": 1140, "2027-11-25": 1140, "2027-11-26": 1155
   }
 }

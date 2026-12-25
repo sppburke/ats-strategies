@@ -22,7 +22,7 @@ Work through the phases in order. Each one ends at a gate, and only a file or a 
 4. **Score the money that reaches the owner.** That means after sizing, fees, slippage, margin, payout rules, drawdown limits and tax. Never optimize raw Sharpe or points. In the MNQ pack, payout policy alone moved the yearly estimate by over $2,000 on identical signals. That study still ended `INSUFFICIENT_EVIDENCE`, and a raw Sharpe would have shown no difference at all.
 5. **Register every trial before it runs,** in a hash-chained ledger. Crashed runs and dropped ideas count too.
 6. **The holdout stays sealed** until code and parameters are frozen, and it's opened once. Data that an earlier study used is development data.
-7. **Research can't deploy.** A study ends in a written proposal. The owner decides what goes live.
+7. **Research sandboxes can't deploy.** Every research run ends in a written proposal (`HANDOFF_TO_LIVE_OPS.md`). Verified promotion and live rollout proceed separately outside research sandboxes under `AGENTS.md` standing deployment authority (`2026-12-24`).
 
 ### What the code enforces, and what it leaves to you
 
@@ -75,7 +75,7 @@ Each profile names one pinned calendar in [`configs/calendars/`](configs/calenda
 | Full session | 1,380 minutes, to 16:00 CT | 390 minutes, to 16:00 ET |
 | First cash bar | `m = 931`, closing 08:31 CT | `m = 1`, closing 09:31 ET, the same instant |
 | Early closes (`m`) | 915, 930, 1140 or 1155 | 210 |
-| Covers | 2019-05-06 to 2026-12-08 | 2019-01-02 to 2026-12-31 |
+| Covers | 2019-05-06 to 2027-12-31 *(2027 holiday/early-close hours provisional pending CME notices)* | 2019-01-02 to 2026-12-31 |
 
 A date outside that range raises an error, so extend the calendar before you test later sessions.
 
@@ -457,7 +457,7 @@ The MNQ pack's Gate A found 0 differences in 373,760 fields.
 - [ ] Gate B is `PASS`, or blocked with the reason written down
 - [ ] Gate D has a cost ladder, and its status is recorded
 
-There's one exception. If no production version exists yet, Gate A is blocked, not passed. You can still go on through Phase 4 to find out whether the strategy is worth porting, but you can't open the holdout until Gate A passes.
+There's one exception. If no production version exists yet, Gate A is blocked, not passed. You can still go on through Phase 4 to find out whether the strategy is worth porting, but you can't unlock the Phase-1 holdout (`registry.unlock_holdout`) until candidate-specific Gates A, B, and C all pass.
 
 ### Phase 3. Wrapper and baseline
 
@@ -472,10 +472,10 @@ There's one exception. If no production version exists yet, Gate A is blocked, n
 | Works for | Any profile | Approved MNQ, MES and MGC combinations |
 | Settings | Capital, risk per trade, `max_units`, margin or cash, tax, drawdown limit | [`configs/firms/`](configs/firms/), slots, payout policy |
 
-The research missions below run concurrently. Their numbers are independent of the six steps in this playbook.
+Active strategy research is locked exclusively to **Phase 1 LucidPro `$50K` (`DLL_OFF`) MNQ** (`2026-12-24`); Phase 2 and Phase 3 infrastructure below remains pre-staged and dormant in code until explicit owner pivot. Mission numbers are independent of the six steps in this playbook.
 
-- Phase 1 uses `lucid_bridge.run_phase1_lucid_study` on five LucidPro MNQ accounts (incumbent descendants under `mnq_incumbent`). Phase 2 uses `prop_bridge.run_prop_study` on five BoxcarPrime, ten combined, or three MyFundedFutures MNQ accounts (including genuinely independent `s = 1` standalone MNQ families once independent ancestry is established before registration). Require the same arm to beat the unchanged incumbent and no trade.
-- Phase 3 uses standalone MES or MGC on one of those individual firms. Compare to no trade and report non-overlapping executed trades aligned with MNQ by trading date. Do not combine instruments into a portfolio.
+- **Phase 1 (active sole focus):** uses `lucid_bridge.run_phase1_lucid_study` on five LucidPro MNQ accounts (incumbent descendants under `mnq_incumbent`). **Phase 2 (pre-staged / dormant):** uses `prop_bridge.run_prop_study` on five BoxcarPrime, ten combined, or three MyFundedFutures MNQ accounts (including genuinely independent `s = 1` standalone MNQ families once independent ancestry is established before registration). Require the same arm to beat the unchanged incumbent and no trade.
+- **Phase 3 (pre-staged / dormant):** uses standalone MES or MGC on one of those individual firms. Compare to no trade and report non-overlapping executed trades aligned with MNQ by trading date. Do not combine instruments into a portfolio.
 - Use whole ticks for generic brackets and fills. Screen calendar endpoints and required minutes before indicators. Cap exits at the earliest schedule, session end, firm deadline or news flatten time. MyFundedFutures v3 uses minute 1325, with funded entries blocked six minutes before major releases and flattening five minutes before.
 - Use absolute point shifts (`relative_half_edge=False`) and level-independent rules on back-adjusted feeds. Preregister two eras, 2020–2023 and 2024 through July 2026 for MNQ and MES, or May 14, 2023 through 2024 and 2025 through July 2026 for MGC. Screen and warm each feed independently before aligning MES confirmation dates.
 
@@ -520,7 +520,7 @@ TrialLedger("packs/mes_orb/ledger/trials.jsonl").seed_prior_trials(prior_trials=
 
 For prop studies use the [phase launch instructions](README.md#concurrent-prop-studies). Bind the full design and actual file hashes before scoring, including at most two monotonic parameters and four arms. Use 252 sessions, both 21- and 63-session blocks and `B >= max(1000, 10*s*(s+1))`. Check the one-gibibyte index limit before admission.
 
-Save this direct-account example as `packs/mes_orb/run_study.py` and commit it before running the Phase 3 worker.
+Save this illustrative direct-account example (for dormant Phase 3 / direct-account onboarding when authorized) as `packs/mes_orb/run_study.py` and commit it before running its worker.
 
 ```python
 import os
@@ -633,9 +633,9 @@ Phases 2 and 3 have zero authorized looks. The existing Phase 1 veto remains sea
 
 The runner has no switch for this, on purpose. It refuses any session after the cutoff.
 
-1. Freeze. Gate A has to be `PASS` by now. Commit the code, the profile, the calendar and the one chosen arm.
+1. Freeze. Candidate-specific Gates A, B, and C must all be `PASS` by now (enforced by `registry.unlock_holdout`). Commit the code, the profile, the calendar and the one chosen arm.
 2. Register one trial in the same ledger with `preregister`, giving the real commit, the holdout file's hash and the pass rule.
-3. Get the owner's written approval, then unmask that one file for one run.
+3. Get the owner's written approval (`registry.unlock_holdout`), then unmask that one file for one run.
 4. Load it with an explicit `horizon=(last_date, cutoff_utc)`. Score the frozen arm with `simulate_generic_trades` and `simulate_direct_account`.
 5. Close the trial with `complete`, whether it passed or failed. From then on it's development data.
 
@@ -658,7 +658,7 @@ For `KEEP` or `INSUFFICIENT_EVIDENCE`, commit the report and stop. That's a fini
 
 **Enter with** a passed Phase 4 and Gate B at `PASS`.
 
-**1. Independent review.** Use at least two model families, plus the owner. Give each reviewer the frozen commit, the hypothesis, the ledger and the reports, read-only, and don't show them each other's findings. Ask:
+**1. Independent review.** Use at least two independent model families. Give each reviewer the frozen commit, the hypothesis, the ledger and the reports, read-only, and don't show them each other's findings. Ask:
 
 1. Can any decision see a later bar?
 2. Is any cost counted twice, or missing?
@@ -669,12 +669,12 @@ For `KEEP` or `INSUFFICIENT_EVIDENCE`, commit the report and stop. That's a fini
 
 Fix verified blocking findings and review only the changes. When you decline a finding, record the evidence. [The MNQ handoff](packs/mnq_fast50k/HANDOFF_TO_LIVE_OPS.md) shows the format.
 
-**2. Staged launch.** The owner starts each stage.
+**2. Staged launch.** Under `AGENTS.md` standing deployment authority (`2026-12-24`), live-ops advances automatically across verified stages during flat `16:00–16:50 CT` CME maintenance breaks with resumable checkpoints, rollback, and Telegram confirmation (recording broker-sim vs. real-money deployment provenance independently; never pooling simulated and real-money fills).
 
 | Stage | Size | Leave it when |
 |---|---|---|
 | 1. Dry | Live data, orders off | Every decision matched the backtest twin for 10 sessions |
-| 2. Calibration | One contract or one share | 30 distinct fills, each matched or explained, with slippage inside the ladder you tested |
+| 2. Calibration | One contract or one share | 30 distinct qualified fills (separate broker-sim vs. real-money provenance), each matched or explained, with slippage inside the ladder you tested |
 | 3. Full size | As designed | The daily audit never stops |
 
 The twin is the frozen strategy, replayed each day on the bars the live platform saw. Ten sessions is a starting point. The 30 fills are fixed, and they're what turns Gate D from `UNCALIBRATED` to calibrated. After stage 2, put the measured cost in the profile (round measured slippage up to a whole tick) and score the frozen arm again as a new registered trial. If it no longer passes, stop there.
@@ -761,8 +761,9 @@ TASK
   Holdout cutoff:  <HOLDOUT_CUTOFF>        UTC, no later than 2026-08-01T00:00:00Z
 
 AUTHORITY
-- You have no authority to deploy. Never place an order, enable a strategy, or touch a live account, a live server,
-  credentials or live telemetry. Your output is a proposal for the owner.
+- You have no authority to deploy inside research sandboxes. Never place an order, enable a strategy, or touch a live
+  account, a live server, credentials or live telemetry. Your output is a proposal (`HANDOFF_TO_LIVE_OPS.md`) for the
+  verified live-ops dev-cycle and staged rollout under `AGENTS.md` standing deployment authority (`2026-12-24`).
 - Work in one new folder, packs/<a short lowercase name>/, called PACK below. You may also add a new profile, calendar or
   test file. Change nothing else. If shared code needs a fix, report it.
 - Run every harness command (tests, extraction, parity checks, studies) through scripts/sandbox.sh: --mode=build for
@@ -816,7 +817,10 @@ PHASE 4. STUDY
 - After KEEP or INSUFFICIENT_EVIDENCE, stop. Don't change the grid and try again.
 - After CHANGE, freeze the code and parameters, write PACK/HANDOFF_TO_LIVE_OPS.md, and keep Phase 2 and 3 holdouts locked.
 
-PHASE 5 belongs to the owner: independent review, a dry run, one unit, then full size after 30 matched live fills.
+PHASE 5 belongs to the live-ops delivery cycle (`AGENTS.md` standing deployment authority `2026-12-24`): independent
+two-model-family review, candidate-specific Gate B, clean CI, a dry run, one unit (30 matched qualified fills with
+independent provenance + measured-cost rescore), then full size during verified-flat CME breaks with rollback and
+Telegram confirmation. Research sandboxes retain zero deployment authority.
 
 REPORT
 Lead with the verdict and what it means in dollars. Then give the gain and 90% interval per era, p_adj against alpha_s,
