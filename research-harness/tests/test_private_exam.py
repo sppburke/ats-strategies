@@ -12,7 +12,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from harness import data, datasets, private_exam
+from harness import data, datasets, lucid_bridge, private_exam
 
 
 def _make_synthetic_parquets(root: Path) -> tuple[Path, Path]:
@@ -271,6 +271,101 @@ class DevTrainAndPrivateExamTests(unittest.TestCase):
             )
             self.assertGreater(dec_res["arms"]["win"]["primary_base_mean"], 0.0)
             self.assertLess(dec_res["arms"]["flat"]["primary_base_mean"], 0.0)
+
+    def test_causality_suite_catches_partial_window_peeker_and_solvency_marks_enforce_bounds(self):
+        grid = _synthetic_exam_grid("peek_q1", start="2023-07-03", n_days=120, drift_pts=10.0)
+        inst = lucid_bridge.load_instrument("MNQ")
+
+        # Peeks strictly on sessions 10..25 (misses 0, mid_day=60, and nd-1=119, caught by quantile decision probes).
+        def quarter_peeker(g, _inst, _params):
+            rows = []
+            for d in range(len(g.dates)):
+                if not np.isfinite(g.C[d, 120]):
+                    continue
+                if 10 <= d <= 25:
+                    if np.isfinite(g.C[d, 130]) and g.C[d, 130] > g.C[d, 120]:
+                        rows.append((d, 120, 1, 1, 40, 120, 130))
+                else:
+                    rows.append((d, 120, 1, 1, 40, 120, 130))
+            return np.asarray(rows, dtype=np.int64).reshape(-1, 7)
+
+        with self.assertRaises(AssertionError):
+            lucid_bridge.verify_causality_suite(grid, inst, quarter_peeker, {})
+
+        with tempfile.TemporaryDirectory() as td:
+            pack = Path(td) / "alpha_solvency"
+            _write_locked_pack(pack, _CAUSAL_STRATEGY_SRC)
+            ledger = Path(td) / "solvency.jsonl"
+            g2 = _synthetic_exam_grid("solv_fixture", start="2023-07-03", n_days=440, drift_pts=45.0)
+            res = private_exam.run_private_exam(
+                pack,
+                primary_grid=g2,
+                secondary_grid=g2,
+                exam_window=(g2.dates[130], g2.dates[-1]),
+                exam_halves={"H1": (g2.dates[130], g2.dates[280]), "H2": (g2.dates[281], g2.dates[-1])},
+                warmup_end_date=g2.dates[130],
+                horizon=252,
+                bootstrap_stride=21,
+                blocks=(21, 63),
+                B=32,
+                seed=42,
+                q_fdr=0.05,
+                exam_ledger_path=ledger,
+                git_sha="synthetic_solv_fixture",
+            )
+            marks = res["arms"]["win"]["marks"]
+            self.assertTrue(marks["base_ruin_le_incumbent"])
+            self.assertTrue(marks["stress_ruin_le_incumbent"])
+            self.assertEqual(res["arms"]["win"]["primary_base_p_ruin"], 0.0)
+            self.assertIn("incumbent_p_ruin", res["arms"]["win"]["stresses"]["list_223"])
+            with self.assertRaisesRegex(ValueError, "max_stress_ruin"):
+                private_exam.run_private_exam(pack, max_stress_ruin=-0.1, exam_ledger_path=ledger, git_sha="bad")
+
+            # Verify failing case: non-zero candidate ruin on measured_1 above stock fails stress_ruin_le_incumbent.
+            orig_price = lucid_bridge.price_phase1_tape
+            orig_sim = lucid_bridge._simulate_fleet_matrix
+            measured_arm_calls = [0]
+            in_measured = [False]
+
+            def _track_price(*args, **kwargs):
+                sc_arg = args[6] if len(args) > 6 else kwargs.get("scenario", {})
+                in_measured[0] = sc_arg.get("friction") == "measured_1"
+                return orig_price(*args, **kwargs)
+
+            def _inject_measured_ruin(*args, **kwargs):
+                cash, row = orig_sim(*args, **kwargs)
+                if in_measured[0]:
+                    measured_arm_calls[0] += 1
+                    # Call 1 is incumbent_v9; call 2 is first candidate arm ("win").
+                    if measured_arm_calls[0] == 2:
+                        row = {**row, "p_ruin": 0.0005}
+                return cash, row
+
+            lucid_bridge.price_phase1_tape = _track_price
+            lucid_bridge._simulate_fleet_matrix = _inject_measured_ruin
+            try:
+                fail_res = private_exam.run_private_exam(
+                    pack,
+                    primary_grid=g2,
+                    secondary_grid=g2,
+                    exam_window=(g2.dates[130], g2.dates[-1]),
+                    exam_halves={"H1": (g2.dates[130], g2.dates[280]), "H2": (g2.dates[281], g2.dates[-1])},
+                    warmup_end_date=g2.dates[130],
+                    horizon=252,
+                    bootstrap_stride=21,
+                    blocks=(21, 63),
+                    B=32,
+                    seed=42,
+                    q_fdr=0.05,
+                    allow_reproduce=True,
+                    exam_ledger_path=ledger,
+                    git_sha="synthetic_solv_fail_fixture",
+                )
+            finally:
+                lucid_bridge.price_phase1_tape = orig_price
+                lucid_bridge._simulate_fleet_matrix = orig_sim
+            self.assertEqual(fail_res["arms"]["win"]["verdict"], "EXAM_FAIL")
+            self.assertFalse(fail_res["arms"]["win"]["marks"]["stress_ruin_le_incumbent"])
 
     @unittest.skipUnless(os.environ.get("PHASE1_HOST_TEST") == "1", "Set PHASE1_HOST_TEST=1 for host bwrap isolation proof")
     def test_dev_train_and_private_exam_sandbox_boundaries(self):

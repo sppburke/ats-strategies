@@ -311,7 +311,11 @@ case "$MODE" in
             _validate_headroom_config
             _check_sweep_headroom 0
         fi
-        LIMIT=1800
+        if [[ "$DEV_TRAIN" == "1" ]]; then
+            LIMIT=2700
+        else
+            LIMIT=1800
+        fi
         ;;
     sweep)
         # Around-the-clock sweep admission: measured disk (42) and memory (46) headroom, plus manual load1 <= 16.0 (44).
