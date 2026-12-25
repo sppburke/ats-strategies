@@ -63,4 +63,4 @@ If no candidate beats the development bar, leave no `REGISTRATION.sha256`, recor
 
 ## 5. Worker concurrency & resource rules
 
-Launch Stage-1 `strategy-research` workers via `research-harness/scripts/run_phase1_worker.sh --phase phase1 --dev-train --runner claude-da` (strictly capped at **at most `5` simultaneous research agents**) or `--runner multicodex` when quota is available, preserving `sandbox.sh` CPU/RAM/disk headroom limits (`--min-mem-gib 10`) and clean scratch hygiene.
+Launch Stage-1 `strategy-research` workers via `research-harness/scripts/run_phase1_worker.sh --phase phase1 --dev-train --runner claude-da` (strictly capped at **`1` simultaneous Opus 5.6 max research agent** going forward, maximizing mission depth and upgrade leverage on every loop) or `--runner multicodex` when quota is available, preserving `sandbox.sh` CPU/RAM/disk headroom limits (`--min-mem-gib 10`) and clean scratch hygiene.
