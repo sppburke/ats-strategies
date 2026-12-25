@@ -741,8 +741,8 @@ def _log_trade(session, trade):
     }
 
 
-def log_only_trades(sources, stored, *, since=None, until=None, firm=None, bot=None):
-    """Reconcile cumulative then latest audit sessions against both kinds of stored completions."""
+def _merged_audit_sessions(sources, *, since=None, until=None, prefer_complete=False):
+    """Merge audit sessions across sources, keeping one authoritative session per (day, alias, bot)."""
     first, last = str(since or date.min), str(until or date.max)
     sessions = {}
     for doc in sources:
@@ -755,10 +755,114 @@ def log_only_trades(sources, stored, *, since=None, until=None, firm=None, bot=N
                 continue
             key = day, session.get("alias"), session.get("bot")
             previous = sessions.get(key)
-            if previous and None not in (stamp, previous[0]) and stamp < previous[0]:
-                continue
-            # Replace the entire session so a newer wire match can retire a prior log-only row.
+            if previous is not None:
+                prev_stamp, prev_session = previous
+                prev_complete = bool(prev_session.get("twin_audited"))
+                curr_complete = bool(session.get("twin_audited"))
+                if prefer_complete and prev_complete != curr_complete:
+                    if prev_complete:
+                        continue
+                elif None not in (stamp, prev_stamp):
+                    if stamp < prev_stamp:
+                        continue
+                    if stamp == prev_stamp and prev_complete and not curr_complete:
+                        continue
+                elif prev_complete and not curr_complete:
+                    continue
             sessions[key] = stamp, session
+    return [
+        sess
+        for _, sess in sorted(
+            sessions.values(),
+            key=lambda item: (
+                item[1]["tradingDate"],
+                item[1].get("firm") or "",
+                item[1].get("alias") or "",
+                item[1].get("bot") or "",
+            ),
+        )
+    ]
+
+
+def _scope_span(doc):
+    scope = doc.get("scope") or {}
+    try:
+        first = date.min if scope.get("from") is None else date.fromisoformat(scope["from"])
+        last = date.fromisoformat(scope["through"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    return (first, last) if first <= last else None
+
+
+def _select_parity_drift(cumulative_drift, rolling_drift, *, start=None, end=None, firm=None, bot=None):
+    """Select bounded parity evidence across cumulative and rolling audits with explicit coverage metadata."""
+    sources = [doc for doc in (cumulative_drift, rolling_drift) if doc]
+    if not sources:
+        return None
+    req_start = start or date.min
+    req_end = end or datetime.now(schema.CT).date()
+    overlapping = []
+    for doc in sources:
+        span = _scope_span(doc)
+        if span is not None and span[0] <= req_end and span[1] >= req_start:
+            overlapping.append((doc, span))
+
+    def _freshness_key(item):
+        doc, span = item
+        covers_all = span[0] <= req_start and span[1] >= req_end
+        stamp = _timestamp_ticks(doc.get("generatedUtc"))
+        return (covers_all, stamp is not None, stamp or -1, span[1])
+
+    if overlapping:
+        base_doc, _ = max(overlapping, key=_freshness_key)
+        src_from = None if any(sp[0] == date.min for _, sp in overlapping) else min(sp[0] for _, sp in overlapping).isoformat()
+        src_through = max(sp[1] for _, sp in overlapping).isoformat()
+        eff_through = min(req_end.isoformat(), src_through) if end is not None else src_through
+        gen_candidates = [d.get("generatedUtc") for d, _ in overlapping if isinstance(d.get("generatedUtc"), str)]
+        meta_docs = [d for d, _ in overlapping]
+    else:
+        base_doc = sources[-1]
+        spans = [sp for d in sources if (sp := _scope_span(d)) is not None]
+        src_from = (
+            None
+            if not spans or any(sp[0] == date.min for sp in spans)
+            else min(sp[0] for sp in spans).isoformat()
+        )
+        src_through = max(sp[1] for sp in spans).isoformat() if spans else (base_doc.get("scope") or {}).get("through")
+        eff_through = None
+        gen_candidates = [d.get("generatedUtc") for d in sources if isinstance(d.get("generatedUtc"), str)]
+        meta_docs = sources
+
+    merged_sessions = _merged_audit_sessions(sources, since=start, until=end, prefer_complete=True)
+    uncovered = _uncovered_intervals(sources, start, end)
+    combined = {
+        **base_doc,
+        "generatedUtc": max(gen_candidates, key=lambda g: _timestamp_ticks(g) or -1) if gen_candidates else base_doc.get("generatedUtc"),
+        "incomplete_trades": max((int(d.get("incomplete_trades") or 0) for d in meta_docs), default=0),
+        "unread_logs": max((int(d.get("unread_logs") or 0) for d in meta_docs), default=0),
+        "scope": {
+            **(base_doc.get("scope") or {}),
+            "from": src_from,
+            "through": src_through,
+            "source_from": src_from,
+            "source_through": src_through,
+        },
+        "sessions": merged_sessions,
+    }
+    return drift_audit.select(
+        combined,
+        start=start,
+        end=end,
+        firm=firm,
+        bot=bot,
+        uncovered_intervals=uncovered,
+        effective_through=eff_through,
+    )
+
+
+def log_only_trades(sources, stored, *, since=None, until=None, firm=None, bot=None):
+    """Reconcile cumulative then latest audit sessions against both kinds of stored completions."""
+    sessions = _merged_audit_sessions(sources, since=since, until=until)
     if not sessions:
         return []
 
@@ -772,7 +876,7 @@ def log_only_trades(sources, stored, *, since=None, until=None, firm=None, bot=N
         if None not in key:
             available[key].append((row, None))
     unmatched = []
-    for _, session in sessions.values():
+    for session in sessions:
         if session.get("idle") or firm not in (None, session.get("firm")) or bot not in (None, session.get("bot")):
             continue
         for trade in session["trades"]:
@@ -968,12 +1072,22 @@ def scorecard(
     firms = economics(rows["prop_ledger"], start, end)
     ops = operations(rows["ops_health"], rows["safety_events"], rows["legacy_observations"])
     raw_drift = drift
-    if drift:
-        drift = drift_audit.select(drift, start=start, end=end, firm=firm, bot=bot)
+    drift = _select_parity_drift(
+        cumulative_drift,
+        raw_drift,
+        start=start,
+        end=end,
+        firm=firm,
+        bot=bot,
+    )
     report_through = (
         end.isoformat()
         if end is not None
-        else ((drift.get("scope") or {}).get("through") if isinstance(drift, dict) else None)
+        else (
+            ((drift.get("scope") or {}).get("effective_through") or (drift.get("scope") or {}).get("through"))
+            if isinstance(drift, dict)
+            else None
+        )
     )
     gate_d_cum = _cumulative_gate_d(
         cumulative_drift, raw_drift, firm=firm, bot=bot, report_through=report_through

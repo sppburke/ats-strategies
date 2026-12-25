@@ -4639,6 +4639,65 @@ class Issue30HardeningTests(AuditHarness):
                 self.assertEqual(doc_ev["summary"]["sessions"], base_summary["sessions"])
                 self.assertEqual(doc_ev["summary"]["audited_sessions"], base_summary["audited_sessions"])
 
+    def test_spd176_future_startup_preserves_fleet_cap_and_missed_alert(self):
+        """Future-session startups (or midday restarts after pre-decision Fleet proof) must not mask earlier misses or caps."""
+        day = DAY  # 2026-12-21: model enters VORB at 09:00 CT.
+        who = ("lane-a", "FastEval50K")
+        dec_at = datetime.fromisoformat(f"{day}T09:00:00-06:00")
+        fleet_row = schema.validate({
+            "event": "ops_health", "source": "fleet", "ts": f"{day}T08:31:00-06:00",
+            "tradingDate": day, "firm": "lucid", "alias": "lane-a",
+            "bot": "FastEval50K", "build": "v48", "maxMicros": 5,
+            "runSince": f"{day}T08:25:00-06:00", "status": "OK",
+        })
+
+        def run_case(log_text=None):
+            self.fresh()
+            if log_text:
+                self.snapshot(log_text, "lane-a_FastEval50K.log")
+            with closing(store.connect()) as db:
+                with db:
+                    store.insert(db, fleet_row)
+                ev = drift_audit.Evidence(db)
+                cfg, running, proven = ev.settings_provenance(who, dec_at, build="v48", firm="lucid")
+            doc = self.audit(closed(day))
+            sess = next(s for s in doc["sessions"] if s["tradingDate"] == day)
+            return cfg["MaxMicros"], running, proven, doc, sess["trades"]
+
+        # Baseline: no run headers at all -> Fleet cap 5 proven, active-session miss is MISSED_UNEXPLAINED + ALERT.
+        base_cap, base_run, base_prov, base_doc, base_rows = run_case()
+        self.assertEqual((base_cap, base_run, base_prov), (5, True, True))
+        self.assertEqual(base_doc["summary"]["parity_status"], "ALERT")
+        self.assertEqual(base_doc["summary"]["counts"]["MISSED_UNEXPLAINED"], 1)
+        self.assertEqual(base_rows[0]["status"], "MISSED_UNEXPLAINED")
+
+        # Appending a startup header 3 days later must preserve cap 5, MISSED_UNEXPLAINED, and ALERT.
+        future_log = start_lines("2026-12-24", "2026-12-24 08:25:00.000")
+        fut_cap, fut_run, fut_prov, fut_doc, fut_rows = run_case(future_log)
+        self.assertEqual((fut_cap, fut_run, fut_prov), (5, True, True))
+        self.assertEqual(fut_doc["summary"]["parity_status"], "ALERT")
+        self.assertEqual(fut_doc["summary"]["counts"]["MISSED_UNEXPLAINED"], 1)
+        self.assertEqual(fut_rows[0]["status"], "MISSED_UNEXPLAINED")
+
+        # Even a same-day afternoon restart (12:00) after verified pre-decision Fleet heartbeat preserves cap 5 + ALERT.
+        midday_restart = start_lines(day, f"{day} 12:00:00.000")
+        mid_cap, mid_run, mid_prov, mid_doc, mid_rows = run_case(midday_restart)
+        self.assertEqual((mid_cap, mid_run, mid_prov), (5, True, True))
+        self.assertEqual(mid_doc["summary"]["parity_status"], "ALERT")
+        self.assertEqual(mid_doc["summary"]["counts"]["MISSED_UNEXPLAINED"], 1)
+        self.assertEqual(mid_rows[0]["status"], "MISSED_UNEXPLAINED")
+
+        # Genuine pre-decision stop must still produce MISSED_BLOCKED (NotRunning) and block Fleet cap proof.
+        stopped_log = (
+            start_lines(day, "2026-12-20 17:02:00.000")
+            + f"{day} 08:45:00.000 watchdog stopped, run={GUID}\r\n"
+        )
+        stop_cap, stop_run, stop_prov, stop_doc, stop_rows = run_case(stopped_log)
+        self.assertEqual((stop_run, stop_prov), (False, False))
+        self.assertEqual(stop_cap, 40)
+        self.assertEqual(stop_doc["summary"]["parity_status"], "OK")
+        self.assertEqual((stop_rows[0]["status"], stop_rows[0].get("reason")), ("MISSED_BLOCKED", "NotRunning"))
+
 
 if __name__ == "__main__":
     unittest.main()

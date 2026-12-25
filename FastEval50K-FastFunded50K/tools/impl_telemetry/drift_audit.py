@@ -1207,6 +1207,19 @@ class Evidence:
                 return None
         return next(iter(caps))
 
+    def _has_pre_decision_fleet_obs(self, who, moment, *, expected_firm=None):
+        """True when trusted Fleet heartbeats place the strategy running at or before moment."""
+        day = session_of(moment).isoformat()
+        if (day, who[0]) in getattr(self, "fleet_untrusted", ()):
+            return False
+        rows = getattr(self, "fleet_caps", {}).get((day, *who), ())
+        if expected_firm:
+            rows = [r for r in rows if not r.get("firm") or r["firm"] == expected_firm]
+        return any(
+            (obs := (r.get("run_since") or r.get("ts"))) is not None and obs <= moment
+            for r in rows
+        )
+
     def _resolve_settings(self, who, moment, *, build=None, firm=None):
         """Single time-aware settings resolver returning (cfg, running, logged_max_micros)."""
         runs = self.runs.get(who, [])
@@ -1222,9 +1235,17 @@ class Evidence:
         else:
             latest = None
         active = latest if latest is not None and (latest["until"] is None or moment < latest["until"]) else None
-        if not runs or active is not None:
-            running = True
-        elif latest is not None and latest.get("ended_by_log_eof"):
+        # Future-session startups never prove an earlier day was stopped; only a same-session late
+        # first start with no earlier Fleet running evidence counts as not yet started.
+        day_d = session_of(moment)
+        same_day_late_start = (
+            latest is None
+            and any(session_of(r["from"]) == day_d and r["from"] > moment for r in runs)
+            and not self._has_pre_decision_fleet_obs(who, moment, expected_firm=firm)
+        )
+        if latest is None:
+            running = not same_day_late_start
+        elif active is not None or latest.get("ended_by_log_eof"):
             running = True
         else:
             running = False
@@ -1267,7 +1288,7 @@ class Evidence:
             and not r.get("ended_by_log_eof")
             and r["until"] <= moment
         ]
-        stop_times.extend(st for st in self.stops.get(who, ()) if st <= moment)
+        stop_times.extend(st for st in getattr(self, "stops", {}).get(who, ()) if st <= moment)
         if not stop_times:
             return False
         latest_stop = max(stop_times)
@@ -1512,7 +1533,7 @@ class Evidence:
         ]
         if near:
             return near[0]
-        if not self.settings(who, at)[1]:
+        if self.has_affirmative_stop(who, at) or not self.settings(who, at)[1]:
             return "NotRunning"
         # A HOLD lasts until the strategy restarts. Plain-text connection lines also print at every
         # start, so only wire events count as a lost connection.
@@ -2116,8 +2137,40 @@ def audit(db, *, bars=None, days="all", through=None, legacy=(), calendar_path=N
 # ---------- reading and rendering ----------
 
 
-def select(doc, *, start=None, end=None, firm=None, bot=None):
-    """The same document for a narrower report, with its totals recomputed."""
+def _single_doc_uncovered(scope, start, end):
+    """Return uncovered intervals when [start, end] extends outside a single audit document's scope."""
+    if start is None and end is None:
+        return []
+    req_start = start or date.min
+    req_end = end or datetime.now(schema.CT).date()
+    try:
+        src_first = date.min if scope.get("from") is None else date.fromisoformat(scope["from"])
+        src_last = date.fromisoformat(scope["through"])
+    except (KeyError, TypeError, ValueError):
+        return [{"from": start.isoformat() if start else None, "through": req_end.isoformat()}]
+    if src_first > src_last or src_last < req_start or src_first > req_end:
+        return [{"from": start.isoformat() if start else None, "through": req_end.isoformat()}]
+    gaps = []
+    if src_first > req_start:
+        gaps.append(
+            {"from": None if req_start == date.min else req_start.isoformat(), "through": (src_first - timedelta(days=1)).isoformat()}
+        )
+    if src_last < req_end:
+        gaps.append({"from": (src_last + timedelta(days=1)).isoformat(), "through": req_end.isoformat()})
+    return gaps
+
+
+def select(
+    doc,
+    *,
+    start=None,
+    end=None,
+    firm=None,
+    bot=None,
+    uncovered_intervals=None,
+    effective_through=None,
+):
+    """The same document for a narrower report, with its totals and coverage metadata recomputed."""
     sessions = [
         s
         for s in doc["sessions"]
@@ -2126,7 +2179,50 @@ def select(doc, *, start=None, end=None, firm=None, bot=None):
         and firm in (None, s["firm"])
         and bot in (None, s["bot"])
     ]
-    return rounded({**doc, "sessions": sessions, "summary": summarize(sessions)})
+    orig_scope = doc.get("scope") or {}
+    source_from = orig_scope.get("source_from", orig_scope.get("from"))
+    source_through = orig_scope.get("source_through", orig_scope.get("through"))
+    requested_from = start.isoformat() if start is not None else source_from
+    requested_through = end.isoformat() if end is not None else source_through
+    gaps = (
+        list(uncovered_intervals)
+        if uncovered_intervals is not None
+        else _single_doc_uncovered(orig_scope, start, end)
+    )
+    if effective_through is not None:
+        eff_through = effective_through
+    elif isinstance(source_through, str) and source_through:
+        disjoint = (
+            (source_from is not None and requested_through is not None and requested_through < source_from)
+            or (requested_from is not None and requested_from > source_through)
+        )
+        if disjoint:
+            eff_through = None
+        elif requested_through is not None:
+            eff_through = min(requested_through, source_through)
+        else:
+            eff_through = source_through
+    else:
+        eff_through = None
+
+    summary = summarize(sessions)
+    summary["coverage_complete"] = not gaps
+    summary["coverage_uncovered"] = gaps
+    if gaps and summary["parity_status"] == "OK" and summary["sessions"] == 0:
+        summary["parity_status"] = "UNCOVERED"
+
+    new_scope = {
+        **orig_scope,
+        "through": eff_through if eff_through is not None else source_through,
+        "requested_from": requested_from,
+        "requested_through": requested_through,
+        "effective_through": eff_through,
+        "source_from": source_from,
+        "source_through": source_through,
+        "source_generated_utc": orig_scope.get("source_generated_utc", doc.get("generatedUtc")),
+        "coverage_uncovered": gaps,
+    }
+    return rounded({**doc, "scope": new_scope, "sessions": sessions, "summary": summary})
 
 
 def load(path):
@@ -2173,14 +2269,32 @@ def verdict(session, row):
 def section(doc):
     """Markdown lines shared by the daily report and --markdown."""
     s, bars = doc["summary"], doc["bars"] or {}
+    scope = doc.get("scope") or {}
     n, tail = s["counts"], s["trailing_30"]
     ticks = "{:+.2f}"
     waiting = n["PENDING"] + n["PENDING_LIVE_LOG"]
     booked, settled = s["booked_trades"], s["settlement_confirmed_trades"]
     unsettled = s["unsettled_trades"]
+    eff_through = scope["effective_through"] if "effective_through" in scope else scope.get("through")
+    req_through = scope.get("requested_through")
+    src_through = scope.get("source_through")
+    cov_note = []
+    if req_through and req_through != eff_through:
+        cov_note.append(f"requested through {req_through}")
+    if src_through and src_through != eff_through and src_through != req_through:
+        cov_note.append(f"source through {src_through}")
+    cov_suffix = f" ({'; '.join(cov_note)})" if cov_note else ""
     lines = [
-        f"**Parity {s['parity_status']}** · {s['audited_sessions']} of {s['sessions']} sessions audited through {doc['scope']['through']} · bars through {bars.get('through') or '—'}",
+        f"**Parity {s['parity_status']}** · {s['audited_sessions']} of {s['sessions']} sessions audited through {eff_through or '—'}{cov_suffix} · bars through {bars.get('through') or '—'}",
         "",
+        *(
+            [
+                "- Incomplete historical audit coverage · uncovered intervals: "
+                + ", ".join(f"{g.get('from') or 'start'}..{g['through']}" for g in scope["coverage_uncovered"])
+            ]
+            if scope.get("coverage_uncovered")
+            else []
+        ),
         f"- Matched {n['MATCHED']} · missed {n['MISSED_BLOCKED']} for a known reason, {n['MISSED_UNEXPLAINED']} unexplained · phantom {n['PHANTOM_SIGNAL']} · waiting for evidence {waiting}",
         f"- Booked trades {booked} · durable settlement confirmed {settled} · unsettled {unsettled} · unproven {booked - settled - unsettled}",
         f"- VORB entry **{s['vorb_entry_regime']}** · mean {show(s['mean_vorb_entry_ticks'], ticks)} ticks (normal {ARCHIVE_NORMAL_TICKS['vorb_entry']:+.1f}) on {s['vorb_entry_measured']} measured of {s['vorb_fills']} fills · last 30 fills {tail['vorb_entry_regime']}",
