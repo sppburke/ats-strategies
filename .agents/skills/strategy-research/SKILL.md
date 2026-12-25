@@ -38,7 +38,7 @@ Adapt worker compute budget, mission structure, and freezing discipline to the a
 
 ## 2. Explain the Mechanism First, Anti-Amnesia Priors & Literature Search (`DEV_TRAIN_PRIORS.md` + `~/git/academic-papers`)
 
-1. **Read `research-harness/packs/DEV_TRAIN_PRIORS.md` FIRST** (strictly `<= 2023-12-31`, including its Alpha Anatomy / How Our Live Alpha Works section when present) so you inherit every verified payoff mechanic, data-hygiene rule, closed dead-end, and open structural clue without burning minutes rediscovering solved facts.
+1. **Read `research-harness/packs/DEV_TRAIN_PRIORS.md` FIRST** (strictly `<= 2023-12-31`, starting with Section 0 "How Our Live Alpha Works") so you inherit every verified live-alpha mechanism, payoff rule, data-hygiene rule, closed dead-end, and open structural clue without burning minutes rediscovering solved facts.
 2. **Mandatory "Explain the Mechanism First" gate (BEFORE writing strategy code):** Query the local read-only `14,214`-document quantitative library first, then write a concise mechanism section in `HYPOTHESIS.md` / `RESULT.md` answering four concrete questions before running any strategy search:
    - **How live alpha works in this window:** Explain how `VORB` and/or `VBreak2` generate or leak edge in your target window, and prove by construction how your rule avoids displacing winning legs (`VORB` `+27 R/yr`, `VBreak2` long `+34.4 R/yr` in `2020–2023`) or explicitly earns well above the displaced leg budget.
    - **Economic mechanism & counterparty:** State who takes the other side (e.g., forced hedging, benchmark rebalancing, institutional execution flow) and why that flow creates persistent price impact after `1`-bar entry delay and costs.
@@ -81,4 +81,4 @@ If no candidate beats the development bar, leave no `REGISTRATION.sha256`, recor
 
 ## 5. Worker concurrency & resource rules
 
-Launch Stage-1 `strategy-research` workers via `research-harness/scripts/run_phase1_worker.sh --phase phase1 --dev-train --runner claude --concurrency <N>` or `--runner claude-da` (Claude Opus 5.6 max, currently locked to **`N = 1` simultaneous Opus 5.6 max research agent** per owner directive, automatically unlocking `90m` / `8` cores / `12G` RAM for maximum loop depth) or `--runner multicodex` when quota is available, preserving `sandbox.sh` CPU/RAM/disk headroom limits (`--min-mem-gib 10`) and clean scratch hygiene.
+Launch Stage-1 `strategy-research` workers via `research-harness/scripts/run_phase1_worker.sh --phase phase1 --dev-train --runner multicodex --concurrency <N>` (generic, unpinned `multicodex exec`, currently locked to **`N = 1` simultaneous research agent** per owner directive, automatically unlocking `90m` / `8` cores / `12G` RAM for maximum loop depth; `--runner claude` / `--runner claude-da` Opus 5.6 max remain available when needed), preserving `sandbox.sh` CPU/RAM/disk headroom limits (`--min-mem-gib 10`) and clean scratch hygiene.
