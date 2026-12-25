@@ -17,6 +17,7 @@ import math
 import os
 from pathlib import Path
 import re
+import secrets
 import subprocess
 import sys
 from typing import Any
@@ -112,28 +113,50 @@ def _resolve_contained_path(state_root: Path, relpath: Path, label: str) -> Path
     return resolved
 
 
-def _ledger_paths(state_root: Path, study_id: str) -> tuple[Path, Path, Path, Path]:
-    sid = _validate_study_id(study_id)
+def _validate_contained_output_dir(state_root: Path, *, create: bool) -> Path:
     folder = state_root / LEDGER_SUBDIR
-    return (
-        folder,
-        folder / f"{sid}.lock",
-        folder / f"{sid}.jsonl",
-        folder / f"{sid}.head.json",
-    )
+    if folder.is_symlink():
+        raise ValueError(f"Output directory cannot be a symlink: {folder}")
+    resolved = folder.resolve()
+    if not resolved.is_relative_to(state_root):
+        raise ValueError(f"Output directory escapes state_root: {folder}")
+    _check_not_research_path(resolved, "shadow_forward_dir")
+    if create:
+        if folder.exists() and not folder.is_dir():
+            raise ValueError(f"Output path exists and is not a directory: {folder}")
+        folder.mkdir(mode=0o700, parents=False, exist_ok=True)
+        if folder.is_symlink() or folder.resolve() != resolved:
+            raise ValueError(f"Output directory changed unexpectedly during creation: {folder}")
+        os.chmod(folder, 0o700)
+    return folder
 
 
-def _ensure_private_dir(folder: Path) -> None:
-    folder.mkdir(parents=True, exist_ok=True)
-    os.chmod(folder, 0o700)
+def _validate_output_file(state_root: Path, folder: Path, path: Path, label: str) -> Path:
+    if path.is_symlink():
+        raise ValueError(f"{label} cannot be a symlink: {path}")
+    resolved = path.resolve()
+    folder_resolved = folder.resolve()
+    if not resolved.is_relative_to(folder_resolved) or not resolved.is_relative_to(state_root):
+        raise ValueError(f"{label} escapes private shadow_forward directory: {path}")
+    _check_not_research_path(resolved, label)
+    return path
+
+
+def _ledger_paths(state_root: Path, study_id: str, *, create_dir: bool = False) -> tuple[Path, Path, Path, Path]:
+    sid = _validate_study_id(study_id)
+    folder = _validate_contained_output_dir(state_root, create=create_dir)
+    lock_path = _validate_output_file(state_root, folder, folder / f"{sid}.lock", "lock_file")
+    ledger_path = _validate_output_file(state_root, folder, folder / f"{sid}.jsonl", "ledger_file")
+    head_path = _validate_output_file(state_root, folder, folder / f"{sid}.head.json", "head_receipt")
+    return folder, lock_path, ledger_path, head_path
 
 
 @contextmanager
 def _study_lock(state_root: Path, study_id: str):
-    folder, lock_path, _, _ = _ledger_paths(state_root, study_id)
-    _ensure_private_dir(folder)
-    fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
-    os.chmod(lock_path, 0o600)
+    _, lock_path, _, _ = _ledger_paths(state_root, study_id, create_dir=True)
+    flags = os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(lock_path, flags, 0o600)
+    os.fchmod(fd, 0o600)
     with os.fdopen(fd, "a+b") as lock_file:
         fcntl.flock(lock_file, fcntl.LOCK_EX)
         try:
@@ -143,9 +166,12 @@ def _study_lock(state_root: Path, study_id: str):
 
 
 def _atomic_write_json_private(path: Path, payload: dict[str, Any]) -> None:
-    tmp = path.with_suffix(path.suffix + f".tmp.{os.getpid()}")
+    if path.is_symlink():
+        raise ValueError(f"Refusing to write private JSON to symlink: {path}")
     raw = (json.dumps(payload, sort_keys=True, indent=2, allow_nan=False) + "\n").encode("utf-8")
-    fd = os.open(tmp, os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
+    tmp = path.with_suffix(f"{path.suffix}.tmp.{os.getpid()}.{secrets.token_hex(6)}")
+    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(tmp, flags, 0o600)
     try:
         with os.fdopen(fd, "wb") as handle:
             handle.write(raw)
@@ -160,6 +186,8 @@ def _atomic_write_json_private(path: Path, payload: dict[str, Any]) -> None:
 
 
 def _append_ledger_row(ledger_path: Path, rows: list[dict[str, Any]], fields: dict[str, Any]) -> dict[str, Any]:
+    if ledger_path.is_symlink():
+        raise ValueError(f"Refusing to append to symlinked ledger: {ledger_path}")
     row: dict[str, Any] = {
         "seq": len(rows),
         "utc": _utc_now().isoformat(timespec="seconds"),
@@ -169,12 +197,14 @@ def _append_ledger_row(ledger_path: Path, rows: list[dict[str, Any]], fields: di
     row = json.loads(json.dumps(row, sort_keys=True, allow_nan=False))
     row["entry_hash"] = stats._hash(row)
     line = (json.dumps(row, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
-    fd = os.open(ledger_path, os.O_CREAT | os.O_RDWR | os.O_APPEND, 0o600)
-    os.chmod(ledger_path, 0o600)
+    flags = os.O_CREAT | os.O_RDWR | os.O_APPEND | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(ledger_path, flags, 0o600)
+    os.fchmod(fd, 0o600)
     with os.fdopen(fd, "a+b", buffering=0) as handle:
         end = handle.seek(0, os.SEEK_END)
         if handle.write(line) != len(line):
             handle.truncate(end)
+            os.fsync(handle.fileno())
             raise OSError("shadow_forward ledger write truncated and rolled back")
         os.fsync(handle.fileno())
     return row
@@ -192,6 +222,32 @@ def _head_receipt(study_id: str, prereg_sha256: str, tip: dict[str, Any]) -> dic
         "last_accepted_as_of_date": tip.get("last_accepted_as_of_date"),
         "entry_hash": tip["entry_hash"],
     }
+
+
+def _append_and_commit_head(
+    ledger_path: Path,
+    head_path: Path,
+    rows: list[dict[str, Any]],
+    fields: dict[str, Any],
+    *,
+    study_id: str,
+    prereg_sha256: str,
+) -> dict[str, Any]:
+    """Append one chained row and atomically replace .head.json, rolling back the row on receipt failure."""
+    existed = ledger_path.exists()
+    prev_size = ledger_path.stat().st_size if existed else 0
+    row = _append_ledger_row(ledger_path, rows, fields)
+    try:
+        _atomic_write_json_private(head_path, _head_receipt(study_id, prereg_sha256, row))
+    except Exception:
+        if existed:
+            with open(ledger_path, "r+b", buffering=0) as handle:
+                handle.truncate(prev_size)
+                os.fsync(handle.fileno())
+        elif ledger_path.exists():
+            ledger_path.unlink()
+        raise
+    return row
 
 
 def _clean_code_version() -> str:
@@ -224,6 +280,7 @@ def _policy_from_dict(doc: dict[str, Any]) -> fleet_sim.FleetPolicy:
 
 
 def _load_reservation_overrides(res_path: str | Path, arm: str) -> tuple[dict[str, Any], dict[str, str]]:
+    """Load policy-only overrides from a git-tracked, clean Phase-1 LucidPro MNQ reservation JSON."""
     if not arm:
         raise ValueError("--arm is required with --reservation-file")
     packs_root = (data.ROOT / "packs").resolve()
@@ -255,6 +312,8 @@ def _load_reservation_overrides(res_path: str | Path, arm: str) -> tuple[dict[st
         raise ValueError(f"Reservation file missing arm_policies mapping: {rel}")
     if arm not in payload["arm_policies"]:
         raise ValueError(f"Arm {arm!r} not found in reservation arm_policies: {sorted(payload['arm_policies'])}")
+    # Refuse non-empty param_grid entries on reservation import so signal-altering arms cannot be treated as policy-only;
+    # policy-only controls from mixed-arm reservations can still be passed explicitly via --candidate-policy-json.
     param_grid = payload.get("param_grid")
     if isinstance(param_grid, dict) and arm in param_grid and param_grid[arm]:
         raise ValueError(f"Arm {arm!r} has non-empty signal parameters; shadow_forward supports policy-only candidates")
@@ -422,8 +481,9 @@ def register_study(
             start_date=start_date,
         )
         prereg_sha = _compute_prereg_sha256(prereg_payload)
-        row = _append_ledger_row(
+        return _append_and_commit_head(
             ledger_path,
+            head_path,
             [],
             {
                 "event": "PREREGISTER",
@@ -442,9 +502,9 @@ def register_study(
                 "forward_signals_verified": 0,
                 "trading_mode": "unknown_from_masked_audit",
             },
+            study_id=sid,
+            prereg_sha256=prereg_sha,
         )
-        _atomic_write_json_private(head_path, _head_receipt(sid, prereg_sha, row))
-        return row
 
 
 def _verify_loaded_study(root: Path, study_id: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -636,19 +696,15 @@ def _bars_prefix_sha256(grid: data.BarGrid, through_date: str) -> str:
     return h.hexdigest()
 
 
-def _run_scenario(
+def _price_tables(
     grid: data.BarGrid,
     A: np.ndarray,
     eo: np.ndarray,
     E: np.ndarray,
-    forward_indices: np.ndarray,
-    incumbent: fleet_sim.FleetPolicy,
-    candidate: fleet_sim.FleetPolicy,
     *,
     friction: studies.Friction,
-    eval_fee: float,
     rt_fee: float,
-) -> tuple[fleet_sim.FleetResult, fleet_sim.FleetResult]:
+) -> tuple[np.ndarray, fleet_sim.EvalOutcomes]:
     entry_t, timed_t, stop_t = studies._leg_slip_arrays(friction)
     zeros = np.zeros((len(grid.dates), 4), dtype=np.float64)
     paths = fleet_sim.precompute_funded_paths(
@@ -659,11 +715,7 @@ def _run_scenario(
         grid.O, grid.H, grid.L, grid.C, grid.session_end, A, eo, E,
         entry_t, timed_t, stop_t, zeros, False, rt_fee,
     )
-    ctrl_pol = studies.staff(incumbent, "lucid", friction)._replace(lucid_eval_fee=eval_fee, real_rt_fee=rt_fee)
-    cand_pol = studies.staff(candidate, "lucid", friction)._replace(lucid_eval_fee=eval_fee, real_rt_fee=rt_fee)
-    ctrl_res = fleet_sim.simulate_fleet_path(forward_indices, A, eo, E, paths, evals, ctrl_pol)
-    cand_res = fleet_sim.simulate_fleet_path(forward_indices, A, eo, E, paths, evals, cand_pol)
-    return ctrl_res, cand_res
+    return paths, evals
 
 
 def _fleet_metrics(res: fleet_sim.FleetResult, opening_wallet: float) -> dict[str, float]:
@@ -692,26 +744,45 @@ def _evaluate_scenarios_snapshot(
     forward_indices: np.ndarray,
     incumbent: fleet_sim.FleetPolicy,
     candidate: fleet_sim.FleetPolicy,
-) -> dict[str, dict[str, Any]]:
-    out: dict[str, dict[str, Any]] = {}
+    *,
+    interim_indices: np.ndarray | None = None,
+) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]] | None]:
+    """Price each decision scenario once and replay full (and optional 126-session interim) horizons."""
+    full_out: dict[str, dict[str, Any]] = {}
+    interim_out: dict[str, dict[str, Any]] | None = {} if interim_indices is not None else None
     for name, cfg in SCENARIO_SPECS:
         friction = studies.Friction(cfg["rt_fee"], cfg["slip_ticks"], cfg["slip_ticks"])
-        ctrl_res, cand_res = _run_scenario(
-            grid, A, eo, E, forward_indices, incumbent, candidate,
-            friction=friction, eval_fee=cfg["eval_fee"], rt_fee=cfg["rt_fee"],
+        paths, evals = _price_tables(grid, A, eo, E, friction=friction, rt_fee=cfg["rt_fee"])
+        ctrl_pol = studies.staff(incumbent, "lucid", friction)._replace(
+            lucid_eval_fee=cfg["eval_fee"], real_rt_fee=cfg["rt_fee"]
         )
-        ctrl_m = _fleet_metrics(ctrl_res, incumbent.opening_wallet)
-        cand_m = _fleet_metrics(cand_res, candidate.opening_wallet)
-        out[name] = {
-            "eval_fee": cfg["eval_fee"],
-            "rt_fee": cfg["rt_fee"],
-            "slip_ticks": cfg["slip_ticks"],
-            "outlay_cap": cfg["outlay_cap"],
-            "incumbent": ctrl_m,
-            "candidate": cand_m,
-            "delta_net_after_tax_cash": float(cand_m["net_after_tax_cash"] - ctrl_m["net_after_tax_cash"]),
-        }
-    return out
+        cand_pol = studies.staff(candidate, "lucid", friction)._replace(
+            lucid_eval_fee=cfg["eval_fee"], real_rt_fee=cfg["rt_fee"]
+        )
+        for target_idx, bucket in (
+            (forward_indices, full_out),
+            (interim_indices, interim_out),
+        ):
+            if target_idx is None or bucket is None:
+                continue
+            ctrl_m = _fleet_metrics(
+                fleet_sim.simulate_fleet_path(target_idx, A, eo, E, paths, evals, ctrl_pol),
+                incumbent.opening_wallet,
+            )
+            cand_m = _fleet_metrics(
+                fleet_sim.simulate_fleet_path(target_idx, A, eo, E, paths, evals, cand_pol),
+                candidate.opening_wallet,
+            )
+            bucket[name] = {
+                "eval_fee": cfg["eval_fee"],
+                "rt_fee": cfg["rt_fee"],
+                "slip_ticks": cfg["slip_ticks"],
+                "outlay_cap": cfg["outlay_cap"],
+                "incumbent": ctrl_m,
+                "candidate": cand_m,
+                "delta_net_after_tax_cash": float(cand_m["net_after_tax_cash"] - ctrl_m["net_after_tax_cash"]),
+            }
+    return full_out, interim_out
 
 
 def _diagnostic_measured_replay(
@@ -737,12 +808,17 @@ def _diagnostic_measured_replay(
         vorb_timed_ticks=vorb_x, vbreak2_timed_ticks=vb2_x,
         vorb_stop_ticks=vorb_x, vbreak2_stop_ticks=vb2_x,
     )
-    ctrl_res, cand_res = _run_scenario(
-        grid, A, eo, E, forward_indices, incumbent, candidate,
-        friction=friction, eval_fee=LUCID_STANDARD_FEE, rt_fee=1.0,
+    paths, evals = _price_tables(grid, A, eo, E, friction=friction, rt_fee=1.0)
+    ctrl_pol = studies.staff(incumbent, "lucid", friction)._replace(lucid_eval_fee=LUCID_STANDARD_FEE, real_rt_fee=1.0)
+    cand_pol = studies.staff(candidate, "lucid", friction)._replace(lucid_eval_fee=LUCID_STANDARD_FEE, real_rt_fee=1.0)
+    ctrl_m = _fleet_metrics(
+        fleet_sim.simulate_fleet_path(forward_indices, A, eo, E, paths, evals, ctrl_pol),
+        incumbent.opening_wallet,
     )
-    ctrl_m = _fleet_metrics(ctrl_res, incumbent.opening_wallet)
-    cand_m = _fleet_metrics(cand_res, candidate.opening_wallet)
+    cand_m = _fleet_metrics(
+        fleet_sim.simulate_fleet_path(forward_indices, A, eo, E, paths, evals, cand_pol),
+        candidate.opening_wallet,
+    )
     return {
         "decision_bearing": False,
         "vorb_entry_ticks": vorb_e,
@@ -815,9 +891,12 @@ def evaluate_study(
             raw_grid, raw_max_day=raw_max_day, drift_last_complete=drift_last_complete
         )
 
-        # Restrict to sessions on or before the effective upper date bound before checking finality.
+        # Restrict to sessions within the effective date horizon after computing finality from full bar history.
         upper_bound = terminal_date if through is None else min(through, terminal_date)
         bounded_indices = [i for i, d in enumerate(raw_grid.dates) if d <= upper_bound]
+        finalized_warmup_idx = [
+            i for i in bounded_indices if raw_grid.dates[i] < start_date and final_flags[i]
+        ]
         finalized_forward_idx = [
             i for i in bounded_indices if raw_grid.dates[i] >= start_date and final_flags[i]
         ]
@@ -827,15 +906,14 @@ def evaluate_study(
                 raise ValueError(
                     f"Cannot revert started study {sid} (last_accepted_as_of_date={last_accepted_as_of}) to PENDING_START"
                 )
-            warmup_idx = [i for i in bounded_indices if raw_grid.dates[i] < start_date]
             vorb_n, yard_n = (
-                _count_warmup_readiness(_slice_grid(raw_grid, warmup_idx), start_date)
-                if warmup_idx
+                _count_warmup_readiness(_slice_grid(raw_grid, finalized_warmup_idx), start_date)
+                if finalized_warmup_idx
                 else (0, 0)
             )
             if vorb_n < WARMUP_VORB_MIN_SESSIONS or yard_n < WARMUP_YARDSTICK_MIN_SESSIONS:
                 raise ValueError(
-                    f"Insufficient warm-up history before {start_date}: "
+                    f"Insufficient finalized warm-up history before {start_date}: "
                     f"vorb_completed={vorb_n} (< {WARMUP_VORB_MIN_SESSIONS}), "
                     f"yardstick_cash={yard_n} (< {WARMUP_YARDSTICK_MIN_SESSIONS})"
                 )
@@ -860,15 +938,14 @@ def evaluate_study(
                 f"Backward evaluation refused: finalized as_of_date {as_of_date} < last_accepted_as_of_date {last_accepted_as_of}"
             )
 
-        # Exclude incomplete trailing sessions past as_of_date BEFORE building indicators.
-        scored_keep_idx = [i for i in bounded_indices if i <= last_fwd_raw_idx]
-        scored_grid = _slice_grid(raw_grid, scored_keep_idx)
-        scored_final = [final_flags[i] for i in scored_keep_idx]
+        # Keep only finalized warm-up and finalized forward sessions so incomplete sessions never enter indicators.
+        finalized_keep_idx = finalized_warmup_idx + finalized_forward_idx
+        scored_grid = _slice_grid(raw_grid, finalized_keep_idx)
 
         vorb_n, yard_n = _count_warmup_readiness(scored_grid, start_date)
         if vorb_n < WARMUP_VORB_MIN_SESSIONS or yard_n < WARMUP_YARDSTICK_MIN_SESSIONS:
             raise ValueError(
-                f"Insufficient warm-up history before {start_date}: "
+                f"Insufficient finalized warm-up history before {start_date}: "
                 f"vorb_completed={vorb_n} (< {WARMUP_VORB_MIN_SESSIONS}), "
                 f"yardstick_cash={yard_n} (< {WARMUP_YARDSTICK_MIN_SESSIONS})"
             )
@@ -885,41 +962,18 @@ def evaluate_study(
             if reason not in fail_reasons:
                 fail_reasons.append(reason)
 
-        # Interior session gap check across eligible calendar trading weekdays in [start_date, as_of_date].
         expected_window = [d for d in eligible_252 if d <= as_of_date]
-        finalized_by_date = {d: ok for d, ok in zip(scored_grid.dates, scored_final)}
-        missing_or_incomplete = [d for d in expected_window if not finalized_by_date.get(d, False)]
+        finalized_fwd_dates = {raw_grid.dates[i] for i in finalized_forward_idx}
+        missing_or_incomplete = [d for d in expected_window if d not in finalized_fwd_dates]
         if missing_or_incomplete:
             _add_hold("INTERIOR_SESSION_GAP")
 
         expected_end_dt = _expected_bar_end_ct(as_of_date, int(scored_grid.session_end[-1]))
         if drift_doc is None:
             _add_hold("MISSING_DRIFT_AUDIT")
-            drift_summary = {
-                "firm": "lucid",
-                "start_date": start_date,
-                "end_date": as_of_date,
-                "trading_mode": "unknown_from_masked_audit",
-                "active_sessions": 0,
-                "unaudited_sessions": 0,
-                "parity_mismatches": 0,
-                "pending_trade_count": 0,
-                "unsettled_trade_count": 0,
-                "path_divergence_count": 0,
-                "forward_signals_verified": 0,
-                "complete_rt_fills": 0,
-                "mean_fill_total_ticks": None,
-                "overall_slip_regime": "NO_DATA",
-                "per_slot_measured_slip": {
-                    "VBreak2": {"signals": 0, "mean_entry_ticks": None, "mean_exit_ticks": None},
-                    "VORB": {"signals": 0, "mean_entry_ticks": None, "mean_exit_ticks": None},
-                },
-                "hold_reasons": ["MISSING_DRIFT_AUDIT"],
-                "fail_reasons": [],
-                "prefix_semantic_sha256": hashlib.sha256(b"MISSING_DRIFT_AUDIT").hexdigest(),
-                "bars_last_complete_session": None,
-                "bars_through": None,
-            }
+            drift_summary = tbbo.empty_forward_drift_summary(
+                firm="lucid", start_date=start_date, end_date=as_of_date, hold_reasons=["MISSING_DRIFT_AUDIT"]
+            )
         else:
             drift_summary = tbbo.summarize_qualified_forward_drift(
                 drift_doc,
@@ -933,11 +987,12 @@ def evaluate_study(
             for reason in drift_summary["fail_reasons"]:
                 _add_fail(reason)
 
-        # Verify historical prefix immutability across both same-date and later-date evaluations.
+        # Verify historical prefix immutability BEFORE scoring or failing on revised evidence.
+        historical_prefix_changed = False
         if last_accepted_as_of is not None:
             prefix_bars_now = _bars_prefix_sha256(scored_grid, last_accepted_as_of)
             if prefix_bars_now != last_accepted_bars_sha:
-                _add_hold("HISTORICAL_PREFIX_CHANGED")
+                historical_prefix_changed = True
             elif drift_doc is not None and last_accepted_drift_sha is not None:
                 prefix_drift_now = tbbo.summarize_qualified_forward_drift(
                     drift_doc,
@@ -947,39 +1002,47 @@ def evaluate_study(
                     expected_bar_end_ct=None,
                 )["prefix_semantic_sha256"]
                 if prefix_drift_now != last_accepted_drift_sha:
-                    _add_hold("HISTORICAL_PREFIX_CHANGED")
+                    historical_prefix_changed = True
+            if historical_prefix_changed:
+                _add_hold("HISTORICAL_PREFIX_CHANGED")
 
-        A = signals.compute_yardstick(scored_grid)
-        eo, E = signals.build_events(scored_grid, include_s6=False, suppress_shortened_vb2=True)
         forward_indices = np.array(
             [i for i, d in enumerate(scored_grid.dates) if d >= start_date], dtype=np.int64
         )
         n_forward = int(forward_indices.size)
-        scenarios = _evaluate_scenarios_snapshot(scored_grid, A, eo, E, forward_indices, incumbent, candidate)
-        diag_replay = _diagnostic_measured_replay(
-            scored_grid, A, eo, E, forward_indices, incumbent, candidate, drift_summary["per_slot_measured_slip"]
-        )
-
+        scenarios: dict[str, dict[str, Any]] = {}
         interim_126_report: dict[str, Any] | None = None
-        if n_forward >= INTERIM_SESSIONS and not missing_or_incomplete:
-            interim_scenarios = _evaluate_scenarios_snapshot(
-                scored_grid, A, eo, E, forward_indices[:INTERIM_SESSIONS], incumbent, candidate
-            )
-            interim_126_report = {
-                "sessions": INTERIM_SESSIONS,
-                "as_of_date": scored_grid.dates[int(forward_indices[INTERIM_SESSIONS - 1])],
-                "scenarios": interim_scenarios,
-            }
+        diag_replay: dict[str, Any] | None = None
 
-        for sc_name, sc in scenarios.items():
-            cand = sc["candidate"]
-            if cand["ruined"] > 0.0:
-                _add_fail(f"CANDIDATE_RUIN:{sc_name}")
-            if cand["realized_outlay"] > sc["outlay_cap"] + OUTLAY_TOLERANCE:
-                _add_fail(f"OUTLAY_CAP_BREACH:{sc_name}")
+        # Gate financial simulation on a complete, unmutated forward timeline so incomplete sessions
+        # never crash bracket walks or trigger irreversible failures on corrupted inputs.
+        if not missing_or_incomplete and not historical_prefix_changed:
+            A = signals.compute_yardstick(scored_grid)
+            eo, E = signals.build_events(scored_grid, include_s6=False, suppress_shortened_vb2=True)
+            interim_idx = forward_indices[:INTERIM_SESSIONS] if n_forward >= INTERIM_SESSIONS else None
+            scenarios, interim_scenarios = _evaluate_scenarios_snapshot(
+                scored_grid, A, eo, E, forward_indices, incumbent, candidate, interim_indices=interim_idx
+            )
+            if interim_scenarios is not None:
+                interim_126_report = {
+                    "sessions": INTERIM_SESSIONS,
+                    "as_of_date": scored_grid.dates[int(forward_indices[INTERIM_SESSIONS - 1])],
+                    "scenarios": interim_scenarios,
+                }
+            diag_replay = _diagnostic_measured_replay(
+                scored_grid, A, eo, E, forward_indices, incumbent, candidate, drift_summary["per_slot_measured_slip"]
+            )
+            for sc_name, sc in scenarios.items():
+                cand = sc["candidate"]
+                if cand["ruined"] > 0.0:
+                    _add_fail(f"CANDIDATE_RUIN:{sc_name}")
+                if cand["realized_outlay"] > sc["outlay_cap"] + OUTLAY_TOLERANCE:
+                    _add_fail(f"OUTLAY_CAP_BREACH:{sc_name}")
 
         verified_signals = int(drift_summary["forward_signals_verified"])
-        if fail_reasons:
+        if historical_prefix_changed:
+            status = "HOLD"
+        elif fail_reasons:
             status = "FAILED"
         elif hold_reasons:
             status = "HOLD"
@@ -1008,12 +1071,10 @@ def evaluate_study(
             and tip.get("as_of_date") == as_of_date
             and tip.get("bars_prefix_sha256") == bars_prefix_sha
             and tip.get("drift_semantic_sha256") == drift_semantic_sha
-            and tip.get("hold_reasons") == hold_reasons
-            and tip.get("fail_reasons") == fail_reasons
         ):
             return {**tip, "appended": False}
 
-        # Preserve last_accepted_* on HOLD so delayed settlement or stale audits recover cleanly.
+        # Preserve last_accepted_* on HOLD so delayed settlement, stale audits, or reverted history recover cleanly.
         if status == "HOLD":
             next_acc_date = last_accepted_as_of
             next_acc_bars = last_accepted_bars_sha
@@ -1024,8 +1085,9 @@ def evaluate_study(
             next_acc_drift = drift_semantic_sha
 
         _, _, ledger_path, head_path = _ledger_paths(root, sid)
-        row = _append_ledger_row(
+        row = _append_and_commit_head(
             ledger_path,
+            head_path,
             rows,
             {
                 "event": "EVALUATE",
@@ -1052,8 +1114,9 @@ def evaluate_study(
                 "interim_126_report": interim_126_report,
                 "diagnostic_measured_replay": diag_replay,
             },
+            study_id=sid,
+            prereg_sha256=prereg_sha,
         )
-        _atomic_write_json_private(head_path, _head_receipt(sid, prereg_sha, row))
         return {**row, "appended": True}
 
 

@@ -49,11 +49,11 @@ For a committed study, add `--study-script run_study.py --mechanism "$KEY" --par
 
 ## 2. The 10+1 slot architecture and closed dead-ends
 
-| Slot(s) | Share | Role across Phases 1–3 |
+| Slot(s) | Share | Role (Phase 1 active now; Phases 2–3 pre-staged / dormant until owner pivot) |
 |---|---:|---|
-| **Slots 1–4** | **40% (`Deeper`)** | Test structural changes to incumbent mechanisms and fleet coordination on MNQ, or preregister a standalone transfer to MES or MGC with the same family spending. |
-| **Slots 5–8** | **40% (`Adjacent`)** | Explore alternate windows, retest timing and volatility-scaled exits on one permitted instrument under the selected firm’s rules. |
-| **Slots 9–10** | **20% (`Different`)** | Seek independent mechanisms and quantify overlap, joint downside and incremental cash. Use aligned MNQ diagnostics for Phase 3. |
+| **Slots 1–4** | **40% (`Deeper`)** | Test structural changes to incumbent mechanisms and five-slot LucidPro MNQ fleet coordination (dormant Phase 2/3 transfer paths stay untouched until owner pivot). |
+| **Slots 5–8** | **40% (`Adjacent`)** | Explore alternate windows, retest timing, and volatility-scaled exits on LucidPro MNQ (other firms/instruments remain dormant until owner pivot). |
+| **Slots 9–10** | **20% (`Different`)** | Seek independent mechanisms on LucidPro MNQ and quantify overlap, joint downside, and incremental cash (Phase 3 MES/MGC diagnostics remain dormant until owner pivot). |
 | **Slot 11** | **Special (`Forensic`)** | Continuous Claude Opus 5.6 max execution-speed, model-drift, and live-performance optimizer auditing `chi1` OS/network/CPU/NT8 hot path, logging, telemetry (`FastEval50K-FastFunded50K/tools/impl_telemetry/`, `impl_fleet/`), **1-for-1 live fills vs backtest model drift**, and **full realized vs expected strategy performance** (entry/exit timing, fill latency waterfalls, leg-separated and size-stratified slippage, actual vs modeled commissions, room/floor progression, missed/blocked signals, and any live-vs-expected execution gap to optimize). Tracks progress toward `>= 30` distinct verified `v48` fills for Gate D cost calibration, dev-cycles and deploys verified signal-identical speed/reliability upgrades during `16:00–16:50 CT` flat breaks (§7), and enforces the outcome-blind firewall (§5). |
 
 ### Closed dead-ends registry (`>= 113,231` prior MNQ trials — never re-grind)
@@ -109,7 +109,7 @@ Slot 11 (`Forensic`) operates outside research sandboxes and enforces a strict o
    - **Incumbent descendants in any slot:** Seed `>= 113,231` prior MNQ trials and label historical passes `PROVISIONAL_RETROSPECTIVE`.
    - **Novel mechanisms in any slot:** Mask all post-`2026-07-31` files AND `MNQ_m1.parquet` via `HARNESS_QUARANTINE_FILES` (verified with `test -c`).
 2. **Alpha spending and bootstrap resolution:**
-   - Charge Phase 1 (strictly `mnq_incumbent`) and all incumbent transfers to `mnq_incumbent` (at least 113,231 previous trials). Read all sibling histories before admission. A later firm or symbol never resets the family. Route genuinely independent standalone MNQ families (no incumbent policy overrides; independent non-descendant ancestry established and documented through mechanism and prior-research review against all sibling histories before registration, with the shared registry enforcing declared family membership, known mechanism continuity, prior-trial accounting, and cross-phase spending) through Phase 2 (`combined` = 5 LucidPro + 5 BoxcarPrime `FULL_DUAL_FEED`, `boxcar`, or `mffu`, zero holdout access) where only a genuinely distinct preregistered non-descendant starts at `s=1`. Keep all five closed MNQ families closed everywhere.
+   - Charge Phase 1 (sole active mission, strictly `mnq_incumbent`) and any future incumbent transfers to `mnq_incumbent` (at least 113,231 previous trials). Read all sibling histories before admission. A later firm or symbol never resets the family. When the owner explicitly re-enables dormant Phase 2 (`combined`, `boxcar`, or `mffu`, zero holdout access), genuinely independent standalone MNQ families (no incumbent policy overrides; independent non-descendant ancestry established before registration) start at `s=1` under the shared registry. Keep all five closed MNQ families closed everywhere.
    - Restrict each study to `<= 2` monotonic free parameters (`<= 4` actable arms) so `adjacent_grid_check` stays valid.
    - Require **`B >= max(1000, ceil(10 * s * (s + 1)))`** across every era and both block lengths (`L ∈ {21, 63}`) and verify unrounded Romano-Wolf `p_adj <= alpha_s = 0.10 / (s * (s + 1))`.
    - Enforce identical-input parity (`0` diffs) for Gates A and B, plus cross-feed robustness for Gate C.

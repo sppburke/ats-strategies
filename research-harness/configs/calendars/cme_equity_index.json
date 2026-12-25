@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "calendar_name": "cme_equity_index",
-  "description": "Pinned CME Equity Index (MNQ, ES, NQ, MES) early-close session endpoints in 1-indexed minutes after 17:00 CT. 2027 holiday and early-close hours are provisional pending finalized CME Group exchange notices and must be reconciled before accepting results on affected 2027 holiday dates.",
+  "description": "Pinned CME Equity Index (MNQ, ES, NQ, MES) early-close session endpoints in 1-indexed minutes after 17:00 CT. Extended 2026-12-24..2027-12-31 (verified 2026-12-24 against CME Group equity-index holiday schedules); 2027 holiday and early-close hours are provisional pending finalized CME Group exchange notices and must be reconciled before accepting results on affected 2027 holiday dates.",
   "timezone": "America/Chicago",
   "session_open_hhmm": "17:00",
   "overnight_session": true,

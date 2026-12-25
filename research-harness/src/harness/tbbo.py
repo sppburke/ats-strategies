@@ -1189,6 +1189,38 @@ def _forward_overall_slip_regime(mean_total_ticks, fills):
     return "ACT"
 
 
+def empty_forward_drift_summary(*, firm="lucid", start_date, end_date, hold_reasons=()):
+    """Canonical forward-drift summary when cumulative drift evidence is absent."""
+    reasons = list(dict.fromkeys(hold_reasons))
+    return {
+        "firm": firm,
+        "start_date": start_date,
+        "end_date": end_date,
+        "trading_mode": "unknown_from_masked_audit",
+        "active_sessions": 0,
+        "unaudited_sessions": 0,
+        "parity_mismatches": 0,
+        "pending_trade_count": 0,
+        "unsettled_trade_count": 0,
+        "path_divergence_count": 0,
+        "forward_signals_verified": 0,
+        "complete_rt_fills": 0,
+        "mean_fill_total_ticks": None,
+        "overall_slip_regime": "NO_DATA",
+        "per_slot_measured_slip": {
+            slot: {"signals": 0, "mean_entry_ticks": None, "mean_exit_ticks": None}
+            for slot in sorted(_FORWARD_CALIBRATION_SLOTS)
+        },
+        "hold_reasons": reasons,
+        "fail_reasons": [],
+        "prefix_semantic_sha256": hashlib.sha256(
+            json.dumps({"absent": True, "reasons": reasons}, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest(),
+        "bars_last_complete_session": None,
+        "bars_through": None,
+    }
+
+
 def summarize_qualified_forward_drift(
     drift_doc,
     *,

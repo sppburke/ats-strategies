@@ -457,7 +457,7 @@ The MNQ pack's Gate A found 0 differences in 373,760 fields.
 - [ ] Gate B is `PASS`, or blocked with the reason written down
 - [ ] Gate D has a cost ladder, and its status is recorded
 
-There's one exception. If no production version exists yet, Gate A is blocked, not passed. You can still go on through Phase 4 to find out whether the strategy is worth porting, but you can't open the holdout until Gate A passes.
+There's one exception. If no production version exists yet, Gate A is blocked, not passed. You can still go on through Phase 4 to find out whether the strategy is worth porting, but you can't unlock the Phase-1 holdout (`registry.unlock_holdout`) until candidate-specific Gates A, B, and C all pass.
 
 ### Phase 3. Wrapper and baseline
 
@@ -472,10 +472,10 @@ There's one exception. If no production version exists yet, Gate A is blocked, n
 | Works for | Any profile | Approved MNQ, MES and MGC combinations |
 | Settings | Capital, risk per trade, `max_units`, margin or cash, tax, drawdown limit | [`configs/firms/`](configs/firms/), slots, payout policy |
 
-The research missions below run concurrently. Their numbers are independent of the six steps in this playbook.
+Active strategy research is locked exclusively to **Phase 1 LucidPro `$50K` (`DLL_OFF`) MNQ** (`2026-12-24`); Phase 2 and Phase 3 infrastructure below remains pre-staged and dormant in code until explicit owner pivot. Mission numbers are independent of the six steps in this playbook.
 
-- Phase 1 uses `lucid_bridge.run_phase1_lucid_study` on five LucidPro MNQ accounts (incumbent descendants under `mnq_incumbent`). Phase 2 uses `prop_bridge.run_prop_study` on five BoxcarPrime, ten combined, or three MyFundedFutures MNQ accounts (including genuinely independent `s = 1` standalone MNQ families once independent ancestry is established before registration). Require the same arm to beat the unchanged incumbent and no trade.
-- Phase 3 uses standalone MES or MGC on one of those individual firms. Compare to no trade and report non-overlapping executed trades aligned with MNQ by trading date. Do not combine instruments into a portfolio.
+- **Phase 1 (active sole focus):** uses `lucid_bridge.run_phase1_lucid_study` on five LucidPro MNQ accounts (incumbent descendants under `mnq_incumbent`). **Phase 2 (pre-staged / dormant):** uses `prop_bridge.run_prop_study` on five BoxcarPrime, ten combined, or three MyFundedFutures MNQ accounts (including genuinely independent `s = 1` standalone MNQ families once independent ancestry is established before registration). Require the same arm to beat the unchanged incumbent and no trade.
+- **Phase 3 (pre-staged / dormant):** uses standalone MES or MGC on one of those individual firms. Compare to no trade and report non-overlapping executed trades aligned with MNQ by trading date. Do not combine instruments into a portfolio.
 - Use whole ticks for generic brackets and fills. Screen calendar endpoints and required minutes before indicators. Cap exits at the earliest schedule, session end, firm deadline or news flatten time. MyFundedFutures v3 uses minute 1325, with funded entries blocked six minutes before major releases and flattening five minutes before.
 - Use absolute point shifts (`relative_half_edge=False`) and level-independent rules on back-adjusted feeds. Preregister two eras, 2020–2023 and 2024 through July 2026 for MNQ and MES, or May 14, 2023 through 2024 and 2025 through July 2026 for MGC. Screen and warm each feed independently before aligning MES confirmation dates.
 
@@ -520,7 +520,7 @@ TrialLedger("packs/mes_orb/ledger/trials.jsonl").seed_prior_trials(prior_trials=
 
 For prop studies use the [phase launch instructions](README.md#concurrent-prop-studies). Bind the full design and actual file hashes before scoring, including at most two monotonic parameters and four arms. Use 252 sessions, both 21- and 63-session blocks and `B >= max(1000, 10*s*(s+1))`. Check the one-gibibyte index limit before admission.
 
-Save this direct-account example as `packs/mes_orb/run_study.py` and commit it before running the Phase 3 worker.
+Save this illustrative direct-account example (for dormant Phase 3 / direct-account onboarding when authorized) as `packs/mes_orb/run_study.py` and commit it before running its worker.
 
 ```python
 import os
@@ -633,7 +633,7 @@ Phases 2 and 3 have zero authorized looks. The existing Phase 1 veto remains sea
 
 The runner has no switch for this, on purpose. It refuses any session after the cutoff.
 
-1. Freeze. Gate A has to be `PASS` by now. Commit the code, the profile, the calendar and the one chosen arm.
+1. Freeze. Candidate-specific Gates A, B, and C must all be `PASS` by now (enforced by `registry.unlock_holdout`). Commit the code, the profile, the calendar and the one chosen arm.
 2. Register one trial in the same ledger with `preregister`, giving the real commit, the holdout file's hash and the pass rule.
 3. Get the owner's written approval (`registry.unlock_holdout`), then unmask that one file for one run.
 4. Load it with an explicit `horizon=(last_date, cutoff_utc)`. Score the frozen arm with `simulate_generic_trades` and `simulate_direct_account`.
