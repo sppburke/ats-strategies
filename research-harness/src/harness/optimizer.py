@@ -18,8 +18,43 @@ from .instruments import InstrumentSpec
 
 
 GENERIC_EVENT_COLUMNS = ("day", "dec_m", "sleeve", "side", "stop_ticks", "target_ticks", "exit_m")
+EXTENDED_GENERIC_EVENT_COLUMNS = (
+    *GENERIC_EVENT_COLUMNS, "be_trigger_ticks", "trail_ticks", "risk_scale_bps",
+)
+RISK_SCALE_BPS_BASE = 10_000
 GENERIC_PATH_COLUMNS = ("filled", "exit_m", "entry_px", "exit_px", "gross_pts", "exit_reason",
                         "stop_pts", "ambiguous")
+
+
+def normalize_generic_events(events: np.ndarray, *, pad_extended: bool = False) -> np.ndarray:
+    """Validate 7-column or optional 10-column generic events as int64 (optionally padding to 10 cols)."""
+    arr = np.asarray(events)
+    if arr.size == 0:
+        if arr.ndim == 2 and arr.shape[1] in (7, 10):
+            cols = 10 if pad_extended else arr.shape[1]
+            return np.empty((0, cols), dtype=np.int64)
+        if arr.ndim == 1 or (arr.ndim == 2 and arr.shape[1] == 0):
+            return np.empty((0, 10 if pad_extended else 7), dtype=np.int64)
+        raise ValueError(f"Expected 7 or 10 generic event columns (got shape {arr.shape})")
+    if arr.ndim != 2 or arr.shape[1] not in (7, 10):
+        raise ValueError(f"Expected 2D generic events with 7 or 10 columns (got shape {arr.shape})")
+    if not np.issubdtype(arr.dtype, np.integer):
+        if not (np.isfinite(arr).all() and np.all(arr == np.floor(arr))):
+            raise ValueError("Generic event fields must be finite integers")
+    out = arr.astype(np.int64, copy=False)
+    if out.shape[1] == 10:
+        if np.any(out[:, 7] < 0) or np.any(out[:, 8] < 0):
+            raise ValueError("be_trigger_ticks and trail_ticks must be >= 0")
+        if np.any(out[:, 9] < 1) or np.any(out[:, 9] > RISK_SCALE_BPS_BASE):
+            raise ValueError(f"risk_scale_bps must be in 1..{RISK_SCALE_BPS_BASE}")
+    elif pad_extended:
+        padded = np.empty((len(out), 10), dtype=np.int64)
+        padded[:, :7] = out
+        padded[:, 7] = 0
+        padded[:, 8] = 0
+        padded[:, 9] = RISK_SCALE_BPS_BASE
+        return padded
+    return out
 
 
 @dataclass(frozen=True)
@@ -40,19 +75,30 @@ def simulate_generic_trades(O, H, L, C, session_end, E, tick_size, slip_ticks, h
     h_shift[day, sleeve] holds either points or a fraction of the absolute opening price.
     """
     if (O.shape != H.shape or O.shape != L.shape or O.shape != C.shape or len(O) != len(session_end)
-            or np.any(session_end >= O.shape[1]) or len(h_shift) != len(O) or E.shape[1] != 7
+            or np.any(session_end >= O.shape[1]) or len(h_shift) != len(O) or (E.shape[1] != 7 and E.shape[1] != 10)
             or not isfinite(tick_size) or tick_size <= 0 or not isfinite(slip_ticks) or slip_ticks < 0
             or slip_ticks != int(slip_ticks)):
         raise ValueError("Invalid grid, events, tick size or slippage")
     paths = np.zeros((len(E), len(GENERIC_PATH_COLUMNS)))
     slip = int(slip_ticks)
+    has_ext = E.shape[1] == 10
     for k, event in enumerate(E):
         for value in event:
             if not isfinite(value) or value != int(value):
                 raise ValueError("Event fields must be integers")
-        d, dec, sleeve, side, st, tg, scheduled = event.astype(np.int64)
+        d = int(event[0])
+        dec = int(event[1])
+        sleeve = int(event[2])
+        side = int(event[3])
+        st = int(event[4])
+        tg = int(event[5])
+        scheduled = int(event[6])
+        be_t = int(event[7]) if has_ext else 0
+        tr_t = int(event[8]) if has_ext else 0
+        rs_bps = int(event[9]) if has_ext else 10000
         if (d < 0 or d >= len(O) or dec < 1 or sleeve < 1 or sleeve >= h_shift.shape[1]
-                or abs(side) != 1 or st < 0 or tg < 0 or scheduled < 0):
+                or abs(side) != 1 or st < 0 or tg < 0 or scheduled < 0
+                or be_t < 0 or tr_t < 0 or rs_bps < 1 or rs_bps > 10000):
             raise ValueError("Invalid event")
         sess_end = int(session_end[d])
         if scheduled > sess_end:
@@ -63,6 +109,9 @@ def simulate_generic_trades(O, H, L, C, session_end, E, tick_size, slip_ticks, h
             raise ValueError("Expected a nonnegative entry shift")
 
         filled, last, ambiguous = False, 0, False
+        anchor = entry = stop = target = best_cl = 0
+        has_cl = False
+        be_armed = be_t == 0
         for m in range(dec + 1, sess_end + 1):
             o, high, low, close = O[d, m], H[d, m], L[d, m], C[d, m]
             if not isfinite(o):
@@ -75,6 +124,9 @@ def simulate_generic_trades(O, H, L, C, session_end, E, tick_size, slip_ticks, h
                 anchor = op + side * slip
                 entry = anchor + side * round(offset / tick_size)
                 stop, target = anchor - side * st, anchor + side * tg
+                best_cl = 0
+                has_cl = False
+                be_armed = be_t == 0
                 filled = True
             if not (isfinite(high) and isfinite(low) and isfinite(close)):
                 continue
@@ -94,6 +146,34 @@ def simulate_generic_trades(O, H, L, C, session_end, E, tick_size, slip_ticks, h
                 px = round(close / tick_size) - side * slip
                 reason, last = 3 if scheduled else 4, m
                 break
+            # Bar-close causal stop ratchet effective strictly from bar m + 1 (NT8 OnBarClose parity).
+            # Initialize peak close from the first completed close so pure trails never place a stop through the market.
+            if st > 0 and (be_t > 0 or tr_t > 0):
+                cl_t = round(close / tick_size)
+                if side > 0:
+                    if not has_cl or cl_t > best_cl:
+                        best_cl = cl_t
+                        has_cl = True
+                    if be_t > 0 and not be_armed and cl_t - anchor >= be_t:
+                        be_armed = True
+                        if anchor > stop:
+                            stop = anchor
+                    if tr_t > 0 and be_armed:
+                        cand = best_cl - tr_t
+                        if cand > stop:
+                            stop = cand
+                else:
+                    if not has_cl or cl_t < best_cl:
+                        best_cl = cl_t
+                        has_cl = True
+                    if be_t > 0 and not be_armed and anchor - cl_t >= be_t:
+                        be_armed = True
+                        if anchor < stop:
+                            stop = anchor
+                    if tr_t > 0 and be_armed:
+                        cand = best_cl + tr_t
+                        if cand < stop:
+                            stop = cand
         if filled and not last:
             raise ValueError("Missing exit bar at or after exit deadline")
         if last:
@@ -117,8 +197,9 @@ def assert_causal_strategy(grid: BarGrid, instrument: InstrumentSpec, strategy_f
             future[:] = future * 1.37 + 123.0
 
     def prefix(events):
-        d, m = events[:, 0], events[:, 1]
-        return events[(d < probe_day) | ((d == probe_day) & (m <= probe_m))]
+        norm = normalize_generic_events(events, pad_extended=True)
+        d, m = norm[:, 0], norm[:, 1]
+        return norm[(d < probe_day) | ((d == probe_day) & (m <= probe_m))]
 
     before, after = prefix(base), prefix(strategy_fn(mutated, instrument, params))
     if before.dtype != after.dtype or before.shape != after.shape or before.tobytes() != after.tobytes():

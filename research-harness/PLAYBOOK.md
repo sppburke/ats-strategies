@@ -356,6 +356,14 @@ def generate_events(grid, instrument, params):
 | `target_ticks` | Whole ticks from the slip-adjusted entry anchor (unshifted under `half_edge` for fixed strategy targets; prop-firm dynamic evaluation pass-line / daily-cap ceilings anchor to the shifted fill clamped by any finite `target_ticks`). 0 means no strategy target |
 | `exit_m` | Close the trade at this minute's close, at the latest. 0 means the session close |
 
+Optional 10-column extended contract (`optimizer.EXTENDED_GENERIC_EVENT_COLUMNS`) appends three non-negative integer columns (7-column arrays default to `(0, 0, 10000)` with bit-exact identical behavior):
+
+| Optional Column | Meaning |
+|---|---|
+| `be_trigger_ticks` | Whole ticks (`>= 0`, `0` = off). Once a completed bar closes at least `be_trigger_ticks` beyond the unshifted entry anchor, the stop ratchets to breakeven (`anchor`) strictly starting on bar `m + 1` (NinjaTrader 8 `Calculate.OnBarClose` `ChangeOrder` parity; never intrabar). |
+| `trail_ticks` | Whole ticks (`>= 0`, `0` = off). Strictly bar-close trailing stop `trail_ticks` behind the favorable peak completed bar close since entry, taking effect on bar `m + 1` and never loosening (guaranteeing the updated stop stays strictly on the valid side of the closing price for NinjaTrader 8 `ChangeOrder` parity). When `be_trigger_ticks > 0`, trailing arms only once `be_trigger_ticks` is reached; when `be_trigger_ticks == 0`, trailing runs continuously from the first completed bar close. |
+| `risk_scale_bps` | Integer in `1..10000` (`10000` = `1.00x`). Scales per-trade risk sizing strictly downward (`<= 1.0x`) for volatility-managed or conviction-weighted sizing without altering firm drawdown or payout policies. |
+
 [`packs/example_orb/strategy.py`](packs/example_orb/strategy.py) is a complete example in under 60 lines, and it runs unchanged on ES, MNQ and SPY.
 
 **How the engine fills**

@@ -129,6 +129,14 @@ class ResearchLabTests(unittest.TestCase):
         for a, b in zip(seen_yards, seen_yards[1:]):
             self.assertGreater(b, a * 1.1)
         self.assertLessEqual(len(research_lab._BASELINE_CACHE), research_lab._MAX_BASELINE_CACHE)
+        # Volume-only, ref-only, is_shortened-only, and dates-only changes must also produce distinct keys.
+        k0 = research_lab._grid_fingerprint(base)
+        self.assertNotEqual(k0, research_lab._grid_fingerprint(replace(base, V=base.V * 2.0)))
+        self.assertNotEqual(k0, research_lab._grid_fingerprint(replace(base, ref=base.ref + 1)))
+        self.assertNotEqual(k0, research_lab._grid_fingerprint(replace(base, is_shortened=~base.is_shortened)))
+        shifted_dates = list(base.dates)
+        shifted_dates[0] = "2019-10-31"
+        self.assertNotEqual(k0, research_lab._grid_fingerprint(replace(base, dates=shifted_dates)))
 
 
 if __name__ == "__main__":

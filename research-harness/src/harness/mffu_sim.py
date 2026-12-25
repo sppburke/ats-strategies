@@ -122,15 +122,15 @@ _NEW = _Account(0., 0., -_DD, 0, 0., 0, 0.)
 
 
 @njit
-def _eval_size(st, native_target, x, floor_rel, today, tick_dollars, cost, held, max_micros):
-    if st < 2 or today >= _ENTRY_STOP - _CASH_EPS:
+def _eval_size(st, native_target, x, floor_rel, today, tick_dollars, cost, held, max_micros, risk_scale=1.0):
+    if st < 2 or today >= _ENTRY_STOP - _CASH_EPS or not risk_scale > 0:
         return 0, 0
     room, risk = x - floor_rel, st * tick_dollars
     fit = floor((room - _DEAD) / (risk + held))
     if fit < 1:
         return 0, 0
-    n = min(max_micros, fit, floor(_EVAL_RISK * room / risk))
-    if n < 1 and risk <= .35 * room:
+    n = min(max_micros, fit, floor(_EVAL_RISK * risk_scale * room / risk))
+    if n < 1 and risk <= .35 * risk_scale * room:
         n = 1
     goal = _AIM - x
     if goal <= _CASH_EPS:
@@ -158,26 +158,33 @@ def _eval_day(d, A, eo, E, ev, state):
     busy = -1
     best, days = state.best_day, state.trade_days
     status = 0
+    has_ext = E.shape[1] >= 10
     for k in range(eo[d], eo[d + 1]):
         m, typ, side = int(E[k, 1]), int(E[k, 2]), int(E[k, 3])
         if m < busy or submissions[typ] >= _ENTRIES or m >= ev.cutoff_m[k] or not isfinite(ev.O[d, m]):
             continue
         st, tg = int(E[k, 4]), int(E[k, 5])
+        be_t = 0
+        tr_t = 0
+        r_scale = 1.0
         if ev.incumbent_flag[k]:
             if ev.fills[k, 0] < 0:
                 continue
             ns, nt = _native_ticks(typ, side, st, tg)
             share = .30 if typ == 2 else .20
             st, tg = min(floor(share * A[d] / ev.tick_size + 1e-9), int(ns)), int(nt)
+        elif has_ext:
+            be_t, tr_t = int(E[k, 7]), int(E[k, 8])
+            r_scale = E[k, 9] / 10000.0
         n, target = _eval_size(st, tg, min(model, cash), state.floor,
                                max(model, cash) - state.confirmed_profit, tick_dollars,
-                               ev.internal, held, min(ev.max_micros, _MAX_N))
+                               ev.internal, held, min(ev.max_micros, _MAX_N), r_scale)
         if not n:
             continue
         submissions[typ] += 1
         if ev.fills[k, 0] < 0:
             continue
-        busy, gross = fleet._eval_walk(ev, d, k, typ, side, st, target, float(tg) if tg > 0 else np.inf)
+        busy, gross = fleet._eval_walk(ev, d, k, typ, side, st, target, float(tg) if tg > 0 else np.inf, be_t, tr_t)
         model += n * (gross - ev.internal)
         cash += n * (gross - ev.real_fee)
         days = state.trade_days + 1
@@ -219,11 +226,13 @@ def _funded_day(d, eo, E, P, ev, state):
     risk_frac = .10 if state.floor >= _LOCK - _CASH_EPS else .075
     held = max(ev.internal, ev.real_fee)
     busy = -1
+    has_ext = E.shape[1] >= 10
     for k in range(eo[d], eo[d + 1]):
         if P[k, 0] <= 0 or E[k, 1] < busy:
             continue
         room = min(cash, model) - state.floor
-        n, _, _ = _funded_size(P[k, 0], np.inf, 0., room, risk_frac, .20, 100.,
+        scale = (E[k, 9] / 10000.0) if has_ext else 1.0
+        n, _, _ = _funded_size(P[k, 0], np.inf, 0., room, risk_frac * scale, .20 * scale, 100.,
                                min(ev.max_micros, _MAX_N), ev.internal, held, ev.tick_size, ev.point_value)
         if not n:
             continue

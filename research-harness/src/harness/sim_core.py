@@ -57,15 +57,17 @@ def _native_ticks(typ, side, stop, target):
 
 @njit(cache=True)
 def _eval_size(wide, native_stop, native_target, x, floor_rel, profit_target,
-               max_micros, cost, room_cost, tick_size=TICK, point_value=POINT, use_stop_ticks=False):
+               max_micros, cost, room_cost, tick_size=TICK, point_value=POINT,
+               use_stop_ticks=False, risk_scale=1.0):
     """The uncapped yardstick share determines quantity. Cap ticks afterwards."""
     room = x - floor_rel
-    if not wide > 0:
+    if not wide > 0 or not risk_scale > 0:
         return 0, 0, 0
     tick_value = tick_size * point_value
     wide_risk = native_stop * tick_value if use_stop_ticks else wide * point_value
-    nn = min(max_micros, floor(room / wide_risk))
-    if nn < 1 and wide_risk <= room:
+    eff_room = room * risk_scale
+    nn = min(max_micros, floor(eff_room / wide_risk))
+    if nn < 1 and wide_risk <= eff_room:
         nn = 1
     if nn < 1:
         return 0, 0, 0

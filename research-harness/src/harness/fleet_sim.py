@@ -328,7 +328,7 @@ def _gross_dollars(raw_pts_per_micro, tick_size, point_value, whole_ticks):
 
 
 @njit
-def _walk_event(ev, d, k, typ, side, st, tg, native_target=-1.0):
+def _walk_event(ev, d, k, typ, side, st, tg, native_target=-1.0, be_ticks=0, trail_ticks=0):
     bar, entry, anchor = int(ev.fills[k, 0]), ev.fills[k, 1], ev.anchor_px[k]
     cutoff = int(ev.cutoff_m[k]) if ev.generic_mode else int(ev.end[d])
     hard_cap = int(ev.hard_cap_m[k]) if ev.generic_mode else int(ev.end[d])
@@ -343,6 +343,9 @@ def _walk_event(ev, d, k, typ, side, st, tg, native_target=-1.0):
         entry_ticks = _to_ticks(entry, tick)
         anchor_ticks = _to_ticks(anchor, tick)
         stp_ticks = anchor_ticks - side * st
+        best_cl_t = 0
+        has_cl = False
+        be_armed = be_ticks == 0
         if native_target >= 0.0:
             shift_ticks = side * (entry_ticks - anchor_ticks)
             eff_tg = min(int(native_target), tg + shift_ticks) if isfinite(native_target) else tg + shift_ticks
@@ -353,14 +356,45 @@ def _walk_event(ev, d, k, typ, side, st, tg, native_target=-1.0):
             o, hi, lo, cl = ev.O[d, m], ev.H[d, m], ev.L[d, m], ev.C[d, m]
             if not (isfinite(o) and isfinite(hi) and isfinite(lo) and isfinite(cl)):
                 continue
+            cl_t = _to_ticks(cl, tick)
             xt, reason = _generic_bar(
                 side, stp_ticks, tgp_ticks, has_tg, _to_ticks(o, tick), _to_ticks(hi, tick),
-                _to_ticks(lo, tick), _to_ticks(cl, tick), int(ev.timed[typ]), int(ev.stop[typ]),
+                _to_ticks(lo, tick), cl_t, int(ev.timed[typ]), int(ev.stop[typ]),
                 ev.touch, ev.stop_first, m >= cutoff, True)
             if reason:
                 return m, xt * tick, reason, side * (xt - entry_ticks) * tick
+            if be_ticks > 0 or trail_ticks > 0:
+                if side > 0:
+                    if not has_cl or cl_t > best_cl_t:
+                        best_cl_t = cl_t
+                        has_cl = True
+                    if be_ticks > 0 and not be_armed and cl_t - anchor_ticks >= be_ticks:
+                        be_armed = True
+                        if anchor_ticks > stp_ticks:
+                            stp_ticks = anchor_ticks
+                    if trail_ticks > 0 and be_armed:
+                        cand_t = best_cl_t - trail_ticks
+                        if cand_t > stp_ticks:
+                            stp_ticks = cand_t
+                else:
+                    if not has_cl or cl_t < best_cl_t:
+                        best_cl_t = cl_t
+                        has_cl = True
+                    if be_ticks > 0 and not be_armed and anchor_ticks - cl_t >= be_ticks:
+                        be_armed = True
+                        if anchor_ticks < stp_ticks:
+                            stp_ticks = anchor_ticks
+                    if trail_ticks > 0 and be_armed:
+                        cand_t = best_cl_t + trail_ticks
+                        if cand_t < stp_ticks:
+                            stp_ticks = cand_t
     else:
         stp = anchor - side * st * tick
+        best_cl = 0.0
+        has_cl = False
+        be_armed = be_ticks == 0
+        be_pts = be_ticks * tick
+        trail_pts = trail_ticks * tick
         tgp = (_eval_target_px(anchor, entry, side, tg, native_target, tick)
                if native_target >= 0.0 else anchor + side * tg * tick)
         has_tg = tg > 0
@@ -373,12 +407,37 @@ def _walk_event(ev, d, k, typ, side, st, tg, native_target=-1.0):
                 ev.stop[typ] * tick, ev.touch, ev.stop_first, m >= cutoff, False)
             if why:
                 return m, xp, why, side * (xp - entry)
+            if be_ticks > 0 or trail_ticks > 0:
+                if side > 0:
+                    if not has_cl or cl > best_cl:
+                        best_cl = cl
+                        has_cl = True
+                    if be_ticks > 0 and not be_armed and cl - anchor >= be_pts - 1e-12:
+                        be_armed = True
+                        if anchor > stp:
+                            stp = anchor
+                    if trail_ticks > 0 and be_armed:
+                        cand = best_cl - trail_pts
+                        if cand > stp:
+                            stp = cand
+                else:
+                    if not has_cl or cl < best_cl:
+                        best_cl = cl
+                        has_cl = True
+                    if be_ticks > 0 and not be_armed and anchor - cl >= be_pts - 1e-12:
+                        be_armed = True
+                        if anchor < stp:
+                            stp = anchor
+                    if trail_ticks > 0 and be_armed:
+                        cand = best_cl + trail_pts
+                        if cand < stp:
+                            stp = cand
     raise ValueError("Missing exit bar at or after scheduled cutoff")
 
 
 @njit
-def _eval_walk(ev, d, k, typ, side, st, tg, native_target=-1.0):
-    busy, _, _, pts = _walk_event(ev, d, k, typ, side, st, tg, native_target)
+def _eval_walk(ev, d, k, typ, side, st, tg, native_target=-1.0, be_ticks=0, trail_ticks=0):
+    busy, _, _, pts = _walk_event(ev, d, k, typ, side, st, tg, native_target, be_ticks, trail_ticks)
     return busy, _gross_dollars(pts, ev.tick_size, ev.point_value, ev.whole_ticks)
 
 
@@ -389,11 +448,15 @@ def eval_step_day(d, cash, floor_rel, A, eo, E, ev):
         return cash, floor_rel, -1
     model = cash
     busy = -1
+    has_ext = E.shape[1] >= 10
     for k in range(eo[d], eo[d + 1]):
         if ev.fills[k, 0] < 0 or E[k, 1] < busy:
             continue
         typ, side = int(E[k, 2]), int(E[k, 3])
         generic = ev.generic_mode and ev.incumbent_flag[k] == 0
+        be_t = int(E[k, 7]) if (generic and has_ext) else 0
+        tr_t = int(E[k, 8]) if (generic and has_ext) else 0
+        r_scale = (E[k, 9] / 10000.0) if (generic and has_ext) else 1.0
         if generic:
             ns = float(E[k, 4])
             # Zero disables the strategy target; the evaluation profit target still applies.
@@ -406,10 +469,10 @@ def eval_step_day(d, cash, floor_rel, A, eo, E, ev):
             wide = A[d] * (0.30 if typ == 2 else 0.20)
         n, st, tg = _eval_size(wide, ns, nt, min(model, cash), floor_rel, _AIM,
                                ev.max_micros, ev.internal, max(ev.internal, ev.real_fee),
-                               ev.tick_size, ev.point_value, generic)
+                               ev.tick_size, ev.point_value, generic, r_scale)
         if n == 0:
             continue
-        busy, gross = _eval_walk(ev, d, k, typ, side, st, tg, nt)
+        busy, gross = _eval_walk(ev, d, k, typ, side, st, tg, nt, be_t, tr_t)
         model += n * (gross - ev.internal)
         cash += n * (gross - ev.real_fee)
         if cash >= _PASS - 1e-6:
@@ -463,7 +526,7 @@ def _generic_cache(O, H, L, C, session_end, A, eo, E, incumbent_flag, slip_entry
     if (O.shape != H.shape or O.shape != L.shape or O.shape != C.shape or O.shape[0] != nd
             or len(session_end) != nd or np.any(session_end >= O.shape[1]) or len(eo) != nd + 1
             or eo[0] != 0 or eo[-1] != len(E) or np.any(eo[1:] < eo[:-1]) or len(incumbent_flag) != len(E)
-            or E.shape[1] < 7 or shift.shape != (nd, len(slip_entry)) or np.any(shift < 0)
+            or E.shape[1] not in (7, 10) or shift.shape != (nd, len(slip_entry)) or np.any(shift < 0)
             or not np.isfinite(shift).all() or not 1 <= cap <= _MAX_N or cap != int(cap)):
         raise ValueError("Inconsistent generic/composite grid, events or size limit")
     for slip in (slip_entry, slip_exit, slip_stop):
@@ -479,6 +542,12 @@ def _generic_cache(O, H, L, C, session_end, A, eo, E, incumbent_flag, slip_entry
             or np.any(generic[:, 1] < 1) or np.any(generic[:, 1] >= generic[:, 6])
             or np.any(E[:, 2] < 1) or np.any(E[:, 2] >= len(slip_entry)) or np.any(np.abs(E[:, 3]) != 1)):
         raise ValueError("Expected whole-tick generic events with positive stop_ticks and dec_m < exit_m")
+    if E.shape[1] == 10:
+        if (np.any(generic[:, 7] < 0) or np.any(generic[:, 8] < 0)
+                or np.any(generic[:, 9] < 1) or np.any(generic[:, 9] > 10000)):
+            raise ValueError("Expected be_trigger_ticks >= 0, trail_ticks >= 0, and risk_scale_bps in 1..10000")
+        if inc.any() and np.any(E[inc, 9] != 10000):
+            raise ValueError("Incumbent risk_scale_bps must be 10000")
 
     hard_cap = np.repeat(np.minimum(session_end, max_exit_m), np.diff(eo)).astype(np.int64)
     if not whole_ticks and news_flatten_m is None and np.any(generic[:, 6] > hard_cap[~inc]):
@@ -505,11 +574,14 @@ def _generic_cache(O, H, L, C, session_end, A, eo, E, incumbent_flag, slip_entry
 @njit
 def _generic_paths(A, eo, E, ev):
     paths = np.zeros((len(E), len(PATH_COLUMNS)))
+    has_ext = E.shape[1] >= 10
     for d in range(len(A)):
         for k in range(eo[d], eo[d + 1]):
             if ev.fills[k, 0] < 0:
                 continue
             typ, side = int(E[k, 2]), int(E[k, 3])
+            be_t = 0
+            tr_t = 0
             if ev.incumbent_flag[k]:
                 ns, nt = _native_ticks(typ, side, E[k, 4], E[k, 5])
                 wide = A[d] * (0.30 if typ == 2 else 0.20)
@@ -519,7 +591,9 @@ def _generic_paths(A, eo, E, ev):
                 tg = min(2 * st, int(nt)) if nt > 0 else 2 * st
             else:
                 st, tg = int(E[k, 4]), int(E[k, 5])
-            xb, xp, why, pts = _walk_event(ev, d, k, typ, side, st, tg)
+                if has_ext:
+                    be_t, tr_t = int(E[k, 7]), int(E[k, 8])
+            xb, xp, why, pts = _walk_event(ev, d, k, typ, side, st, tg, -1.0, be_t, tr_t)
             paths[k, 0], paths[k, 1], paths[k, 2] = st * ev.tick_size, xb, pts
             paths[k, 3], paths[k, 4], paths[k, 5] = why, ev.fills[k, 1], xp
     return paths
@@ -589,6 +663,7 @@ def _funded_day(d, eo, E, P, state, policy, tick_size=TICK, point_value=POINT, m
     cost = policy.internal_cost_per_micro
     room_cost = max(cost, policy.real_rt_fee)
     vorb_block = vbreak_block = vorb_taken = False
+    has_ext = E.shape[1] >= 10
     for k in range(eo[d], eo[d + 1]):
         st = P[k, 0]
         if st <= 0 or E[k, 1] < busy:
@@ -596,12 +671,13 @@ def _funded_day(d, eo, E, P, state, policy, tick_size=TICK, point_value=POINT, m
         if day_cap > 0.0 and modeled_day >= day_cap:
             break
         room = min(cash, model) - state.floor
+        scale = (E[k, 9] / 10000.0) if has_ext else 1.0
         # The precomputed stop is already capped and tick-aligned. Reuse the
         # exact Ledger 1 size and verified-room checks with that distance.
-        n, _, _ = _funded_size(st, np.inf, 0., room, risk_frac, policy.f_min1_cap_frac,
+        n, _, _ = _funded_size(st, np.inf, 0., room, risk_frac * scale, policy.f_min1_cap_frac * scale,
                                _V9.margin, max_micros, cost, room_cost, tick_size, point_value)
         if n == 0:
-            if _gross_dollars(st, tick_size, point_value, whole_ticks) > policy.f_min1_cap_frac * room:
+            if _gross_dollars(st, tick_size, point_value, whole_ticks) > policy.f_min1_cap_frac * scale * room:
                 vorb_block |= E[k, 2] == 2
                 vbreak_block |= E[k, 2] == 3
             continue

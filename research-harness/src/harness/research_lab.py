@@ -45,7 +45,8 @@ def _grid_fingerprint(grid: data.BarGrid) -> str:
     """Fast content digest so modified/clock-shifted BarGrids never collide on reused Python id()."""
     h = hashlib.blake2b(digest_size=16)
     h.update(grid.dataset_id.encode("utf-8"))
-    for arr in (grid.O, grid.H, grid.L, grid.C, grid.session_end):
+    h.update("\n".join(grid.dates).encode("ascii"))
+    for arr in (grid.O, grid.H, grid.L, grid.C, grid.V, grid.ref, grid.session_end, grid.is_shortened, grid.days):
         a = np.ascontiguousarray(arr)
         h.update(a.shape.__repr__().encode("ascii"))
         h.update(memoryview(a).cast("B"))
@@ -96,7 +97,7 @@ def _price_one_micro(
     slip_ticks: float,
     rescaled_yard_pts: float | None,
 ) -> dict[str, Any]:
-    ev = np.asarray(events, dtype=np.int64).reshape(-1, len(optimizer.GENERIC_EVENT_COLUMNS))
+    ev = optimizer.normalize_generic_events(events)
     nd = len(grid.days)
     daily_r = np.zeros(nd, dtype=np.float64)
     daily_trades = np.zeros(nd, dtype=np.int64)
@@ -105,6 +106,7 @@ def _price_one_micro(
 
     order = np.lexsort((ev[:, 2], ev[:, 1], ev[:, 0]))
     E = ev[order]
+    has_ext = E.shape[1] == 10
     max_s = max(1, int(E[:, 2].max()))
     zero = np.zeros((nd, max_s + 1), dtype=np.float64)
     paths = optimizer.simulate_generic_trades(
@@ -133,9 +135,11 @@ def _price_one_micro(
         else:
             eff_fee_pts = fee_pts
         r_net = (gross_pts - eff_fee_pts) / stop_pts
-        trade_r.append(r_net)
+        r_scale = (float(E[k, 9]) / optimizer.RISK_SCALE_BPS_BASE) if has_ext else 1.0
+        r_eff = r_net * r_scale
+        trade_r.append(r_eff)
         trade_days.append(d)
-        daily_r[d] += r_net
+        daily_r[d] += r_eff
         daily_trades[d] += 1
     return {
         "daily_r": daily_r,
@@ -343,7 +347,7 @@ def screen_dev_train(
                     c_cash, c_row = lucid_bridge._simulate_fleet_matrix(yrs, A, eo, E, P, ev, pol)
                     delta = float(c_row["mean"] - b_row["mean"])
                     p_val = private_exam.one_sided_paired_p(c_cash, b_cash)
-                    ruin_cap = 0.0002 if sc_name == "base" else 0.001
+                    ruin_cap = 0.0002 if sc_name in ("base", "target_first") else 0.001
                     ruin_ok = (
                         float(c_row["p_ruin"]) <= float(b_row["p_ruin"]) + 1e-12
                         and float(c_row["p_ruin"]) <= ruin_cap + 1e-12
@@ -424,6 +428,7 @@ def verify_candidate_full(
                         ruin_violations.append({
                             "seed": int(s), "feed": feed_name, "scenario": sc_name, "L": L,
                             "p_ruin": m["p_ruin"], "incumbent_p_ruin": m["incumbent_p_ruin"],
+                            "worst5_outlay": m["worst5_outlay"],
                         })
 
     # 21-start chronological halves across 2020-2021 and 2022-2023 on both feeds.
