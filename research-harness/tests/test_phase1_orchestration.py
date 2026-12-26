@@ -2201,16 +2201,34 @@ class Phase1PortableTests(unittest.TestCase):
 
 
 class TestDeploymentValidation(DeploymentPricingCases, unittest.TestCase):
+    def _record_checkout(self, *files, parent=None):
+        repo = studies.ROOT.parent
+        history = bytearray(b"commit refs/heads/fixture\ncommitter Test <test@local> 1 +0000\ndata 4\ntest\n")
+        if parent:
+            history.extend(f"from {parent}\n".encode())
+        for path in files:
+            raw = path.read_bytes()
+            history.extend(f"M 100644 inline {path.relative_to(repo)}\ndata {len(raw)}\n".encode() + raw + b"\n")
+        subprocess.run(["git", "-C", repo, "fast-import", "--quiet"], input=history + b"\n", check=True)
+        subprocess.run(["git", "-C", repo, "read-tree", "HEAD"], check=True)
+        self.assertEqual(subprocess.check_output(["git", "-C", repo, "status", "--porcelain"]), b"")
+        return studies.code_version()
+
     def _promoted_pack(self, state, reg):
         from harness import datasets, phase1_frontier, private_exam
         from test_private_exam import NATIVE_STRATEGY, make_synthetic_feeds, write_registration, _pins
 
         u, n = make_synthetic_feeds(state / "data", native=True, rally=50)
         self.enterContext(mock.patch.multiple(data, STATE_ROOT=state, UNADJ_DEV=u, NT_BACKADJ_DEV=n))
-        sha = "a" * 40
-        self.enterContext(mock.patch.object(studies, "code_version", return_value=sha))
+        root = state / "repo/research-harness"
+        self.enterContext(mock.patch.object(studies, "ROOT", root))
+        (root / "src").mkdir(parents=True)
+        subprocess.run(["git", "-C", root.parent, "init", "-q", "-b", "fixture"], check=True)
+        simulator = root / "src/sim.py"
+        simulator.write_text("VERSION = 1\n")
+        revision = self._record_checkout(simulator)
         hashes = datasets.verified_exam_hashes()
-        pack = state / "packs/deployment_case"
+        pack = root / "packs/deployment_case"
         (pack / "ledger").mkdir(parents=True)
         source = NATIVE_STRATEGY.replace("40, 80, 915", "40, 160, 915").replace(
             '{"native": {"target": 60}}', '{"native": {"target": 60}, "near": {"target": 59}}')
@@ -2222,12 +2240,14 @@ class TestDeploymentValidation(DeploymentPricingCases, unittest.TestCase):
         ledger = stats.TrialLedger(pack / "ledger/trials.jsonl")
         ledger.seed_prior_trials(registry.PRIOR_MNQ_TRIALS)
         mechanism = "synthetic deployment"
-        admission = dict(pack=pack.name, strategy_sha256=strategy, code_version=sha, mode=mod.MODE,
+        admission = dict(pack=pack.name, strategy_sha256=strategy, code_version=revision, mode=mod.MODE,
                          eval_mode=mod.EVAL_MODE, execution_config=config, param_grid=grid,
                          mechanism=mechanism, solvency_all_ok=True, zero_cross_account_hedging=True,
                          plateau_evidence={}, ledger=phase1_frontier.ledger_snapshot(pack))
         (pack / "DEV_ADMISSION_RECEIPT.json").write_text(json.dumps(admission))
         write_registration(pack)
+        sha = self._record_checkout(*(p for p in pack.rglob("*") if p.is_file()), parent=revision)
+        self.assertEqual(studies._deployment_checkout(pack, sha), sha)
         pins = _pins(pack)
         with mock.patch.dict(os.environ, HARNESS_PRIVATE_EXAM="1"):
             batch = private_exam.freeze_exam_batch({pack.name: pins["registration_sha256"]})
@@ -2236,7 +2256,7 @@ class TestDeploymentValidation(DeploymentPricingCases, unittest.TestCase):
                                 strategy_sha256=strategy, execution_config=config)
                 with private_exam._locked_exam_ledger() as (_, append):
                     start = append("EXAM_START", **identity, measured_cost_sha256="b" * 64,
-                                   code_version=sha, dataset_hashes=hashes)
+                                   code_version=revision, dataset_hashes=hashes)
                 with private_exam._locked_exam_ledger() as (_, append):
                     passing = dict(verdict="EXAM_PASS", marks={"solvent": True},
                                    bh_vs_inc={"p_raw": .001}, bh_vs_zero={"p_raw": .001})
@@ -2256,6 +2276,69 @@ class TestDeploymentValidation(DeploymentPricingCases, unittest.TestCase):
         ledger.complete(tid, {"zero_cross_account_hedging": True}, stats.CHANGE)
         reg.complete(rid, "COMPLETED", {}, ledger_head=ledger.verify_chain())
         return pack, reservation
+
+    def _publish_candidate(self, folder, publication):
+        from datetime import date
+        from types import SimpleNamespace
+        from test_private_exam import _synthetic_exam_grid
+
+        repo = Path(__file__).resolve().parents[2]
+        telemetry = repo.parent / "ats-strategies-backtests/2026-12-14-fast-pass/bot/impl_telemetry"
+        if not telemetry.is_dir():
+            telemetry = repo / "FastEval50K-FastFunded50K/tools/impl_telemetry"
+        with mock.patch.object(sys, "path", [str(telemetry), *sys.path]):
+            import drift_audit as audit
+
+        self.enterContext(mock.patch.dict(os.environ, ATS_DEPLOYMENT_DIR=str(folder),
+                                          ATS_RESEARCH_HARNESS_DIR=str(studies.ROOT)))
+        deployment = audit._deployment("broker_sim")
+        grid = _synthetic_exam_grid("deployment", start="2026-07-01", n_days=161, incumbent_trend=True)
+        grid.H[:, 1110] = grid.C[:, 1110] = 16160.
+        dates = [date.fromisoformat(d) for d in grid.dates]
+        twin = SimpleNamespace(days=dates, last=grid.session_end, index={d: i for i, d in enumerate(dates)},
+                               data={k: getattr(grid, k) for k in ("days", "O", "H", "L", "C", "V", "ref")})
+        _, stock = lucid_bridge.build_events(grid)
+        self.assertEqual(list(stock[-2:, 2]), [2, 3])
+
+        def trade(day, slot, time, price, stop, target):
+            return dict(status="PHANTOM_SIGNAL" if slot == "GEN_4" else "MATCHED", settlement="CONFIRMED",
+                        tradingMode=deployment.mode, deploymentId=[deployment.digest[:32], deployment.digest[32:]],
+                        build="v48", slot=slot, side="LONG", liveEntryTime=f"{day}T{time}:00.500-06:00",
+                        liveExitTime=f"{day}T{time}:30-06:00", liveAvgEntry=price + .25,
+                        liveStopTicks=stop, liveTargetTicks=target, liveQty=1, liveQtyRequested=1,
+                        liveActualFeeUSD=1., liveNetModeledUSD=0., liveNetActualUSD=1., exitSlipTicks=1.,
+                        **dict.fromkeys(audit.MISMATCHES, slot == "VBreak2"))
+
+        sessions = []
+        for day in grid.dates[-15:]:
+            generic = trade(day, "GEN_4", "08:00", 16000., 40, 160)
+            generic.update(liveExitReason="FPX", liveExitTime=f"{day}T08:15:00-06:00",
+                           liveAvgExit=15999.75, liveExpectedExit=15999.75, exitSlipTicks=0.)
+            sessions.append(dict(tradingDate=day, bot="FastEval50K", alias="fixture", firm="lucid",
+                                 twin_audited=True, start=dict(confirmedProfit=0., floorRel=-2000.),
+                                 trades=[generic, trade(day, "VORB", "09:00", 16008., 40, 60),
+                                         trade(day, "VBreak2", "11:30", 16000., 177, 457)]))
+        audit._candidate_entries(twin, sessions, deployment)
+        doc = dict(sessions=sessions, bars=dict(last_complete_session="2027-02-26", through="2027-02-26T16:00"))
+        generic, native, dropped = sessions[0]["trades"]
+        self.assertEqual(generic["candidateEntry"]["slot"], "GEN_4")
+        self.assertEqual(generic["candidateEntry"]["exitVsExpectedTicks"], 1.)
+        self.assertEqual(native["candidateEntry"]["target"], 60)
+        self.assertNotIn("candidateEntry", dropped)
+        for field, value in (("liveTargetTicks", 13), ("liveStopTicks", 10), ("side", "SHORT"),
+                             ("liveQtyRequested", 2), ("slot", "VBreak2")):
+            with self.subTest(field=field), mock.patch.dict(native, {field: value}):
+                self.assertEqual(audit._deployment_progress(sessions, "broker_sim")["qualified"], 29)
+        with mock.patch.dict(sessions[0], bot="FastFunded50K"):
+            self.assertEqual(audit._deployment_progress(sessions, "broker_sim")["qualified"], 28)
+        self.assertEqual(audit._deployment_progress(sessions, "broker_sim")["qualified"], 30)
+        doc = json.loads(audit.store.canonical(audit.schema.sanitize_obj(audit.rounded(doc))))
+        with mock.patch.object(audit.subprocess, "run") as hook:
+            session = audit._current_bar_session(doc["bars"], publication.date())
+            status = audit._publish_mode(doc, folder, folder.parent / "inputs", deployment, publication, session)
+        self.assertEqual(status, "published_validation_queued")
+        hook.assert_called_once()
+        return hook.call_args.args[0][-1]
 
     def test_registered_replay(self):
         from datetime import datetime, timedelta, timezone
@@ -2282,6 +2365,16 @@ class TestDeploymentValidation(DeploymentPricingCases, unittest.TestCase):
                            parity_receipts={f"gate_{k}": "PASS" for k in "abc"})
         ledger.complete(veto, {}, "PASS")
         promoted_head = ledger.verify_chain()
+        with self.assertRaisesRegex(ValueError, "clean checkout"):
+            studies._deployment_checkout(pack, sha)
+        report = pack / "reports/study_report.md"
+        report.parent.mkdir()
+        report.write_text("Registered study\n")
+        checkout = self._record_checkout(ledger.path, report, parent=sha)
+        self.assertNotEqual(sha, checkout)
+        self.assertEqual(studies.code_version(harness_only=True), design["harness_revision"])
+        with self.assertRaisesRegex(ValueError, "checkout history"):
+            studies._deployment_checkout(pack, "f" * 40)
         folder = state / "deployment"
         folder.mkdir()
         trial_log = stats.TrialLedger(folder / "trials.jsonl")
@@ -2294,7 +2387,6 @@ class TestDeploymentValidation(DeploymentPricingCases, unittest.TestCase):
         days = pd.bdate_range(now + timedelta(days=2), periods=10, freq="C",
                               holidays=sorted(calendar.full_holidays)).strftime("%Y-%m-%d")
         matched = dict.fromkeys(days, "MATCHED")
-        self.enterContext(mock.patch.object(studies, "ROOT", state))
         clock = self.enterContext(mock.patch.object(studies, "datetime", wraps=datetime))
         clock.now.return_value = publication
         self.enterContext(mock.patch.dict(os.environ, HARNESS_DEPLOYMENT_VALIDATION="1"))
@@ -2304,6 +2396,8 @@ class TestDeploymentValidation(DeploymentPricingCases, unittest.TestCase):
         def publish(*, tiers=("1-5",), checks=None, dry=matched, repro=reproduction, **changes):
             receipt = synthetic_deployment_receipt(**({
                 "candidate_commit": sha, "registration_sha256": design["registration_sha256"],
+                "pack_id": pack.name, "strategy_sha256": design["strategy_sha256"],
+                "mode": design["arms"]["mode"], "eval_mode": design["eval_mode"],
                 "locked_params": design["arms"]["param_grid"][arm], "execution_config": design["execution_config"],
                 "frozen_utc": now.isoformat(), "calibration_start_utc": calibration.isoformat(),
             } | changes))
@@ -2318,7 +2412,8 @@ class TestDeploymentValidation(DeploymentPricingCases, unittest.TestCase):
                          review_families={"one": "PASS", "two": "PASS"}, dry_sessions=dry)
             promo.write_text(json.dumps(proof))
             ready.write_text(json.dumps(dict(deployment_id=doc["deployment_id"], deployment_mode="broker_sim",
-                                             published_utc=publication.isoformat(), snapshot_sha256=digest)))
+                                             published_utc=publication.isoformat(), snapshot_sha256=digest,
+                                             evidence_session="2027-02-26")))
             return digest
 
         def invoke(digest):
@@ -2327,6 +2422,8 @@ class TestDeploymentValidation(DeploymentPricingCases, unittest.TestCase):
         for changes in ({"dry": dict(list(matched.items())[1:])}, {"checks": {}}, {"registration_sha256": "0" * 64},
                         {"repro": design["exam_sha256"]}, {"dry": {**matched, "2026-12-25": "MATCHED"}},
                         {"locked_params": {}}, {"execution_config": {"max_fills_per_day": 0}},
+                        {"pack_id": "other"}, {"strategy_sha256": "0" * 64},
+                        {"mode": "standalone"}, {"eval_mode": "incumbent_v48"},
                         {"candidate_commit": "f" * 40}, {"deployment_mode": "real_money"}, {"tiers": ()}):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 invoke(publish(**changes))
@@ -2339,12 +2436,27 @@ class TestDeploymentValidation(DeploymentPricingCases, unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Stale"):
             invoke(digest)
         clock.now.return_value = publication
+        evidence = json.loads(ready.read_bytes())
+        for date_value in ("2024-01-02", None):
+            ready.write_text(json.dumps(dict(evidence, evidence_session=date_value)))
+            with self.assertRaisesRegex(ValueError, "Stale"):
+                invoke(digest)
+        ready.write_text(json.dumps(evidence))
         snapshot.write_bytes(snapshot.read_bytes() + b" ")
         with self.assertRaisesRegex(ValueError, "SHA-256"):
             invoke(digest)
         self.assertFalse(trial_log.path.exists())
 
-        digest = publish()
+        if os.getenv("PHASE1_HOST_TEST") == "1":
+            digest = self._publish_candidate(folder, publication)
+            measurements = json.loads(snapshot.read_bytes())
+            self.assertEqual(measurements["slot_strata"]["VORB"]["distinct_signals"], 15)
+            self.assertEqual(measurements["slot_strata"]["VBreak2"]["distinct_signals"], 0)
+            self.assertEqual(measurements["leg_slippage_ticks"]["exit"]["mean"], 1.)
+            self.assertNotIn("GEN_4", str(measurements))
+        else:
+            # The hosted harness checkout excludes the telemetry suite.
+            digest = publish()
         result = invoke(digest)
         recorded = json.loads((folder / f"decision_{digest}.json").read_bytes())
         self.assertEqual(recorded, result)
@@ -2353,11 +2465,15 @@ class TestDeploymentValidation(DeploymentPricingCases, unittest.TestCase):
         rows = studies.ledger_rows(trial_log)
         self.assertEqual(len(rows), 3)
         self.assertEqual(rows[0]["n_trials"], 113_231)
+        self.assertEqual(rows[1]["git_sha"], checkout)
+        self.assertEqual(rows[1]["params"]["binding"]["candidate_commit"], sha)
         self.assertEqual(rows[1]["params"]["binding"]["profile"],
                          dict(rt_fee=1., entry_ticks={"1-5": 1}, exit_ticks=1))
         self.assertEqual(rows[1]["params"]["study_s"], reservation["study_s"] + 1)
         self.assertEqual(rows[2]["entry_hash"], result["ledger_head"])
         self.assertEqual(len(rows[2]["metrics"]["primary_base"]), 4)
+        report.write_text(report.read_text() + "Reviewed\n")
+        checkout = self._record_checkout(report, parent=checkout)
         self.assertEqual(invoke(digest), result)
         self.assertEqual(studies.ledger_rows(trial_log), rows)
         registry_rows = reg._rows()
@@ -2382,6 +2498,19 @@ class TestDeploymentValidation(DeploymentPricingCases, unittest.TestCase):
         self.assertEqual(exam_log.read_bytes(), before)
         repeat.assert_not_called()
         unlock.assert_not_called()
+
+        report.write_text("Rewritten study\n")
+        checkout = self._record_checkout(report, parent=checkout)
+        with self.assertRaisesRegex(ValueError, "append-only"):
+            invoke(missing)
+        for path in (pack / "reports/extra.py", pack / "strategy.py", pack / "REGISTRATION.sha256",
+                     studies.ROOT / "src/sim.py", ledger.path):
+            with self.subTest(path=path):
+                previous = checkout
+                path.write_text("changed\n")
+                checkout = self._record_checkout(path, parent=previous)
+                with self.assertRaises(ValueError):
+                    studies._deployment_checkout(pack, previous)
 
 
 class _PhaseStudyFixture:
@@ -2607,7 +2736,8 @@ class HostFlow(_PhaseStudyFixture, unittest.TestCase):
         data.extract_mnq_pass1()
         context.extract_pass1_context()
         early, late = stage_synthetic_papers(root / "library", state / "inputs")
-        excluded = [str(base / name) for base in (state, ws, state / "synthetic_default") for name in (
+        publication = Path(self.enterContext(tempfile.TemporaryDirectory(dir="/var/tmp")))
+        excluded = [str(base / name) for base in (state, ws, state / "synthetic_default", publication) for name in (
             "inputs/execution_physics.json", "inputs/execution_physics_broker_sim.json",
             "inputs/execution_physics_real_money.json", "deployment/deployment_broker_sim.json",
             "deployment/promotion_real_money.json", "deployment/ready_broker_sim.json",
@@ -2636,6 +2766,10 @@ class HostFlow(_PhaseStudyFixture, unittest.TestCase):
         empty.mkdir()
         env = {**os.environ, "PATH": f"{root}:{scripts}:{os.environ['PATH']}",
                "PYTHONPATH": f"{ws}/src:{ws}/tests", "HARNESS_AGENT_CONCURRENCY": "2",
+               "ATS_EXECUTION_PHYSICS_DIR": str(publication / "inputs"),
+               "ATS_EXECUTION_PHYSICS_OUT": str(publication / "inputs/execution_physics.json"),
+               "ATS_DEPLOYMENT_DIR": str(publication / "deployment"),
+               "ATS_RESEARCH_HARNESS_DIR": str(ws),
                "ACADEMIC_PAPERS_DB": str(root / "library/rag/academic.db"),
                "CODEX_HOME": str(empty), "MULTICODEX_HOME": str(empty), "MULTICODEX_DEFAULT_CODEX_HOME": str(empty)}
         prompt = root / "prompt"

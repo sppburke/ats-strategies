@@ -1085,10 +1085,14 @@ def generate_decision_report(reports=REPORTS, ledger=TrialLedger(), out=None, *,
     return text
 
 
+def _git(*args):
+    return subprocess.run(["git", "-C", ROOT, *args], check=True, capture_output=True).stdout
+
+
 def code_version(*, harness_only=False):
     """Track the full study checkout or just the paths frozen during development."""
     def git(*args):
-        return subprocess.run(["git", "-C", ROOT, *args], check=True, capture_output=True, text=True).stdout.strip()
+        return _git(*args).decode().strip()
     if harness_only:
         paths = ("src", "configs", "scripts")
         revision = git("log", "-1", "--format=%H", "--", *paths)
@@ -1104,6 +1108,36 @@ def code_version(*, harness_only=False):
     return git("rev-parse", "HEAD") + ("+uncommitted" if dirty else "")
 
 
+def _deployment_checkout(pack, candidate):
+    """Only the frozen pack's committed, append-only promotion evidence may follow the study."""
+    if _git("status", "--porcelain", "-uall"):
+        raise ValueError("Deployment validation requires a clean checkout including the trial ledger")
+    head = _git("rev-parse", "HEAD").decode().strip()
+    try:
+        _git("merge-base", "--is-ancestor", candidate, head)
+        _git("ls-files", "--error-unmatch", "--", pack / "ledger/trials.jsonl", pack / "strategy.py",
+             pack / "REGISTRATION.sha256", pack / "REGISTRATION.md", pack / "DEV_ADMISSION_RECEIPT.json")
+    except subprocess.CalledProcessError as exc:
+        raise ValueError("Expected the frozen candidate in checkout history and a committed trial ledger") from exc
+
+    prefix = Path(_git("rev-parse", "--show-prefix").decode().strip()) / pack.relative_to(ROOT)
+    changes = _git("log", "--raw", "--format=", "--no-abbrev", "--no-renames", "--no-relative",
+                   "-m", "-z", f"{candidate}..{head}").split(b"\0")[:-1]
+    for meta, name in zip(changes[::2], changes[1::2], strict=True):
+        old_mode, mode, old, new, action = meta.decode().split()
+        path = Path(os.fsdecode(name))
+        if not path.is_relative_to(prefix):
+            raise ValueError("Changes outside the promoted pack")
+        rel = path.relative_to(prefix)
+        report = rel.parts[0] in ("reports", "evidence") and rel.suffix in (".md", ".json", ".jsonl", ".csv", ".txt")
+        if (mode != "100644" or old_mode not in (":000000", ":100644") or action not in ("A", "M")
+                or not report and rel.as_posix() not in ("ledger/trials.jsonl", "HANDOFF_TO_LIVE_OPS.md")):
+            raise ValueError("Expected only promotion evidence since the frozen candidate")
+        if action == "M" and not _git("cat-file", "blob", new).startswith(_git("cat-file", "blob", old)):
+            raise ValueError("Promotion evidence must be append-only")
+    return head
+
+
 def _promotion_evidence(reg, promotion, provenance):
     """Verify existing lead records without executing the exam or opening holdout data."""
     from . import data, lucid_bridge, phase1_frontier, private_exam, registry
@@ -1114,17 +1148,21 @@ def _promotion_evidence(reg, promotion, provenance):
     registered = state["reservations"].get(rid)
     sha = provenance["candidate_commit"]
     if (not registered or registered["state"] != "COMPLETED" or registered["code_version"] != sha
-            or code_version() != sha or registered["hypothesis_family"] != registry.MNQ_FAMILY):
+            or registered["hypothesis_family"] != registry.MNQ_FAMILY):
         raise ValueError("Expected the frozen candidate checkout and a completed Phase 1 study")
     design = registered["params"]
     pack = ROOT / "packs" / registered["pack_id"]
     arm = promotion["arm"]
     if (pack.parent != ROOT / "packs" or pack.name in ("", "..")
+            or pack.name != provenance.get("pack_id")
+            or design["strategy_sha256"] != provenance["strategy_sha256"]
+            or design["arms"]["mode"] != provenance["mode"] or design["eval_mode"] != provenance["eval_mode"]
             or design["registration_sha256"] != provenance["registration_sha256"]
             or params_digest(design["execution_config"]) != params_digest(provenance["execution_config"])
             or arm not in design["arms"]["param_grid"]
             or params_digest(design["arms"]["param_grid"][arm]) != params_digest(provenance["locked_params"])):
         raise ValueError("Deployment differs from the frozen registration, parameters or execution settings")
+    checkout = _deployment_checkout(pack, sha)
     hashes = registered["dataset_hashes"]
     lucid_bridge.verify_phase1_dispatch(pack, design, reservation_hashes=hashes)
     exams = private_exam._read_ledger_rows(private_exam.default_exam_ledger_path())
@@ -1190,8 +1228,20 @@ def _promotion_evidence(reg, promotion, provenance):
         calendar.session_end(day)
         if session.isoformat() != day or session.weekday() >= 5 or not first < session < last:
             raise ValueError("Invalid dry trading session")
-    return pack, design, hashes, dict(reproduction=reproduced["entry_hash"], study=decision["entry_hash"],
-                                      unlock=uses[0]["entry_hash"], veto=closed[veto]["entry_hash"])
+    receipts = dict(reproduction=reproduced["entry_hash"], study=decision["entry_hash"],
+                    unlock=uses[0]["entry_hash"], veto=closed[veto]["entry_hash"])
+    return pack, design, hashes, receipts, checkout
+
+
+def _deployment_session(now: datetime) -> str:
+    from .instruments import load_calendar
+
+    calendar = load_calendar("cme_equity_index")
+    session = now.astimezone(calendar.zoneinfo()).date()
+    while session.weekday() >= 5 or session.isoformat() in calendar.full_holidays:
+        session -= timedelta(days=1)
+    calendar.session_end(session.isoformat())
+    return session.isoformat()
 
 
 def _deployment_inputs(root, mode, expected_sha256):
@@ -1206,10 +1256,12 @@ def _deployment_inputs(root, mode, expected_sha256):
     deployment_id = hashlib.sha256(raw).hexdigest()
     now = datetime.now(timezone.utc)
     published = datetime.fromisoformat(ready["published_utc"])
+    session = _deployment_session(now)
     if (ready["snapshot_sha256"] != expected_sha256 or ready["deployment_mode"] != mode
             or ready["deployment_id"] != deployment_id or provenance["deployment_mode"] != mode
             or promotion["deployment_id"] != deployment_id or published.utcoffset() != timedelta(0)
             or not timedelta(0) <= now - published < timedelta(days=1)
+            or ready.get("evidence_session") != session or _deployment_session(published) != session
             or published < datetime.fromisoformat(provenance["calibration_start_utc"])):
         raise ValueError("Stale or mismatched deployment publication")
     profile = tbbo._read_deployment_profile(snapshot, expected_sha256, raw)
@@ -1247,7 +1299,7 @@ def run_deployment_cost_rescore(deployment_mode: str, snapshot_sha256: str) -> d
     with (folder / ".validation.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         provenance, promotion, profile, pins = _deployment_inputs(root, deployment_mode, snapshot_sha256)
-        pack, design, hashes, receipts = _promotion_evidence(reg, promotion, provenance)
+        pack, design, hashes, receipts, checkout = _promotion_evidence(reg, promotion, provenance)
         arm = promotion["arm"]
         sha = provenance["candidate_commit"]
         limit = provenance["max_units_per_slot"]
@@ -1284,21 +1336,21 @@ def run_deployment_cost_rescore(deployment_mode: str, snapshot_sha256: str) -> d
             params = dict(validation_sha256=params_digest(binding), B=B, era_bounds=design["era_bounds"],
                           horizon=design["horizon"], bootstrap_stride=design["bootstrap_stride"])
             reservation = reg.reserve(design["mechanism_key"], params, pack_id=pack.name,
-                                      dataset_hashes=hashes, code_version=sha, pack_ledger_path=ledger.path,
+                                      dataset_hashes=hashes, code_version=checkout, pack_ledger_path=ledger.path,
                                       owner_pid=int(os.getenv("HARNESS_DEPLOYMENT_OWNER_PID", os.getpid())),
                                       **design["thresholds"])
             rid, s = reservation["reservation_id"], reservation["study_s"]
             tid = None
             try:
                 trial = dict(binding=binding, B=B, study_s=s, alpha_s=reservation["alpha_s"], reservation_id=rid)
-                tid = ledger.preregister(study_id, arm, trial, params_digest(hashes), sha)
+                tid = ledger.preregister(study_id, arm, trial, params_digest(hashes), checkout)
                 reg.bind_trials(rid, ledger.path, [tid])
                 result = lucid_bridge.score_deployment_costs(
                     pack, design, arm, profile, study_s=s, B=B, max_units_per_slot=limit,
                 )
                 if (_deployment_inputs(root, deployment_mode, snapshot_sha256)[-1] != pins
                         or params_digest(binding) != params["validation_sha256"]
-                        or datasets.verified_exam_hashes() != hashes or code_version() != sha):
+                        or datasets.verified_exam_hashes() != hashes or _deployment_checkout(pack, sha) != checkout):
                     raise ValueError("Deployment evidence changed during replay")
                 terminal = ledger.complete(tid, _plain(result), result["verdict"])
             except BaseException as exc:

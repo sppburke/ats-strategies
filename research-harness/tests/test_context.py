@@ -532,11 +532,6 @@ class TestHubContextExtras(unittest.TestCase):
                 context.load_minute_context(self.grid, context.HUB_DAILY, ["ret_spy"])
 
     def test_failed_manifest_install_restores_previous_verified_layers(self):
-        extras.build()
-        before = {p: p.read_bytes() for p in self.state.rglob("*") if p.is_file()}
-        path = self.sources[2021, "vix"]
-        pd.DataFrame({"symbol": ["VIX"], "timestamp": [pd.Timestamp("2021-12-27 09:30")], "price": [5.]}).to_parquet(
-            path, index=False)
         replace = os.replace
 
         def fail_once(src, dst):
@@ -544,10 +539,22 @@ class TestHubContextExtras(unittest.TestCase):
                 raise OSError("interrupted admission")
             replace(src, dst)
 
-        with mock.patch.object(os, "replace", side_effect=fail_once), self.assertRaisesRegex(OSError, "interrupted"):
-            extras.build()
-        self.assertEqual(before, {p: p.read_bytes() for p in self.state.rglob("*") if p.is_file()})
-        datasets.verified_context_hashes(dev_train=False)
+        def snapshot():
+            return {p: p.read_bytes() if p.is_file() else None for p in self.state.rglob("*")}
+
+        def check_rollback():
+            before = snapshot()
+            with mock.patch.object(os, "replace", side_effect=fail_once), self.assertRaisesRegex(OSError, "interrupted"):
+                extras.build()
+            self.assertEqual(snapshot(), before)
+            datasets.verified_context_hashes(dev_train=False)
+
+        check_rollback()
+        extras.build()
+        path = self.sources[2021, "vix"]
+        pd.DataFrame({"symbol": ["VIX"], "timestamp": [pd.Timestamp("2021-12-27 09:30")], "price": [5.]}).to_parquet(
+            path, index=False)
+        check_rollback()
 
     def test_future_perturbation_and_truncation_each_sleeve_and_side(self):
         extras.build()

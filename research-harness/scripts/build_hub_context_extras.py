@@ -127,7 +127,10 @@ def _install(files: list[tuple[Path, Path]], tmp: Path) -> None:
     # Readers verify manifests. Preserve the previous verified set on a failed replacement, too.
     with ExitStack() as undo:
         for i, (source, dest) in enumerate(files):
-            dest.parent.mkdir(parents=True, exist_ok=True)
+            for directory in reversed(dest.parents):
+                if not directory.exists():
+                    directory.mkdir()
+                    undo.callback(directory.rmdir)
             if dest.exists():
                 old = tmp / f"old-{i}"
                 os.link(dest, old)

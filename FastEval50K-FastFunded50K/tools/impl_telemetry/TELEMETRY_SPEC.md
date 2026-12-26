@@ -41,7 +41,7 @@ TELEMETRY_V1 {"event":"safety_event","ts":"2026-12-21T14:37:00.0000000Z","tradin
 
 | Field | Exact permitted strings |
 |---|---|
-| slot | `VORB`, `VBreak2`, `Night`, `Drill` |
+| slot | `VORB`, `VBreak2`, `Night`, `Drill`, or `GEN_<code>` for the final positive generic sleeve code (composite tapes add three) |
 | side | `LONG`, `SHORT` |
 | exitReason | `StopLoss`, `ProfitTarget`, `FPX`, `NewsFlatten`, `SessionClose` |
 | reason | `DailyTargetCap`, `DailyEntryStop`, `DailyCap`, `DailyLossCap`, `MaxEntriesPerSlot`, `MaxMicrosCap`, `AbandonBelowRoom`, `NewsBlackout`, `ShortenedSession`, `ActiveContractFalse`, `FloorCap`, `DrillOnly`, `NightDisabled`, `HoldActive`, `EntryCutoff`, `Reserved`, `Unreconciled`, `ProfitTarget`, `SizingUnavailable`, `BarGap`, `Other` |
@@ -104,16 +104,22 @@ For each verified mode, supply the private UTF-8 JSON object `deployment_<mode>.
 | Field | Contract |
 |---|---|
 | `candidate_commit`, `registration_sha256` | Lowercase hexadecimal commit (40) and SHA-256 of the frozen `REGISTRATION.sha256` bytes (64) |
+| `pack_id`, `strategy_sha256` | Registered pack directory name and lowercase SHA-256 of the frozen strategy bytes |
+| `mode`, `eval_mode` | Strategy mode (`standalone` or `composite`) and registered account roles (`same`, `incumbent_v48` or `challenger_eval_only`) |
 | `locked_params`, `execution_config` | The selected arm’s exact parameter object and the registered `lucid_bridge.execution_config` object |
 | `deployment_mode`, `max_units_per_slot` | Verified mode and integer per-account cap from 1 through 40. Calibrate at 1. |
 | `frozen_utc`, `calibration_start_utc` | Explicit UTC instants. Calibration cannot precede freeze. |
 | `sources` | Nonempty list of distinct objects each containing only `firm`, public `alias`, `bot` and eligible `build` |
 
-The SHA-256 of those bytes is `deployment_id`. Signal and fill times must fall after freeze and at or after calibration start. Count only qualified confirmed matches within the cap, once per mode, trading date, slot and signal bar. Require positive agreement on entry side, bar, requested quantity, stop and target. Exit path divergence remains eligible. Combine synchronized quantities for size. Daily and cumulative private `summary.gate_d` entries track each mode separately. The cumulative report uses `gate_d_cumulative.by_mode`.
+The SHA-256 of those bytes is `deployment_id`. Install only reviewed strategy code. The telemetry host verifies the checkout and registration before running the candidate on platform bars. For the unmodified incumbent twin alone, use `mode=incumbent`, omit `pack_id`, `strategy_sha256` and `eval_mode`, supply empty parameters and disable modifications and fill limits. This cannot qualify a registered challenger.
+
+Signal and fill times must fall after freeze and at or after calibration start. Count once per deployment mode, trading date, slot and signal bar. Require the expected account role, side, entry bar, requested quantity, stop and target. Exit path divergence remains eligible. Apply the per-account cap to requested units. Withhold the entire signal until every synchronized order is verified and settled. Sum requests for the size tier and reject totals above 40 before collecting any measurements. Fees use filled units. Generic identifiers stay private and contribute only to pooled and size measurements. Daily and cumulative private `summary.gate_d` entries track each mode separately. The cumulative report uses `gate_d_cumulative.by_mode`.
 
 After reporting, the service atomically writes `execution_physics_broker_sim.json` and `execution_physics_real_money.json` for configured receipts. The closed `execution_physics.v2` object keeps the thresholds, qualified batch size, status, pooled legs, slot and size strata, latency and mean verified round-trip fee. It adds `deployment_mode`, `deployment_id` and `verified_rt_fee_n`. It omits generation times, source hashes, operational counts, exact source labels, private parameters, balances and outcomes. Each disclosed fee, allowed dispatch stage and paired latency distribution requires ten distinct finite contributors. Suppress small subgroup counts and contract totals as zero, distributions as zero contributors with null statistics, and withhold complementary disclosures that would identify sparse activity. Preserve the clock, build and pooled-leg rules below.
 
-The service invalidates private `ready_<mode>.json` at sync start. A fresh calibrated snapshot with a matching promotion receipt pins its digest, mode, deployment identifier and publication time for the dedicated harness validation. Failed dispatch invalidates readiness. A stale snapshot cannot initiate validation. The private harness ledger deduplicates publication retries. No raw audit is a deployment input.
+The service invalidates private `ready_<mode>.json` at sync start. Each deployment source needs a verified mapping and a successful ingestion checkpoint from this sync. Pulled logs must be refreshed during the sync. Local logs must be current since the session opened. A successful bar pull must agree with the audit and cover the latest Chicago trading day, skipping weekends and full holidays. No new trade is required. Missing or stale evidence leaves the prior snapshot intact and skips dispatch while monitoring continues.
+
+For a calibrated snapshot with a matching promotion receipt, the private handoff pins the digest, mode, deployment identifier, `evidence_session` and publication time. The harness checks the session against its exchange calendar. Failed dispatch invalidates readiness. The private harness ledger deduplicates publication retries. No raw audit is a deployment input.
 
 ## Historical inspection (`execution_physics.v1`)
 

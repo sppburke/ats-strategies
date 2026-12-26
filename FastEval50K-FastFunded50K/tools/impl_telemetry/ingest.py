@@ -27,7 +27,7 @@ PULL_LABEL = re.compile(r"[A-Za-z][A-Za-z0-9_-]{0,62}")
 PULL_BOT = re.compile(r"Fast(?:Eval|Funded)50K(?:_MFFU)?")
 
 
-def source_labels(path, *, pull=False):
+def source_labels(path, *, pull=False, mode=None):
     """Resolve labels for the audit and bar pull. A current map cannot attest archived trades."""
     try:
         lines = Path(path).read_bytes().split(b"\n")
@@ -39,6 +39,8 @@ def source_labels(path, *, pull=False):
         try:
             row = raw.decode("utf-8").split("\t")
         except UnicodeError:
+            continue
+        if mode is not None and (len(row) != 5 or row[-1] != mode):
             continue
         if len(row) == 5 and row[-1] in schema.TRADING_MODES:
             row.pop()
@@ -451,18 +453,18 @@ def ingest_file(db, path, mode, context, result):
     result["duplicates"] += duplicates
 
 
+def source_context(firm, alias, bot, trading_mode, *, build=None, trading_date=None):
+    context = dict(firm=firm, alias=alias, bot=bot, build=build, tradingDate=trading_date)
+    if trading_mode is not None:
+        context["tradingMode"] = trading_mode
+    return context
+
+
 def main(argv=None):
     os.umask(0o077)
     args = arguments(argv)
-    context = {
-        "firm": args.firm,
-        "alias": args.alias,
-        "bot": args.bot,
-        "build": args.build,
-        "tradingDate": args.trading_date,
-    }
-    if args.trading_mode is not None:
-        context["tradingMode"] = args.trading_mode
+    context = source_context(args.firm, args.alias, args.bot, args.trading_mode,
+                             build=args.build, trading_date=args.trading_date)
     result = dict(files=0, inserted=0, duplicates=0, ignored=0, rejected=0, unchanged=0, errors=0)
     try:
         with closing(store.connect()) as db:

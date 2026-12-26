@@ -232,7 +232,7 @@ Create `sources.tsv` in the telemetry state directory. Each non-comment row list
 | ATS_TELEMETRY_WIN_FLOOR | 0.50 |
 | ATS_DEPLOYMENT_DIR | Disabled. Set to the absolute path of the harness state’s private `deployment/` directory before collecting calibration fills. |
 | ATS_EXECUTION_PHYSICS_DIR | Disabled. Only the sibling `inputs/` directory can receive automatic publication. |
-| ATS_RESEARCH_HARNESS_DIR | Disabled. Set to the clean candidate checkout’s `research-harness/` directory for automatic validation. |
+| ATS_RESEARCH_HARNESS_DIR | Disabled. Set to the reviewed, clean checkout’s `research-harness/` directory for candidate qualification and automatic validation. See the harness playbook for permitted evidence updates. |
 
 After configuring the installed copy, rehearse against isolated local fixtures only (initializing empty fixture files/directories and explicitly unsetting SSH/pull/shared-physics variables so a rehearsal never contacts production hosts or writes shared state) before enabling the timer:
 

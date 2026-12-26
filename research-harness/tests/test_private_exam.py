@@ -900,7 +900,7 @@ def generate_events(g, inst, params):
     def test_dev_train_and_private_exam_sandbox_boundaries(self):
         import fcntl
         from datetime import datetime, timedelta, timezone
-        from harness import context, registry, stats
+        from harness import context, registry, stats, studies
         from test_papers import stage_synthetic_papers
         from test_phase1_frontier import seed_synthetic
         from test_phase1_orchestration import HostFlow
@@ -942,29 +942,78 @@ def generate_events(g, inst, params):
 
             private = Path("registry/private_exam/phase1_private_exam.jsonl")
             default.mkdir()
-            roots = (state, default, ws)
+            # /tmp and /mnt/data are already hidden from workers. Keep a visible sibling as a control.
+            external = Path(self.enterContext(tempfile.TemporaryDirectory(dir="/var/tmp")))
+            publication = external / "publication"
+            publication.mkdir()
+            publication_alias = external / "alias"
+            publication_alias.symlink_to(publication, target_is_directory=True)
+            (publication / "control").touch()
+            (publication / "legacy").mkdir()
+            (publication / "legacy/execution_physics.json").symlink_to(publication / "previous/aggregate.json")
+            promotion = {
+                "ATS_EXECUTION_PHYSICS_DIR": str(publication_alias / "inputs"),
+                "ATS_DEPLOYMENT_DIR": str(publication_alias / "deployment"),
+                "ATS_EXECUTION_PHYSICS_OUT": str(publication_alias / "legacy/execution_physics.json"),
+                "ATS_EXECUTION_PHYSICS_BROKER_SIM_OUT": str(publication_alias / "sim/snapshot.json"),
+                "ATS_EXECUTION_PHYSICS_REAL_MONEY_OUT": str(publication_alias / "live/snapshot.json"),
+                "ATS_RESEARCH_HARNESS_DIR": str(ws),
+            }
+            env.update(promotion)
+            roots = (state, default, ws, publication)
             deployment = [str(base / name) for base in roots for name in (
                 "inputs/execution_physics_broker_sim.json", "inputs/execution_physics_real_money.json",
                 "deployment/deployment_broker_sim.json", "deployment/promotion_broker_sim.json",
                 "deployment/ready_broker_sim.json", "deployment/decision_private.json", "deployment/trials.jsonl",
             )]
             legacy_physics = [str(base / "inputs/execution_physics.json") for base in roots]
-            late = [base / private.parent / "late" for base in (state, default)] + list(map(Path, deployment))
-            script = f"""
+            late = [base / private.parent / "late" for base in (state, default)]
+            updates = ("inputs/execution_physics_real_money.json", "deployment/ready_real_money.json",
+                       "previous/aggregate.json", "sim/snapshot.json", "live/snapshot.json")
+            configured = [str(base / name) for base in (publication, publication_alias)
+                          for name in (*updates, "inputs/execution_physics.json", "legacy/execution_physics.json")]
+            publications = [publication / name for name in updates]
+
+            def probe(mode, script, *options, active_state=state, initial=(), omit=None):
+                hidden = deployment + configured
+                if initial:
+                    hidden += list(map(str, late))
+                if "--dev-train" in options or "--private-exam" in options:
+                    hidden += legacy_physics
+                checks = f"""
+import os
 from pathlib import Path
+assert "HARNESS_DEPLOYMENT_VALIDATION" not in os.environ and "HARNESS_DEPLOYMENT_OWNER_PID" not in os.environ
+assert os.environ.keys().isdisjoint({list(promotion)!r})
+assert Path("{publication_alias / 'control'}").is_file()
 print("ready", flush=True)
 input()
-assert not any(Path(p).exists() for p in {[str(p) for p in late]!r})
+assert not Path("{default / private}").exists()
+for path in {hidden!r}:
+    assert not Path(path).exists(), path
 """
-            with subprocess.Popen([sandbox, "--mode=build", "--", "python3", "-B", "-c", script],
-                                  cwd=ws, env=env, text=True, stdin=subprocess.PIPE,
-                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
-                self.assertEqual(proc.stdout.readline().strip(), "ready")
-                for marker in late:
-                    marker.parent.mkdir(parents=True, exist_ok=True)
-                    marker.touch()
-                _, error = proc.communicate("\n", timeout=30)
-                self.assertEqual(proc.returncode, 0, error)
+                cmd = [sandbox, f"--mode={mode}", "--phase", "phase1", "--allow-high-load", *options,
+                       "--", "python3", "-B", "-c", checks + script]
+                probe_env = dict(env, HARNESS_STATE=str(active_state))
+                if omit:
+                    probe_env.pop(omit)
+                if "--private-exam" in options:
+                    probe_env["ACADEMIC_PAPERS_DB"] = deployment[0]
+                with subprocess.Popen(cmd, cwd=ws, env=probe_env, text=True, stdin=subprocess.PIPE,
+                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
+                    ready = proc.stdout.readline().strip()
+                    if ready == "ready":
+                        for marker in (*initial, *publications):
+                            marker.parent.mkdir(parents=True, exist_ok=True)
+                            pending = marker.with_suffix(".pending")
+                            pending.touch()
+                            pending.replace(marker)
+                    _, error = proc.communicate("\n", timeout=60)
+                    self.assertEqual((ready, proc.returncode), ("ready", 0), error)
+                for marker in publications:
+                    marker.unlink()
+
+            probe("build", "", initial=late + list(map(Path, deployment)))
             for path in legacy_physics:
                 Path(path).write_text("historical aggregate")
             (default / private).write_text("synthetic default marker")
@@ -984,24 +1033,6 @@ assert not any(Path(p).exists() for p in {[str(p) for p in late]!r})
             legacy_bar = legacy / "2026-12-08-per-future/data/bars/MNQ_m1.parquet"
             legacy_bar.parent.mkdir(parents=True)
             shutil.copyfile(n_src, legacy_bar)
-
-            def probe(mode, script, *options, active_state=state):
-                hidden = deployment + (legacy_physics if mode == "agent" or "--private-exam" in options else [])
-                checks = f"""
-import os
-from pathlib import Path
-assert "HARNESS_DEPLOYMENT_VALIDATION" not in os.environ and "HARNESS_DEPLOYMENT_OWNER_PID" not in os.environ
-assert not Path("{default / private}").exists()
-for path in {hidden!r}:
-    assert not Path(path).exists(), path
-"""
-                cmd = [sandbox, f"--mode={mode}", "--phase", "phase1", "--allow-high-load", *options,
-                       "--", "python3", "-B", "-c", checks + script]
-                probe_env = dict(env, HARNESS_STATE=str(active_state))
-                if "--private-exam" in options:
-                    probe_env["ACADEMIC_PAPERS_DB"] = deployment[0]
-                proc = subprocess.run(cmd, cwd=ws, env=probe_env, text=True, capture_output=True)
-                self.assertEqual(proc.returncode, 0, proc.stderr)
 
             for seq, worker in enumerate(((), ("--worker-pack", "private_probe")), 1):
                 probe("sweep", f"""
@@ -1024,8 +1055,9 @@ assert not Path("{default / private}").exists()
 assert not any(Path(p).exists() for p in {[str(p) for p in markers]!r})
 assert not Path("{legacy_bar}").is_file()
 """
-            for mode in ("quick", "sweep"):
-                probe(mode, masked + raw_hidden)
+            probe("quick", masked + raw_hidden, omit="ATS_DEPLOYMENT_DIR")
+            probe("agent", masked, "--worker-pack", "synthetic_probe", omit="ATS_EXECUTION_PHYSICS_DIR")
+            probe("sweep", masked + raw_hidden)
             probe("build", masked + f"""
 assert all(Path(p).is_file() for p in {[str(p) for p in markers]!r})
 assert data.load_nt_backadj("parity").dates[-1] == "2026-07-31"
@@ -1052,7 +1084,8 @@ assert not Path("{state / "data" / datasets.MNQ_QUOTES[0]}").exists()
             binding = {"deployment_id": hashlib.sha256(receipt).hexdigest()}
             (folder / "promotion_broker_sim.json").write_text(json.dumps(dict(binding, reservation_id="missing")))
             (folder / "ready_broker_sim.json").write_text(json.dumps(dict(
-                binding, deployment_mode="broker_sim", snapshot_sha256=digest, published_utc=now.isoformat())))
+                binding, deployment_mode="broker_sim", snapshot_sha256=digest, published_utc=now.isoformat(),
+                evidence_session=studies._deployment_session(now))))
             launch = [sandbox, "--mode=sweep", "--phase", "phase1", "--deployment-validation", "--allow-high-load"]
             args = ["--", "env", "PYTHONPATH=src", "python3", "-B", "-m", "harness.studies", "deployment-cost",
                     "--deployment-mode", "broker_sim", "--snapshot-sha256", digest]

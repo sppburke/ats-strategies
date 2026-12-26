@@ -278,6 +278,7 @@ class SourceModeTests(Harness):
         source = dict(firm="lucid", alias=alias, bot=self.bot, build="v49")
         return self.write_json(f"deployment/deployment_{mode}.json", dict(
             candidate_commit="a" * 40, registration_sha256="b" * 64, locked_params={"X": 1},
+            pack_id="fixture", strategy_sha256="c" * 64, mode="standalone", eval_mode="same",
             execution_config={"Y": 2}, deployment_mode=mode, max_units_per_slot=1,
             calibration_start_utc="2026-12-23T01:00:00Z", frozen_utc="2026-12-23T00:00:00Z",
             sources=[source],
@@ -323,22 +324,38 @@ class SourceModeTests(Harness):
         self.assertEqual(self.query(sql), expected)
         self.assertEqual(self.mirror.read_bytes(), before)
 
-    def test_older_wire_only_mode_is_never_verified_by_migration(self):
-        # Model an old projection that accepted a wire-supplied trading_mode without a mapping.
+    def test_rolling_replay_of_older_wire_only_mode_stays_unverified(self):
+        old = self.trade(tradingMode="broker_sim")
+        self.sources.write_text(f"{self.log}\tlucid\tlane-a\t{self.bot}\n")
+        self.log.write_text("prefix\n" + old)
+        context = dict(firm="lucid", alias="lane-a", bot=self.bot, build=None, tradingDate=None)
+        # An older warehouse projected the wire claim without an independent source attestation.
         with patch.dict(os.environ, self.env, clear=True), closing(store.connect()) as db:
             with db:
                 db.execute("ALTER TABLE trades DROP COLUMN source_verified")
                 db.execute("ALTER TABLE trades DROP COLUMN deployment_id")
                 with patch.dict(store.COLUMNS, {"trade_complete": store.COLUMNS["trade_complete"][:-2]}):
-                    store.insert(db, schema.parse_wire(self.trade(), {"tradingMode": "broker_sim"}))
+                    store.insert(db, {**schema.parse_wire(old, context), "tradingMode": "broker_sim"})
+                store.checkpoint(
+                    db, store.digest(str(self.log)), self.log.stat().st_size,
+                    store.digest(self.log.read_text()), store.digest(store.canonical(["strategy", context])),
+                )
             store.flush_jsonl(db)
         mirror = self.mirror.read_bytes()
-        with patch.dict(os.environ, self.env, clear=True), closing(store.connect()) as db:
-            row, = drift_audit.table(db, "trade_complete")
-            self.assertIsNone(row["tradingMode"])
-            self.assertIsNone(row["deploymentId"])
-        self.assertEqual(self.query("SELECT trading_mode,source_verified FROM trades"), [("broker_sim", None)])
-        self.assertEqual(self.mirror.read_bytes(), mirror)
+        self.log.write_text(old + self.trade(hour=11))
+        stats = self.invoke("bash", "telemetry_sync.sh")
+        result, = [json.loads(row) for row in stats.splitlines() if '"inserted"' in row]
+        self.assertEqual((result["inserted"], result["duplicates"], result["rejected"]), (1, 1, 0))
+        self.assertEqual(self.query("SELECT last_offset,prefix_hash FROM ingested_sources"),
+                         [(self.log.stat().st_size, store.digest(self.log.read_text()))])
+        self.assertTrue(self.mirror.read_bytes().startswith(mirror))
+        self.assertEqual(self.query("SELECT payload FROM events ORDER BY id LIMIT 1"), [(mirror.decode().strip(),)])
+        self.assertEqual(self.query("SELECT trading_mode,source_verified FROM trades ORDER BY ts"),
+                         [("broker_sim", None), (None, None)])
+        with patch.dict(os.environ, self.env, clear=True), closing(store.connect(readonly=True)) as db:
+            for row in drift_audit.table(db, "trade_complete"):
+                self.assertIsNone(row["tradingMode"])
+                self.assertIsNone(row["deploymentId"])
 
     def test_rollback_keeps_mixed_monitoring_and_incremental_ingest(self):
         other = self.root / "another log.log"
@@ -377,6 +394,20 @@ class SourceModeTests(Harness):
             sorted(t["tradingMode"] for s in audit["sessions"] for t in s["trades"]),
             ["broker_sim", "real_money", "real_money"],
         )
+
+    def test_cached_audit_without_bar_pull_preserves_monitoring_only(self):
+        self.snapshots.mkdir()
+        (self.snapshots / "lane-a_v46.log").touch()
+        private = self.deployment_receipt().parent
+        ready = private / "ready_broker_sim.json"
+        ready.write_text("{}")
+        snapshot = self.write_json("inputs/execution_physics_broker_sim.json", {"previous": True})
+        self.env.update(ATS_DEPLOYMENT_DIR=str(private), ATS_EXECUTION_PHYSICS_DIR=str(snapshot.parent))
+        self.assertIn("skipped_no_bar_refresh", self.invoke("bash", "telemetry_sync.sh"))
+        self.assertFalse(ready.exists())
+        self.assertEqual(json.loads(snapshot.read_bytes()), {"previous": True})
+        self.assertTrue((self.state / "drift_cumulative.json").is_file())
+        self.assertNotIn("Incomplete evidence", self.daily.read_text())
 
 
 class FillLatencyTests(Harness):

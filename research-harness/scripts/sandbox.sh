@@ -31,6 +31,17 @@ INCOMING_CRED_ROOTS=(
     "${CODEX_HOME:-}"
     "${AGY_HOME:-}"
 )
+PUBLICATION_DIRS=("${ATS_EXECUTION_PHYSICS_DIR:-}" "${ATS_DEPLOYMENT_DIR:-}")
+for output in "${ATS_EXECUTION_PHYSICS_OUT:-}" "${ATS_EXECUTION_PHYSICS_BROKER_SIM_OUT:-}" \
+              "${ATS_EXECUTION_PHYSICS_REAL_MONEY_OUT:-}"; do
+    [[ -n "$output" ]] || continue
+    PUBLICATION_DIRS+=("$(dirname -- "$output")")
+    if [[ -L "$output" ]]; then
+        target=$(realpath -m -- "$output")
+        PUBLICATION_DIRS+=("$(dirname -- "$target")")
+    fi
+done
+unset "${!ATS_EXECUTION_PHYSICS_@}" "${!ATS_DEPLOYMENT_@}" ATS_RESEARCH_HARNESS_DIR
 
 MODE=""
 PHASE=phase1
@@ -579,7 +590,25 @@ INPUT_BINDS=()
 if (( DEPLOYMENT_VALIDATION )); then
     INPUT_BINDS+=(--ro-bind "$SNAPSHOT" "$SNAPSHOT")
 else
-    if (( ! DEV_TRAIN && ! PRIVATE_EXAM )); then
+    allow_legacy=$(( ! DEV_TRAIN && ! PRIVATE_EXAM ))
+    # Either half of a configured state identifies the sibling publication directory.
+    for path in "${PUBLICATION_DIRS[@]}"; do
+        case "${path%/}" in
+            */inputs) PUBLICATION_DIRS+=("$(dirname -- "$path")/deployment") ;;
+            */deployment) PUBLICATION_DIRS+=("$(dirname -- "$path")/inputs") ;;
+        esac
+    done
+    for path in "${PUBLICATION_DIRS[@]}"; do
+        [[ -n "$path" ]] || continue
+        [[ -d "$path" ]] || (umask 077; mkdir -p -- "$path")
+        if [[ "$path" -ef "$STATE/inputs" ]]; then
+            # The active inputs mount must keep the pass-specific literature or exam archive.
+            allow_legacy=0
+        else
+            _hide_directory "$path"
+        fi
+    done
+    if (( allow_legacy )); then
         path="$STATE/inputs/execution_physics.json"
         if [[ -f "$path" && ! -L "$path" ]]; then INPUT_BINDS+=(--ro-bind "$path" "$path"); fi
     fi

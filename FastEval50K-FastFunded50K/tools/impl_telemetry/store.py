@@ -208,11 +208,10 @@ def insert(db, event, *, deployment_id=None, known_source=False):
     )
     if not result.rowcount:
         if kind == "trade_complete":
-            existing = db.execute(
-                "SELECT payload FROM events WHERE event_hash=?",
+            prior_mode, = db.execute(
+                "SELECT CASE WHEN source_verified=1 THEN trading_mode END FROM trades WHERE event_hash=?",
                 (event_hash,),
             ).fetchone()
-            prior_mode = json.loads(existing["payload"]).get("tradingMode")
             # A rolling window can repeat an unclassified prefix from before the mapping upgrade.
             if prior_mode != row.get("tradingMode") and not (known_source and prior_mode is None):
                 raise ValueError("conflicting tradingMode for existing trade")

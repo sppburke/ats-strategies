@@ -12,7 +12,7 @@ day=$(TZ=America/Chicago date +%F)
 started=$(date +%s)
 errors=0
 fresh=0
-bars_ok=1
+bar_refresh=
 if [[ -n "${ATS_DEPLOYMENT_DIR:-}" ]]; then
     for mode in broker_sim real_money; do
         rm -f -- "$ATS_DEPLOYMENT_DIR/ready_${mode}.json" || errors=1
@@ -44,12 +44,12 @@ PY
 elif [[ -n "${ATS_TELEMETRY_PULL_MAP:-}" ]]; then
     errors=1
 fi
-# The service stops after 10 minutes, so a slow log pull skips the bars. Cached bars stay in use and
-# the audit names the day they end, so a failure here does not mark the evidence as incomplete.
-if [[ "${ATS_TELEMETRY_BARS_PULL:-1}" != 0 && -n "$bars_host" ]]; then
-    if (( SECONDS >= 300 )) || ! ATS_TELEMETRY_SSH_HOST="$bars_host" bash bars_pull.sh; then
-        bars_ok=0
+# Cached bars remain useful for monitoring. Publication needs this sync's successful bar pull.
+if [[ "${ATS_TELEMETRY_BARS_PULL:-1}" != 0 && -n "$bars_host" ]] && (( SECONDS < 300 )); then
+    if bars=$(ATS_TELEMETRY_SSH_HOST="$bars_host" bash bars_pull.sh); then
+        bar_refresh=$bars
     fi
+    printf '%s\n' "$bars"
 fi
 sources="${ATS_TELEMETRY_SOURCES:-$ATS_TELEMETRY_DIR/sources.tsv}"
 if [[ -f "$sources" ]]; then
@@ -117,9 +117,11 @@ else
 fi
 if [[ -z "${ATS_EXECUTION_PHYSICS_DIR:-}" || -z "${ATS_DEPLOYMENT_DIR:-}" ]]; then
     echo '{"publication":"skipped_unconfigured"}'
-elif (( errors || !fresh || !bars_ok || SECONDS >= 555 )); then
+elif (( errors || !fresh || SECONDS >= 555 )); then
     echo '{"publication":"skipped_incomplete_or_timeout"}'
-elif ! timeout -k 5 "$((580 - SECONDS))" python3 -B drift_audit.py --publish-since "$started"; then
+elif [[ -z "$bar_refresh" ]]; then
+    echo '{"publication":"skipped_no_bar_refresh"}'
+elif ! timeout -k 5 "$((580 - SECONDS))" python3 -B drift_audit.py --publish-since "$started" --bar-refresh "$bar_refresh"; then
     echo '{"publication":"failed"}'
     errors=1
 fi

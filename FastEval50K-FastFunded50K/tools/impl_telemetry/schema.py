@@ -13,6 +13,7 @@ MASK = "[redacted]"
 MARKER = "TELEMETRY_V1 "
 SCHEMA = "telemetry.v1"
 SLOTS = ("VORB", "VBreak2", "Night", "Drill")
+GENERIC_SLOT = re.compile(r"GEN_[1-9][0-9]*")
 SIDES = ("LONG", "SHORT")
 TRADING_MODES = ("broker_sim", "real_money")
 EXITS = ("StopLoss", "ProfitTarget", "FPX", "NewsFlatten", "SessionClose")
@@ -424,7 +425,9 @@ def validate(event, *, legacy=False):
             continue
         if key in clean:
             continue
-        if key in ENUM and kind in WIRE and val not in ENUM[key]:
+        if key in ENUM and kind in WIRE and val not in ENUM[key] and not (
+            key == "slot" and isinstance(val, str) and GENERIC_SLOT.fullmatch(val)
+        ):
             raise ValueError("unknown enumeration")
         if key in BOOLS:
             if not isinstance(val, bool):
@@ -457,7 +460,7 @@ def validate(event, *, legacy=False):
             if (
                 not measured
                 or not measured <= FILL_LATENCY_FIELDS
-                or clean.get("slot") not in SLOTS
+                or clean.get("slot") not in SLOTS and not GENERIC_SLOT.fullmatch(clean.get("slot") or "")
                 or ("submitToFillMs" not in clean and "barCloseToFillMs" not in clean)
             ):
                 raise ValueError("inconsistent timing")

@@ -22,7 +22,7 @@ from typing import NamedTuple
 import macro_calendar
 import schema
 import store
-from ingest import Parser, open_source, source_labels
+from ingest import Parser, open_source, source_context, source_labels
 
 DOCUMENT = "telemetry.drift.v1"
 MODEL = "/mnt/data/ats-strategies-backtests/2026-12-14-fast-pass/bot"
@@ -722,18 +722,24 @@ _ARCHIVE_NAME = re.compile(
 )
 
 
+def _mapped_logs(mode=None):
+    root = store.state_dir()
+    pulled = source_labels(os.environ.get("ATS_TELEMETRY_PULL_MAP") or root / "pull_map.tsv", pull=True, mode=mode)
+    for _, firm, alias, bot in pulled:
+        path = (root / "snapshots" / f"{alias}_{bot}.log").absolute()
+        yield path, (firm, alias, bot), True
+    for file, firm, alias, bot in source_labels(
+        os.environ.get("ATS_TELEMETRY_SOURCES") or root / "sources.tsv", mode=mode
+    ):
+        yield Path(file).expanduser().absolute(), (firm, alias, bot), False
+
+
 def logs(extra):
     """Every strategy log on this host with its public labels, and whether to rebuild its trades."""
     root = store.state_dir()
-    pulled = source_labels(os.environ.get("ATS_TELEMETRY_PULL_MAP") or root / "pull_map.tsv", pull=True)
     known = {}
-    for _, firm, alias, bot in pulled:
-        path = (root / "snapshots" / f"{alias}_{bot}.log").absolute()
-        known.setdefault(path, (firm, alias, bot))
-    for file, firm, alias, bot in source_labels(
-        os.environ.get("ATS_TELEMETRY_SOURCES") or root / "sources.tsv"
-    ):
-        known.setdefault(Path(file).expanduser().absolute(), (firm, alias, bot))
+    for path, labels, _ in _mapped_logs():
+        known.setdefault(path, labels)
     extra = [Path(p).absolute() for p in extra]
     snap_dir = root / "snapshots"
     found = {p.absolute() for p in snap_dir.glob("*.log")}
@@ -2125,10 +2131,20 @@ def audit(db, *, bars=None, days="all", through=None, legacy=(), calendar_path=N
     if problem:
         for s in sessions:
             s["bar_status"] = problem
+    unavailable = []
+    for mode in schema.TRADING_MODES:
+        try:
+            deployment = _deployment(mode)
+            if deployment and deployment.candidate:
+                _candidate_entries(twin, sessions, deployment)
+        except Exception:
+            # A missing or invalid candidate cannot interrupt monitoring or authorize publication.
+            unavailable.append(mode)
     return schema.sanitize_obj(
         rounded(
             {
                 "schema": DOCUMENT,
+                "unavailable_candidates": unavailable,
                 "generatedUtc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 "scope": {
                     "from": start and start.isoformat(),
@@ -2810,16 +2826,16 @@ class Deployment(NamedTuple):
     start: datetime
     sources: frozenset[tuple[str, ...]]
     max_units_per_slot: int
+    candidate: dict | None
 
     def matches(self, session, trade):
         if (
             trade.get("deploymentId") != [self.digest[:32], self.digest[32:]]
             or trade.get("tradingMode") != self.mode
-            # Monitoring pairs same-slot trades even on a wrong bar. Only entry parity qualifies.
-            or any(trade.get(field) is not True for field in MISMATCHES)
             or (session.get("firm"), session.get("alias"), session.get("bot"), trade.get("build")) not in self.sources
             or type(trade.get("liveQty")) is not int
-            or not 1 <= trade["liveQty"] <= self.max_units_per_slot
+            or type(trade.get("liveQtyRequested")) is not int
+            or not 1 <= trade["liveQty"] <= trade["liveQtyRequested"] <= self.max_units_per_slot
             or not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", trade.get("signalBar") or "")
             or not trade.get("liveEntryTime")
         ):
@@ -2827,6 +2843,18 @@ class Deployment(NamedTuple):
         day = session["tradingDate"]
         signal = moment_of(date.fromisoformat(day), _session_minute_of_signal(day, trade["signalBar"], None))
         entry = datetime.fromisoformat(schema.timestamp(trade["liveEntryTime"]))
+        if self.candidate:
+            expected = trade.get("candidateEntry")
+            if not expected or (
+                session["bot"], trade["slot"], trade["side"], minute_of(entry, date.fromisoformat(day)),
+                trade["liveQtyRequested"], trade.get("liveStopTicks"), trade.get("liveTargetTicks")
+            ) != (
+                expected["bot"], expected["slot"], expected["side"], expected["fill"],
+                expected["qty"], expected["stop"], expected["target"]
+            ):
+                return False
+        elif any(trade.get(field) is not True for field in MISMATCHES):
+            return False
         return min(signal, entry) >= self.start and min(signal, entry) > self.frozen
 
 
@@ -2848,9 +2876,11 @@ def _deployment(mode):
     raw = path.read_bytes()
     d = schema.strict_json(raw.decode("utf-8"))
     store.canonical(d)  # Reject floating point overflow even inside the locked parameters.
+    incumbent = isinstance(d, dict) and d.get("mode") == "incumbent"
+    binding = set() if incumbent else {"pack_id", "strategy_sha256", "eval_mode"}
     if (
         not isinstance(d, dict)
-        or set(d) != {"candidate_commit", "registration_sha256", "locked_params", "execution_config",
+        or set(d) != binding | {"candidate_commit", "registration_sha256", "locked_params", "execution_config", "mode",
                       "deployment_mode", "calibration_start_utc", "frozen_utc", "sources", "max_units_per_slot"}
         or d["deployment_mode"] != mode
         or not re.fullmatch("[0-9a-f]{40}", d["candidate_commit"])
@@ -2861,6 +2891,15 @@ def _deployment(mode):
         or not isinstance(d["sources"], list) or not d["sources"]
     ):
         raise ValueError("Invalid deployment receipt")
+    if incumbent:
+        settings = dict(modify_native_events=False, max_fills_per_day=0, fill_sleeves=[])
+        if d["locked_params"] or d["execution_config"] != settings:
+            raise ValueError("Incumbent receipt cannot override strategy settings")
+    elif (not re.fullmatch(r"[A-Za-z0-9_-]+", d["pack_id"])
+          or not re.fullmatch("[0-9a-f]{64}", d["strategy_sha256"])
+          or d["mode"] not in ("standalone", "composite")
+          or d["eval_mode"] not in ("same", "incumbent_v48", "challenger_eval_only")):
+        raise ValueError("Invalid candidate binding")
     start, frozen = _utc(d["calibration_start_utc"]), _utc(d["frozen_utc"])
     if start < frozen:
         raise ValueError("Calibration predates freeze")
@@ -2875,7 +2914,8 @@ def _deployment(mode):
         sources.add(tuple(source[key] for key in _SOURCE_FIELDS))
     if len(sources) != len(d["sources"]):
         raise ValueError("Duplicate deployment source")
-    return Deployment(mode, hashlib.sha256(raw).hexdigest(), frozen, start, frozenset(sources), d["max_units_per_slot"])
+    return Deployment(mode, hashlib.sha256(raw).hexdigest(), frozen, start, frozenset(sources),
+                      d["max_units_per_slot"], None if incumbent else d)
 
 
 def deployment_for_trade(row):
@@ -2887,6 +2927,103 @@ def deployment_for_trade(row):
     if deployment and tuple(row.get(key) for key in _SOURCE_FIELDS) in deployment.sources:
         return deployment.digest
     return None
+
+
+def _candidate_entries(twin, sessions, deployment):
+    """Reconstruct entry orders on the private host. Strategy callbacks receive only the bar grid."""
+    import numpy as np
+
+    root = Path(os.environ["ATS_RESEARCH_HARNESS_DIR"]).resolve(strict=True)
+    sys.path.insert(0, str(root / "src"))
+    try:
+        from harness import data, fleet_sim, lucid_bridge, private_exam, studies
+    finally:
+        sys.path.pop(0)
+    receipt = deployment.candidate
+    pack = root / "packs" / receipt["pack_id"]
+    studies._deployment_checkout(pack, receipt["candidate_commit"])
+    manifest = private_exam.verify_registration_manifest(pack)
+    admission = schema.strict_json((pack / "DEV_ADMISSION_RECEIPT.json").read_text())
+    if (hashlib.sha256((pack / "REGISTRATION.sha256").read_bytes()).hexdigest() != receipt["registration_sha256"]
+            or manifest["strategy.py"] != receipt["strategy_sha256"]
+            or admission["pack"] != pack.name or admission["code_version"] != studies.code_version(harness_only=True)):
+        raise ValueError("Candidate registration mismatch")
+    mod = private_exam.load_strategy_bytes(pack, receipt["strategy_sha256"])
+    strategy = mod.generate_events
+    if (mod.MODE != receipt["mode"] or mod.EVAL_MODE != receipt["eval_mode"]
+            or not any(store.canonical(p) == store.canonical(receipt["locked_params"]) for p in mod.PARAM_GRID.values())
+            or store.canonical(lucid_bridge.execution_config(strategy)) != store.canonical(receipt["execution_config"])):
+        raise ValueError("Candidate settings mismatch")
+
+    ends = np.array([last if last in EARLY_CLOSE else CLOSE for last in twin.last])
+    grid = data.BarGrid(**twin.data, dates=[d.isoformat() for d in twin.days], session_end=ends,
+                        is_shortened=ends < CLOSE, dataset_id="deployment")
+    yard = lucid_bridge.compute_yardstick(grid)
+    stock = lucid_bridge.build_phase1_tape(grid, yard, None, mode="incumbent")
+    challenger, _ = lucid_bridge.build_challenger_tape(
+        grid, yard, strategy, receipt["locked_params"], mode=mod.MODE, instrument=lucid_bridge.load_instrument("MNQ")
+    )
+    # Zero slippage exposes the next open. Size and brackets come from the same pre-fill logic as validation.
+    _, _, funded, evaluation, policy = lucid_bridge.price_roles(
+        grid, yard, stock, challenger,
+        dict(slip_ticks=0, tier_ticks=[0] * 4, rt_fee=1., max_units_per_slot=deployment.max_units_per_slot),
+        lucid_bridge.lucid_phase1_policy(), eval_mode=mod.EVAL_MODE, strategy_fn=strategy, warmup_end_date=grid.dates[0],
+    )
+    matches = []
+    for session in sessions:
+        bot = session["bot"]
+        if not session["twin_audited"] or bot not in ("FastEval50K", "FastFunded50K"):
+            continue
+        day = date.fromisoformat(session["tradingDate"])
+        d, is_eval = twin.index[day], bot == "FastEval50K"
+        tape = evaluation if is_eval else funded.funded
+        start = session["start"]
+        x, floor = start["confirmedProfit"], start["floorRel"]
+        if x - floor < (COMMON["AbandonBelowRoom"] if is_eval else STUCK_ROOM):
+            continue
+        state = fleet_sim._NEW._replace(cash=x, floor=floor)
+        book = fleet_sim._Book(x, x, 0., 0., -1, 0, 0)
+        trades = sorted((t for t in session["trades"] if t.get("liveEntryTime") and t["slot"] != "Drill"),
+                        key=lambda t: t["liveEntryTime"])
+        k = tape.eo[d]
+        for trade in trades:
+            if trade.get("deploymentId") != [deployment.digest[:32], deployment.digest[32:]]:
+                break
+            fill = minute_of(datetime.fromisoformat(trade["liveEntryTime"]), day)
+            while k < tape.eo[d + 1] and tape.fills[k, 0] < fill:
+                k += 1
+            order = fleet_sim._next_order(tape, d, k, yard[d], book, state, is_eval, policy)
+            if not order.n or tape.fills[order.k, 0] != fill:
+                break
+            minute, generic, code = order.signal
+            slot = f"GEN_{code}" if generic else SLOT[code]
+            side = int(tape.E[order.k, 3])
+            expected = dict(bot=bot, slot=slot, side=SIDE[side], signalBar=clock(minute), fill=fill,
+                            qty=order.n, stop=order.st, target=order.tg,
+                            entryVsNextOpenTicks=side * (trade["liveAvgEntry"] - tape.fills[order.k, 1]) / TICK)
+            exit_price = trade.get("liveExpectedExit")
+            if trade.get("liveExitReason") == "FPX":
+                # The incumbent can have a different timed exit, and the wire can echo the fill.
+                row = tape.E[order.k]
+                be, trail = (int(row[7]), int(row[8])) if generic and len(row) >= 10 else (0, 0)
+                bar, price, why, _ = fleet_sim._walk_event(
+                    tape, d, order.k, code, side, order.st, order.tg, order.nt, be, trail, order.changed
+                )
+                if REASON[why] == "FPX" and agree(minute_of(datetime.fromisoformat(trade["liveExitTime"]), day), bar, 1):
+                    exit_price = price
+            if exit_price is not None:
+                expected["exitVsExpectedTicks"] = side * (exit_price - trade["liveAvgExit"]) / TICK
+            matches.append((trade, expected))
+            k = order.k + 1
+            net, actual = trade["liveNetModeledUSD"], trade["liveNetActualUSD"]
+            if net is None or not trade.get("liveExitTime"):
+                break
+            cash = book.cash + (net if actual is None else actual)
+            busy = minute_of(datetime.fromisoformat(trade["liveExitTime"]), day)
+            book = fleet_sim._Book(cash, book.model + net, cash - x, book.modeled_day + net, busy,
+                                   book.filled + int(order.scoped), int(cash <= floor or is_eval and cash >= FIRM_PASS))
+    for trade, expected in matches:
+        trade["candidateEntry"] = expected
 
 
 def _deployment_progress(sessions, mode):
@@ -2925,7 +3062,7 @@ def _qualify_gate_d_signals(doc, *, trading_mode=None, deployment=None):
         req_mode = _normalize_trading_mode(trading_mode)
         if req_mode not in _VALID_TRADING_MODES:
             raise ValueError(f"trading_mode must be one of {sorted(_VALID_TRADING_MODES)}, got {trading_mode!r}")
-    grouped = {}
+    grouped = defaultdict(list)
     seen_modes = set()
     excluded = {
         "before_v48": 0,
@@ -2939,23 +3076,29 @@ def _qualify_gate_d_signals(doc, *, trading_mode=None, deployment=None):
     if deployment is not None:
         if req_mode != deployment.mode:
             raise ValueError("Mismatched deployment mode")
-        excluded["outside_deployment"] = 0
+        excluded.update(outside_deployment=0, incomplete_group=0, unsupported_size=0)
+        accounts = {source[:3] for source in deployment.sources}
     for session in doc.get("sessions", []):
         if session.get("idle"):
             continue
         day_str = session.get("tradingDate", "")
-        sess_bot = session.get("bot")
-        sess_build = session.get("build")
+        account = (session.get("firm"), session.get("alias"), session.get("bot"))
         sess_raw_mode = session.get("tradingMode") if "tradingMode" in session else session.get("trading_mode")
         sess_norm_mode = _normalize_trading_mode(sess_raw_mode)
         if day_str > LAST_PRE_V48_DATE and sess_norm_mode is not None:
             seen_modes.add(sess_norm_mode)
         for tr in session.get("trades", []):
             slot = tr.get("slot")
-            if slot == "Drill" or slot not in _ALLOWED_SLOTS:
+            if slot not in _ALLOWED_SLOTS and not (
+                deployment and deployment.candidate and schema.GENERIC_SLOT.fullmatch(slot or "")
+            ):
                 continue
-            status = tr.get("status")
-            if status not in _GATE_D_ROW_STATUSES:
+            if deployment and deployment.candidate and tr.get("candidateEntry"):
+                expected = tr["candidateEntry"]
+                tr = dict(tr, status="MATCHED", signalBar=expected["signalBar"],
+                          entryVsNextOpenTicks=expected["entryVsNextOpenTicks"],
+                          exitVsExpectedTicks=expected.get("exitVsExpectedTicks"))
+            if tr.get("status") not in _GATE_D_ROW_STATUSES:
                 continue
             if day_str <= LAST_PRE_V48_DATE:
                 excluded["before_v48"] += 1
@@ -2967,10 +3110,25 @@ def _qualify_gate_d_signals(doc, *, trading_mode=None, deployment=None):
             )
             row_mode = _normalize_trading_mode(tr_raw_mode)
             seen_modes.add(row_mode)
+            # Missing provenance on a deployment account can block a group but can never qualify.
+            group_mode = req_mode if deployment and row_mode is None and account in accounts else row_mode
+            sig_ref = tr.get("signalBar") or (None if deployment else tr.get("liveEntryTime"))
+            grouped[group_mode, day_str, slot, sig_ref].append((session, tr, row_mode))
+    if req_mode is None and len(seen_modes) > 1:
+        raise ValueError(
+            "Cannot pool mixed deployment tradingMode rows into one execution_physics.v1 snapshot; "
+            "pass explicit trading_mode"
+        )
+
+    qualified = []
+    for (mode, day_str, slot, sig_ref), siblings in grouped.items():
+        trades = []
+        for session, tr, row_mode in siblings:
+            status = tr.get("status")
             if status == "PENDING_LIVE_LOG":
                 excluded["pending"] += 1
                 continue
-            if not is_calibrated_build(tr.get("bot", sess_bot), tr.get("build", sess_build)):
+            if not is_calibrated_build(tr.get("bot", session.get("bot")), tr.get("build", session.get("build"))):
                 excluded["uncalibrated_build"] += 1
                 continue
             if status != "MATCHED":
@@ -2989,23 +3147,28 @@ def _qualify_gate_d_signals(doc, *, trading_mode=None, deployment=None):
             if deployment is not None and not deployment.matches(session, tr):
                 excluded["outside_deployment"] += 1
                 continue
-            sig_ref = tr.get("signalBar") or tr.get("liveEntryTime")
-            key = (row_mode, day_str, slot, sig_ref)
-            sort_key = (
-                day_str,
-                _session_minute_of_signal(day_str, tr.get("signalBar"), tr.get("liveEntryTime")),
-                slot,
-                str(sig_ref or ""),
-            )
-            entry = grouped.setdefault(key, {"sort": sort_key, "slot": slot, "mode": row_mode, "trades": []})
-            entry["trades"].append(tr)
-    if req_mode is None and len(seen_modes) > 1:
-        raise ValueError(
-            "Cannot pool mixed deployment tradingMode rows into one execution_physics.v1 snapshot; "
-            "pass explicit trading_mode"
+            trades.append(tr)
+        if not trades:
+            continue
+        if deployment:
+            # An order without a proven signal bar leaves every same-slot group that day unresolved.
+            if len(trades) != len(siblings) or (mode, day_str, slot, None) in grouped:
+                excluded["incomplete_group"] += len(trades)
+                continue
+            quantity = sum(t["liveQtyRequested"] for t in trades)
+            if quantity > 40:
+                excluded["unsupported_size"] += len(trades)
+                continue
+        else:
+            quantity = sum(int(t.get("liveQty") or 0) for t in trades)
+        sort_key = (
+            day_str,
+            _session_minute_of_signal(day_str, trades[0].get("signalBar"), trades[0].get("liveEntryTime")),
+            slot,
+            str(sig_ref or ""),
         )
-    ordered = sorted(grouped.values(), key=lambda g: g["sort"])
-    return ordered, excluded
+        qualified.append({"sort": sort_key, "slot": slot, "mode": mode, "trades": trades, "quantity": quantity})
+    return sorted(qualified, key=lambda g: g["sort"]), excluded
 
 
 def build_execution_physics(
@@ -3049,10 +3212,12 @@ def build_execution_physics(
     for grp in selected:
         slot = grp["slot"]
         trades = grp["trades"]
-        srec = slot_data.setdefault(slot, {"distinct_signals": 0, "_entry": [], "_exit": []})
+        # Generic sleeve identities stay private and contribute only to pooled and size statistics.
+        empty_slot = {"distinct_signals": 0, "_entry": [], "_exit": []}
+        srec = slot_data.get(slot, empty_slot) if deployment else slot_data.setdefault(slot, empty_slot)
         srec["distinct_signals"] += 1
 
-        total_qty = sum(int(t.get("liveQty") or 0) for t in trades)
+        total_qty = grp["quantity"]
         e_vals = [
             float(t["entryVsNextOpenTicks"]) if t.get("entryVsNextOpenTicks") is not None else float(t["entrySlipTicks"])
             for t in trades
@@ -3294,10 +3459,51 @@ def write_execution_physics(
     return candidate
 
 
-def _publish_mode(doc, directory, output, mode, now):
-    deployment = _deployment(mode)
-    if deployment is None:
-        return "skipped_no_receipt"
+def _refreshed_sources(mode, session, since, generated):
+    """A successful ingest checkpoints even a source with no new trades."""
+    refreshed = set()
+    with closing(store.connect(readonly=True)) as db:
+        for path, labels, pulled in _mapped_logs(mode):
+            context = source_context(*labels, mode)
+            checkpoint = db.execute(
+                "SELECT updated_utc, last_offset FROM ingested_sources WHERE source_path_hash=? AND context_hash=?",
+                (store.digest(str(path)), store.digest(store.canonical(["strategy", context]))),
+            ).fetchone()
+            if not checkpoint or not path.is_file():
+                continue
+            updated = _utc(checkpoint["updated_utc"]).timestamp()
+            info = path.stat()
+            earliest = since if pulled else moment_of(session, 0).timestamp()
+            if (since <= int(updated) <= generated and earliest <= info.st_mtime <= updated
+                    and info.st_size == checkpoint["last_offset"]):
+                refreshed.add(labels)
+    return refreshed
+
+
+def _current_bar_session(bars, today):
+    # Some Good Fridays have a short session. Use the same calendar as the registered replay.
+    harness = os.environ.get("ATS_RESEARCH_HARNESS_DIR")
+    calendar = Path(harness) / "configs/calendars/cme_equity_index.json" if harness else None
+    schedule = schema.strict_json(calendar.read_text()) if calendar and calendar.is_file() else None
+    session = today
+    while session.weekday() >= 5 or (
+        session.isoformat() in schedule["full_holidays"] if schedule else full_holiday(session)
+    ):
+        session -= timedelta(days=1)
+    day = session.isoformat()
+    through = bars.get("through") or ""
+    if bars.get("last_complete_session") == day and through >= day + "T15:00":
+        return session
+    end = schedule and schedule["early_closes"].get(day)
+    if end and through == day + "T" + clock(end):
+        return session
+    return None
+
+
+def _publish_mode(doc, directory, output, deployment, now, session):
+    if deployment.mode in doc.get("unavailable_candidates", ()):
+        return "skipped_unavailable_candidate"
+    mode = deployment.mode
     snapshot = build_execution_physics(doc, trading_mode=mode, deployment=deployment)
     target = output / f"execution_physics_{mode}.json"
     payload = (store.canonical(snapshot) + "\n").encode()
@@ -3322,7 +3528,7 @@ def _publish_mode(doc, directory, output, mode, now):
     digest = hashlib.sha256(payload).hexdigest()
     ready = directory / f"ready_{mode}.json"
     receipt = dict(snapshot_sha256=digest, deployment_id=deployment.digest, deployment_mode=mode,
-                   published_utc=now.isoformat(timespec="seconds"))
+                   evidence_session=session.isoformat(), published_utc=now.isoformat(timespec="seconds"))
     store.write_private(ready, store.canonical(receipt).encode())
     try:
         subprocess.run(
@@ -3340,19 +3546,27 @@ def _publish_mode(doc, directory, output, mode, now):
     return "published_validation_queued"
 
 
-def publish_current(since):
+def publish_current(since, bar_refresh=None):
     """Publish only the fresh all-history audit from this successful daily report."""
     now = datetime.now(timezone.utc)
     doc = schema.strict_json((store.state_dir() / "drift_cumulative.json").read_text(encoding="utf-8"))
+    generated = _utc(doc["generatedUtc"]).timestamp()
+    today = now.astimezone(schema.CT).date()
     if (
         doc["schema"] != DOCUMENT
-        or doc["scope"] != {"from": None, "through": now.astimezone(schema.CT).date().isoformat()}
-        or not now.timestamp() - 600 <= since <= _utc(doc["generatedUtc"]).timestamp() <= now.timestamp()
+        or doc["scope"] != {"from": None, "through": today.isoformat()}
+        or not now.timestamp() - 600 <= since <= generated <= now.timestamp()
         # Price-less legacy completions stay in the private warning count and cannot enter a deployment.
-        or doc["problem"] or not doc["bars"] or doc["unread_logs"]
+        or doc["problem"] or doc["unread_logs"]
     ):
         print('{"publication":"skipped_incomplete_or_stale"}')
         return 1
+    session = doc["bars"] and _current_bar_session(doc["bars"], today)
+    if (not session or not bar_refresh or bar_refresh.get("ok") is not True
+            or not (bar_refresh["pulled"] or bar_refresh["skipped"])
+            or not bar_refresh["bars_through"] or bar_refresh["bars_through"] != doc["bars"]["through"]):
+        print('{"publication":"skipped_stale_bars"}')
+        return 0
     directory = Path(os.environ["ATS_DEPLOYMENT_DIR"])
     output = Path(os.environ["ATS_EXECUTION_PHYSICS_DIR"])
     if not directory.is_absolute() or directory.name != "deployment" or output != directory.parent / "inputs":
@@ -3360,7 +3574,13 @@ def publish_current(since):
     status = {}
     for mode in schema.TRADING_MODES:
         try:
-            status[mode] = _publish_mode(doc, directory, output, mode, now)
+            deployment = _deployment(mode)
+            if deployment is None:
+                status[mode] = "skipped_no_receipt"
+            elif not {s[:3] for s in deployment.sources} <= _refreshed_sources(mode, session, since, generated):
+                status[mode] = "skipped_stale_sources"
+            else:
+                status[mode] = _publish_mode(doc, directory, output, deployment, now, session)
         except (OSError, ValueError, TypeError, KeyError, AttributeError):
             status[mode] = "failed"
     print(store.canonical({"publication": status}))
@@ -3385,6 +3605,7 @@ def main(argv=None):
     parser.add_argument("--write-json", type=Path, metavar="PATH")
     parser.add_argument("--write-cumulative", type=Path, metavar="PATH")
     parser.add_argument("--publish-since", type=int, metavar="SYNC_START")
+    parser.add_argument("--bar-refresh", type=schema.strict_json)
     parser.add_argument("--write-physics", type=Path, metavar="PATH")
     parser.add_argument("--trading-mode", choices=sorted(_VALID_TRADING_MODES), default=None)
     output = parser.add_mutually_exclusive_group()
@@ -3393,7 +3614,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.publish_since is not None:
-            return publish_current(args.publish_since)
+            return publish_current(args.publish_since, args.bar_refresh)
         with closing(store.connect(readonly=True)) as db:
             doc = audit(
                 db,

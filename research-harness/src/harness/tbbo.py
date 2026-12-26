@@ -1302,14 +1302,25 @@ def _unique_json_fields(pairs):
 
 def _deployment_provenance(receipt: bytes):
     fields = {"candidate_commit", "registration_sha256", "locked_params", "execution_config", "max_units_per_slot",
-              "deployment_mode", "frozen_utc", "calibration_start_utc", "sources"}
+              "deployment_mode", "frozen_utc", "calibration_start_utc", "sources", "mode"}
     doc = json.loads(receipt, object_pairs_hook=_unique_json_fields)
+    incumbent = isinstance(doc, dict) and doc.get("mode") == "incumbent"
+    if not incumbent:
+        fields.update(("pack_id", "strategy_sha256", "eval_mode"))
     if not isinstance(doc, dict) or set(doc) != fields or doc["deployment_mode"] not in ("broker_sim", "real_money"):
         raise ValueError("Invalid deployment provenance")
     for key, length in (("candidate_commit", 40), ("registration_sha256", 64)):
         if not isinstance(doc[key], str) or not re.fullmatch(rf"[0-9a-f]{{{length}}}", doc[key]):
             raise ValueError(f"Invalid {key}")
     units = doc["max_units_per_slot"]
+    if incumbent:
+        if doc["locked_params"] or doc["execution_config"] != dict(modify_native_events=False, max_fills_per_day=0, fill_sleeves=[]):
+            raise ValueError("Incumbent receipt cannot override strategy settings")
+    elif (not isinstance(doc["pack_id"], str) or not re.fullmatch(r"[A-Za-z0-9_-]+", doc["pack_id"])
+          or not isinstance(doc["strategy_sha256"], str) or not re.fullmatch("[0-9a-f]{64}", doc["strategy_sha256"])
+          or doc["mode"] not in ("standalone", "composite")
+          or doc["eval_mode"] not in ("same", "incumbent_v48", "challenger_eval_only")):
+        raise ValueError("Invalid candidate binding")
     if (not isinstance(doc["locked_params"], dict) or not isinstance(doc["execution_config"], dict)
             or not doc["execution_config"] or type(units) is not int or not 1 <= units <= 40):
         raise ValueError("Invalid deployment settings")

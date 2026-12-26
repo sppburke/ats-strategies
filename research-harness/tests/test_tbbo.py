@@ -62,6 +62,7 @@ def use_synthetic_archive(case, state=None):
 def synthetic_deployment_receipt(**overrides):
     return json.dumps({
         "candidate_commit": "a" * 40, "registration_sha256": "b" * 64,
+        "pack_id": "fixture", "strategy_sha256": "c" * 64, "mode": "standalone", "eval_mode": "same",
         "locked_params": {"stop": 40}, "execution_config": {"max_fills_per_day": 1},
         "max_units_per_slot": 1, "deployment_mode": "broker_sim",
         "frozen_utc": "2026-12-01T18:00:00Z", "calibration_start_utc": "2026-12-20T18:00:00Z",
@@ -431,6 +432,8 @@ class DeploymentSnapshotTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 self.read(self.doc | change)
         for change in ({"max_units_per_slot": True}, {"candidate_commit": "a" * 39}, {"sources": []},
+                       {"pack_id": "../elsewhere"}, {"strategy_sha256": "short"}, {"mode": "incumbent"},
+                       {"eval_mode": "stock"},
                        {"sources": json.loads(self.receipt)["sources"] * 2},
                        {"execution_config": {}}, {"locked_params": []}, {"frozen_utc": "2026-12-21T18:00:00Z"},
                        {"calibration_start_utc": "2026-12-20T18:00:00"}):
