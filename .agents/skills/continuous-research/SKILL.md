@@ -47,8 +47,9 @@ From `research-harness/`, keep the three host workflows strictly separate (passi
 scripts/run_phase1_worker.sh --phase phase1 --slot 1 --dev-train --runner multicodex --concurrency 2 --min-mem-gib 10 --pack lucid_candidate
 
 # 2. Lead-only unseen 2024-2026-07-31 private exam on a checksum-locked pack (see strategy-portfolio skill)
-scripts/sandbox.sh --mode=sweep --phase phase1 --private-exam --worker-pack lucid_candidate -- \
-  env PYTHONPATH=src python3 -B -c 'from harness.private_exam import run_private_exam; ...'
+CODE_VER=$(git rev-parse HEAD)
+scripts/sandbox.sh --mode=sweep --phase phase1 --private-exam --worker-pack lucid_candidate --code-version "$CODE_VER" -- \
+  env PYTHONPATH=src python3 -B -c 'from pathlib import Path; from harness.private_exam import run_private_exam; res = run_private_exam(Path("packs/lucid_candidate")); print(res["overall_verdict"], res["passing_arms"])'
 
 # 3. Separately registered downstream Stage-2 study (OMIT --dev-train and omit any non-auto --runner)
 scripts/run_phase1_worker.sh --phase phase1 --slot 1 --pack lucid_candidate --min-mem-gib 10 \
@@ -57,7 +58,7 @@ scripts/run_phase1_worker.sh --phase phase1 --slot 1 --pack lucid_candidate --mi
 PYTHONPATH=src python3 -B -m harness.registry --phase phase1 status
 ```
 
-For registered Stage-2 studies (`3` above), generate `$DESIGN` with `harness.prop_bridge.build_prop_reservation_payload` (matching `mechanism_key` when calling `run_prop_study(primary_grid=None)`; legacy Phase-1 packs using `lucid_bridge.run_phase1_lucid_study` supply their own grids and optional `eval_mode="incumbent_v48"`). Use the host's `HARNESS_STUDY_S` and the pack's `ledger/trials.jsonl`. Keep downstream fleet/payout policy studies under `strategy-portfolio`, never inside Stage-1 `--dev-train` alpha discovery.
+For registered Stage-2 studies (`3` above), use `harness.prop_bridge.build_prop_reservation_payload` for `prop_bridge.run_prop_study(primary_grid=None)` (requiring matching `mechanism_key`), and use `harness.lucid_bridge.build_policy_reservation_payload` for existing Phase-1 packs calling `lucid_bridge.run_phase1_lucid_study` (which expects top-level policy fields, explicit grids, and optional `eval_mode="incumbent_v48"`). Never cross the two reservation payload formats. Use the host's `HARNESS_STUDY_S` and the pack's `ledger/trials.jsonl`. Keep downstream fleet/payout policy studies under `strategy-portfolio`, never inside Stage-1 `--dev-train` alpha discovery.
 
 ## 2. Concurrency-adaptive slot topology, compound memory, and closed dead-ends
 

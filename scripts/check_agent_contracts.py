@@ -245,7 +245,7 @@ def validate() -> list[str]:
         fail(errors, CANONICAL_SKILLS / req, "required skill is missing")
 
     if agents_txt.strip():
-        routing_m = re.search(r"^##\s+Workflow routing\s*$([\s\S]*?)(?=^##\s+|\Z)", agents_txt, re.M)
+        routing_m = re.search(r"^##\s+Workflow routing\s*$([\s\S]*?)(?=^#{1,2}\s+|\Z)", agents_txt, re.M)
         if routing_m is None:
             fail(errors, agents, "missing '## Workflow routing' section")
         else:

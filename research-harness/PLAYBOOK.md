@@ -10,7 +10,7 @@ Work through the phases in order. Each one ends at a gate, and only a file or a 
 2. [Instruments](#2-instruments)
 3. [Phases 0 to 5](#3-phases)
 4. [Commands](#4-commands)
-5. [Appendix: agent launch prompt](#appendix-agent-launch-prompt)
+5. [Appendix: active Phase-1 worker launch workflow](#appendix-active-phase-1-worker-launch-workflow)
 
 ---
 
@@ -218,8 +218,8 @@ packs/<pack>/
 # Sources MES canonically from `/mnt/data/market-data/local/` and dormant MGC from BACKTESTS_DIR legacy replication CSV.
 (
 set -euo pipefail
-avail_gib=$(df -BG --output=avail /mnt/data | tail -n 1 | tr -dc '0-9')
-(( avail_gib >= 255 )) || { echo "ERROR: /mnt/data free ${avail_gib} GiB < 255 GiB hub floor" >&2; exit 2; }
+avail_bytes=$(df -B1 --output=avail /mnt/data | tail -n 1 | tr -dc '0-9')
+(( avail_bytes >= 255 * 1024 * 1024 * 1024 )) || { echo "ERROR: /mnt/data free ${avail_bytes} B < 255 GiB hub floor" >&2; exit 2; }
 export HARNESS_STATE="${HARNESS_STATE:?must set HARNESS_STATE}"
 HUB_DIR="${MARKET_DATA_HUB:-${MARKET_DATA_ROOT:-/mnt/data/market-data}/local}"
 BACKTESTS_DIR="${HARNESS_BACKTESTS_DIR:-/mnt/data/ats-strategies-backtests}"
@@ -361,7 +361,7 @@ def generate_events(grid, instrument, params):
 | `side` | 1 for long, -1 for short |
 | `stop_ticks` | Whole ticks from the slip-adjusted entry anchor (unshifted under `half_edge`). Generic direct accounts skip `0`; Phase-1 LucidPro requires `stop_ticks >= 1` (`>= 2` for generic evaluation entries, since `fleet_sim.py` skips `1`-tick eval stops) |
 | `target_ticks` | Whole ticks from the slip-adjusted entry anchor (unshifted under `half_edge` for fixed strategy targets; prop-firm dynamic evaluation pass-line / daily-cap ceilings anchor to the shifted fill clamped by any finite `target_ticks`). 0 means no strategy target |
-| `exit_m` | Close the trade at this minute's close, at the latest. Direct accounts allow `0` (session close); Phase-1 LucidPro requires explicit `1 <= dec_m < exit_m <= min(1365, session_end)` |
+| `exit_m` | Scheduled close minute. Direct accounts allow `0` (session close); Phase-1 LucidPro requires explicit `1 <= dec_m < exit_m <= min(1365, session_end)`. On generic sleeves, a missing (`NaN`) bar at `exit_m < hard_cap` rolls causally forward to the first finite bar in `(exit_m, hard_cap]` |
 
 Optional 10-column extended contract (`optimizer.EXTENDED_GENERIC_EVENT_COLUMNS`) appends three non-negative integer columns (7-column arrays default to `(0, 0, 10000)` with bit-exact identical behavior):
 
@@ -773,5 +773,5 @@ Key active invariants enforced by `run_phase1_worker.sh` and `.agents/skills/str
 1. **Scope & fixed account policy:** Phase 1 LucidPro `$50,000` (`DLL_OFF`) MNQ ONLY on unmodified `lucid_phase1_policy()` (100% trading-strategy alpha; zero fleet-staggering or payout-policy grinding; `<= 2` monotonic free parameters).
 2. **Explain the mechanism first:** Read `packs/DEV_TRAIN_PRIORS.md` (Section 0 live-alpha anatomy + closed dead ends) and query `../../scripts/query_papers_ro.py` BEFORE writing strategy code.
 3. **Three-way firewall:** Workers see ONLY checksummed `<= 2023-12-31` MNQ dual feeds (`load_unadj_train()`, `load_nt_backadj_train()`), `2010–2018` pre-MNQ (`load_pre2019_nq_grid()`), and `<= 2023-12-31` context (`load_daily_context(grid)`, `load_minute_context(grid, name)`). Never touch `2024+` exam bars or sealed holdout data.
-4. **Verification & registration-only handoff:** Reuse `harness.research_lab` (`one_micro_report(..., start_date="2011-01-01", rescaled_yard_pts=195.0)`, `screen_dev_train`, `verify_candidate_full` with per-`(sleeve, side)` causality, two-part fair `+1`-bar delay, positive delayed `mean`/`delta` on both feeds, 21-start chronological halves, and 3-seed `L21`/`L63` solvency). Freeze `<= 2` arms in `ledger/FREEZE.json` before opening internal `2022–2023` holdback once; lock `1` primary arm (max `2`) into `strategy.py`, `REGISTRATION.md`, and `REGISTRATION.sha256` ONLY if every gate clears (`>= +$1,500/yr`, paired `p <= 0.04` on both feeds, `solvency_all_ok == True`), then stop for lead-only `strategy-portfolio` private examination (`harness.private_exam`). Otherwise write a crisp, honest `RESULT.md` with NO lock.
+4. **Verification & registration-only handoff:** Reuse `harness.research_lab` (`one_micro_report(..., start_date="2011-01-01", rescaled_yard_pts=195.0)`, `screen_dev_train`, `verify_candidate_full` with per-`(sleeve, side)` causality, two-part fair `+1`-bar delay, positive delayed `mean`/`delta` on both feeds, 21-start chronological halves, and 3-seed `L21`/`L63` solvency). Freeze `<= 2` clean arms (max `3` for multi-pillar waves) in `ledger/FREEZE.json` before opening internal `2022–2023` holdback once; lock `1` primary arm (max `2`) into `strategy.py`, `REGISTRATION.md`, and `REGISTRATION.sha256` ONLY if every gate clears (`>= +$1,500/yr`, paired `p <= 0.04` on both feeds, `solvency_all_ok == True`), then stop for lead-only `strategy-portfolio` private examination (`harness.private_exam`). Otherwise write a crisp, honest `RESULT.md` with NO lock.
 5. **Zero deployment authority:** Research sandboxes never modify live systems, credentials, or telemetry. Promotion, Gates A–D parity, single-use holdout unlock, and verified-flat CME-break rollout belong strictly to `strategy-portfolio` and `dev-cycle` under `AGENTS.md`.

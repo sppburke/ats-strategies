@@ -24,7 +24,7 @@ A complete, searchable, offline copy of the [Automated Trading Strategies](https
 
 A standalone, instrument-agnostic research, optimization, and execution-parity harness for developing and testing trading strategies — **futures today, equities ready** — lives at top-level [`research-harness/`](research-harness/README.md).
 
-- **[`research-harness/PLAYBOOK.md`](research-harness/PLAYBOOK.md):** Complete end-to-end instruction set (Phases 0–5, execution gates A–D, instrument and exchange-calendar onboarding, futures vs. equities rules, statistical safeguards, and copy-paste agent launch prompt) for creating, verifying, optimizing, and promoting any strategy.
+- **[`research-harness/PLAYBOOK.md`](research-harness/PLAYBOOK.md):** Complete end-to-end instruction set (three-way firewall, Phases 0–5, execution gates A–D, instrument and exchange-calendar onboarding, futures vs. equities rules, statistical safeguards, and the active Phase-1 worker launch workflow) for creating, verifying, optimizing, and promoting any strategy.
 - [Research harness quick start](research-harness/README.md) covers the approved prop firms, isolated development feeds, worker commands and [opening-range template](research-harness/packs/example_orb/strategy.py).
 - **[`research-harness/packs/mnq_fast50k/`](research-harness/packs/mnq_fast50k/reports/V1_DECISION_REPORT.md):** First verified production strategy pack (`FastEval50K v48` + `FastFunded50K v9` on `MNQ`, bit-exact C# and live NinjaTrader 8.1.9.1 parity, `36,431` hash-chained trials).
 

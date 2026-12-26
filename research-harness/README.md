@@ -63,7 +63,7 @@ dollars ─▶ stats ─▶ paired bootstrap, verdict, ledger, report
 
 ```text
 research-harness/
-├── PLAYBOOK.md               the method, and the agent launch prompt
+├── PLAYBOOK.md               the method, and the active Phase-1 worker launch workflow
 ├── configs/
 │   ├── datasets.json         canonical /mnt/data/market-data/local/ hub manifest and 3-way split policy
 │   ├── instruments/          MNQ, ES, SPY_EQUITY, MES, MGC: tick, point value, fees, slippage, margin
@@ -151,7 +151,7 @@ scripts/run_phase1_worker.sh --phase phase1 --slot 1 --pack lucid_candidate --mi
 PYTHONPATH=src python3 -B -m harness.registry --phase phase1 status
 ```
 
-For a registered Stage-2 study, generate `$DESIGN` with `harness.prop_bridge.build_prop_reservation_payload` and serialize it with `json.dumps`. Match the threshold flags, `mechanism_key` (required by `run_prop_study(primary_grid=None)`), and optional `--hypothesis-family` to that design. Use the host's `HARNESS_STUDY_S` and the pack's `ledger/trials.jsonl`.
+For a registered Stage-2 study calling `prop_bridge.run_prop_study(primary_grid=None)`, generate `$DESIGN` with `harness.prop_bridge.build_prop_reservation_payload` (matching `mechanism_key`), serialize with `json.dumps`, and match threshold flags and optional `--hypothesis-family`. For existing Phase-1 packs calling `lucid_bridge.run_phase1_lucid_study`, generate `$DESIGN` with `harness.lucid_bridge.build_policy_reservation_payload` instead (never mix the two payload formats). Use the host's `HARNESS_STUDY_S` and the pack's `ledger/trials.jsonl`.
 
 The host locks the registry directory during admission. A mechanism keeps its original family across phases, including exploratory transfers. Each family shares one study counter across registries. The `mnq_incumbent` family requires at least 113,231 prior trials. Independent families keep a zero starting count on retries. The host checks the pack ledger and the one-gibibyte index budget before allocating a study number. The study checks the complete design, code version and input digests before scoring.
 
