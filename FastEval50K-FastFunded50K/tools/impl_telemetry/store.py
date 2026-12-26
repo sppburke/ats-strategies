@@ -31,6 +31,7 @@ TABLES = {
 BASE = ("ts", "tradingDate", "firm", "alias", "bot", "build")
 COLUMNS = {k: list(dict.fromkeys([*BASE, *v])) for k, v in {**schema.WIRE, **schema.EXTRA}.items()}
 COLUMNS["trade_complete"].append("cashExpectedUSD")
+COLUMNS["trade_complete"].append("tradingMode")
 
 
 def state_dir():
@@ -112,6 +113,7 @@ def initialize(db):
                     ("run_since", "TEXT"),
                 ),
             ),
+            ("trades", (("trading_mode", "TEXT"),)),
             ("blocked_signals", (("bar_minute", "INTEGER"),)),
             (
                 "exec_timings",

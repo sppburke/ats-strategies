@@ -1309,13 +1309,15 @@ class Suite(Harness):
         self.assertEqual((result["inserted"], result["duplicates"], result["ok"]), (1, 0, True))
         after = tables()
         self.assertEqual(len(after.pop("exec_timings")), 1)
-        for name in set(before) - {"ingested_sources", "export_cursor", "events", "ops_health", "blocked_signals"}:
+        for name in set(before) - {"ingested_sources", "export_cursor", "events", "ops_health", "blocked_signals", "trades"}:
             self.assertEqual(after[name], before[name], name)
-        # Migrated ops_health and blocked_signals preserve every pre-existing row value with NULL in new columns.
+        # Migrated ops_health, blocked_signals, and trades preserve every pre-existing row value with NULL in new columns.
         self.assertEqual([r[:-5] for r in after["ops_health"]], before["ops_health"])
         self.assertTrue(all(r[-5:] == (None, None, None, None, None) for r in after["ops_health"]))
         self.assertEqual([r[:-1] for r in after["blocked_signals"]], before["blocked_signals"])
         self.assertTrue(all(r[-1:] == (None,) for r in after["blocked_signals"]))
+        self.assertEqual([r[:-1] for r in after["trades"]], before["trades"])
+        self.assertTrue(all(r[-1:] == (None,) for r in after["trades"]))
         self.assertEqual(after["events"][:-1], before["events"])
         self.assertTrue(self.mirror.read_bytes().startswith(mirror))
         self.assertEqual(self.query("pragma integrity_check") + self.query("pragma foreign_key_check"), [("ok",)])

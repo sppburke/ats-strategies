@@ -516,6 +516,41 @@ class LiveCalibrationTests(unittest.TestCase):
             self.assertEqual(cal["status"], "CALIBRATED")
             self.assertEqual(cal["v48_distinct_trades"], 30)
 
+            # Writer never reuses a prior broker_sim snapshot for real_money or unlabeled inputs.
+            from harness.tbbo import write_execution_physics
+            out = tdp / "mode_physics.json"
+            w_sim = write_execution_physics(pure_sim, out, trading_mode="broker_sim")
+            self.assertEqual((w_sim["status"], w_sim["v48_distinct_trades"]), ("CALIBRATED", 30))
+            after_mixed = write_execution_physics(mixed, out, trading_mode="real_money")
+            self.assertEqual((after_mixed["status"], after_mixed["v48_distinct_trades"]), ("UNCALIBRATED", 0))
+            write_execution_physics(pure_sim, out, trading_mode="broker_sim")
+            after_unlabeled = write_execution_physics(unlabeled, out, trading_mode="real_money")
+            self.assertEqual((after_unlabeled["status"], after_unlabeled["v48_distinct_trades"]), ("UNCALIBRATED", 0))
+            write_execution_physics(pure_sim, out, trading_mode="broker_sim")
+            pure_real = tdp / "pure_real.json"
+            pure_real.write_text(json.dumps({"sessions": _make_sessions(30, start_offset=0, mode="real_money")}))
+            w_real = write_execution_physics(pure_real, out, trading_mode="real_money")
+            self.assertEqual((w_real["status"], w_real["v48_distinct_trades"]), ("CALIBRATED", 30))
+            self.assertNotEqual(w_sim["source_sha256"], w_real["source_sha256"])
+
+            # Mixed-mode rejection runs before pending/unsettled filtering when trading_mode=None.
+            for status, settlement, extra_mode in (
+                ("PENDING", "CONFIRMED", "real_money"),
+                ("MATCHED", "UNSETTLED", "real_money"),
+                ("PENDING", "CONFIRMED", None),
+            ):
+                extra = _make_sessions(1, start_offset=50, mode=extra_mode)
+                extra[0]["trades"][0]["status"] = status
+                extra[0]["trades"][0]["settlement"] = settlement
+                mixed_pending = tdp / f"mixed_{status}_{settlement}_{extra_mode}.json"
+                mixed_pending.write_text(json.dumps({
+                    "sessions": _make_sessions(30, start_offset=0, mode="broker_sim") + extra
+                }))
+                with self.assertRaises(ValueError):
+                    build_execution_physics(mixed_pending)
+                filtered = build_execution_physics(mixed_pending, trading_mode="broker_sim")
+                self.assertEqual((filtered["status"], filtered["v48_distinct_trades"]), ("CALIBRATED", 30))
+
 
 if __name__ == "__main__":
     unittest.main()

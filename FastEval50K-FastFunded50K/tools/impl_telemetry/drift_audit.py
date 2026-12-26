@@ -715,12 +715,13 @@ def read_log(path, firm, alias, bot=None, *, is_archive=False):
 
 
 def tab_rows(path, width):
+    widths = (width,) if isinstance(width, int) else tuple(width)
     try:
         lines = Path(path).read_text(encoding="utf-8").splitlines()
     except (OSError, UnicodeError):
         return []
     rows = (line.split("\t") for line in lines if line.strip() and not line.startswith("#"))
-    return [row for row in rows if len(row) == width]
+    return [row for row in rows if len(row) in widths]
 
 
 _ARCHIVE_NAME = re.compile(
@@ -736,9 +737,10 @@ def logs(extra):
         (root / "snapshots" / f"{alias}_{bot}.log").absolute(): (firm, alias, bot)
         for _, firm, alias, bot in pulled
     }
-    for file, firm, alias, bot in tab_rows(
-        os.environ.get("ATS_TELEMETRY_SOURCES") or root / "sources.tsv", 4
+    for row in tab_rows(
+        os.environ.get("ATS_TELEMETRY_SOURCES") or root / "sources.tsv", (4, 5)
     ):
+        file, firm, alias, bot = row[:4]
         known.setdefault(Path(file).absolute(), (firm, alias, bot))
     extra = [Path(p).absolute() for p in extra]
     snap_dir = root / "snapshots"
@@ -1583,6 +1585,8 @@ def live_fields(t):
         "feeDriftUSD": None if None in (fee, model) else model - fee,
         "netVsOwnModelUSD": None if None in (actual, modeled) else actual - modeled,
     }  # fmt: skip
+    if t.get("tradingMode") is not None:
+        out["tradingMode"] = t["tradingMode"]
     if t.get("entryDispatchMs"):
         out["entryDispatchMs"] = dict(t["entryDispatchMs"])
     return out
@@ -1961,7 +1965,7 @@ def slippage(rows):
     }
 
 
-def summarize(sessions):
+def summarize(sessions, *, trading_mode=None):
     """Totals for any selection of audited sessions, oldest first."""
     active = [s for s in sessions if not s.get("idle")]
     idle = [s for s in sessions if s.get("idle")]
@@ -1981,7 +1985,9 @@ def summarize(sessions):
         for s in active
         if "model_path_comparable" in s
     )
-    ordered_gate_d, excluded_gate_d = _qualify_gate_d_signals({"sessions": active})
+    ordered_gate_d, excluded_gate_d = _qualify_gate_d_signals(
+        {"sessions": active}, trading_mode=trading_mode
+    )
     return {
         "parity_status": "ALERT" if flags else "OK",
         "flags": flags,
@@ -2043,7 +2049,7 @@ def rounded(value):
     return round(value, 6) + 0.0 if isinstance(value, float) else value
 
 
-def audit(db, *, bars=None, days="all", through=None, legacy=(), calendar_path=None):
+def audit(db, *, bars=None, days="all", through=None, legacy=(), calendar_path=None, trading_mode=None):
     """The complete document. Bars or a model that cannot be read leave live measurements only."""
     evidence = Evidence(db, legacy)
     through = through or datetime.now(schema.CT).date()
@@ -2127,7 +2133,7 @@ def audit(db, *, bars=None, days="all", through=None, legacy=(), calendar_path=N
                 "problem": problem,
                 "incomplete_trades": evidence.incomplete,
                 "unread_logs": evidence.unread,
-                "summary": summarize(sessions),
+                "summary": summarize(sessions, trading_mode=trading_mode),
                 "sessions": sessions,
             }
         )
@@ -2780,6 +2786,9 @@ def _qualify_gate_d_signals(doc, *, trading_mode=None):
         sess_bot = session.get("bot")
         sess_build = session.get("build")
         sess_raw_mode = session.get("tradingMode") if "tradingMode" in session else session.get("trading_mode")
+        sess_norm_mode = _normalize_trading_mode(sess_raw_mode)
+        if day_str > LAST_PRE_V48_DATE and sess_norm_mode is not None:
+            seen_modes.add(sess_norm_mode)
         for tr in session.get("trades", []):
             slot = tr.get("slot")
             if slot == "Drill" or slot not in _ALLOWED_SLOTS:
@@ -2790,6 +2799,13 @@ def _qualify_gate_d_signals(doc, *, trading_mode=None):
             if day_str <= LAST_PRE_V48_DATE:
                 excluded["before_v48"] += 1
                 continue
+            tr_raw_mode = (
+                tr.get("tradingMode")
+                if "tradingMode" in tr
+                else (tr.get("trading_mode") if "trading_mode" in tr else sess_raw_mode)
+            )
+            row_mode = _normalize_trading_mode(tr_raw_mode)
+            seen_modes.add(row_mode)
             if status == "PENDING_LIVE_LOG":
                 excluded["pending"] += 1
                 continue
@@ -2802,13 +2818,6 @@ def _qualify_gate_d_signals(doc, *, trading_mode=None):
             if tr.get("settlement") != "CONFIRMED":
                 excluded["not_settled"] += 1
                 continue
-            tr_raw_mode = (
-                tr.get("tradingMode")
-                if "tradingMode" in tr
-                else (tr.get("trading_mode") if "trading_mode" in tr else sess_raw_mode)
-            )
-            row_mode = _normalize_trading_mode(tr_raw_mode)
-            seen_modes.add(row_mode)
             if req_mode is not None:
                 if row_mode is None:
                     excluded["unclassified_trading_mode"] += 1
@@ -2824,7 +2833,7 @@ def _qualify_gate_d_signals(doc, *, trading_mode=None):
                 slot,
                 str(sig_ref or ""),
             )
-            entry = grouped.setdefault(key, {"sort": sort_key, "slot": slot, "trades": []})
+            entry = grouped.setdefault(key, {"sort": sort_key, "slot": slot, "mode": row_mode, "trades": []})
             entry["trades"].append(tr)
     if req_mode is None and len(seen_modes) > 1:
         raise ValueError(
@@ -2962,18 +2971,19 @@ def build_execution_physics(
                 sig_fee_qty += qty
                 sig_fee_usd += float(fee)
 
-        safe_digest_rows.append(
-            {
-                "slot": slot,
-                "qty": total_qty,
-                "e": e_mean,
-                "x": x_mean,
-                "fee": (sig_fee_usd / sig_fee_qty) if sig_fee_qty > 0 else None,
-                "ed": sig_ed,
-                "sub": sig_sub,
-                "bar": sig_bar,
-            }
-        )
+        digest_row = {
+            "slot": slot,
+            "qty": total_qty,
+            "e": e_mean,
+            "x": x_mean,
+            "fee": (sig_fee_usd / sig_fee_qty) if sig_fee_qty > 0 else None,
+            "ed": sig_ed,
+            "sub": sig_sub,
+            "bar": sig_bar,
+        }
+        if grp.get("mode") is not None:
+            digest_row["mode"] = grp["mode"]
+        safe_digest_rows.append(digest_row)
 
     pub_leg_entry = leg_entry if len(leg_entry) >= min_slot else []
     pub_leg_exit = leg_exit if len(leg_exit) >= min_slot else []
@@ -3084,7 +3094,8 @@ def write_execution_physics(
                 existing["min_required"] == min_req
                 and existing["min_slot_required"] == min_slot
                 and existing["min_bucket_required"] == min_bkt
-                and existing["v48_distinct_trades"] >= candidate["v48_distinct_trades"]
+                and existing["v48_distinct_trades"] == candidate["v48_distinct_trades"]
+                and existing["source_sha256"] == candidate["source_sha256"]
             ):
                 return existing
         except Exception:
@@ -3119,7 +3130,12 @@ def main(argv=None):
     try:
         with closing(store.connect(readonly=True)) as db:
             doc = audit(
-                db, bars=args.bars, days=args.days, through=args.through, legacy=args.legacy_log
+                db,
+                bars=args.bars,
+                days=args.days,
+                through=args.through,
+                legacy=args.legacy_log,
+                trading_mode=args.trading_mode,
             )
         text = json.dumps(doc, sort_keys=True, allow_nan=False)
         if args.write_json:

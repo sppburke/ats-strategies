@@ -63,7 +63,7 @@ Use the desktop session, not SSH, because the compile helper presses F5 in Ninja
    .\promote_eval_to_funded_v8.ps1 @promote
    ```
 
-   Allow five minutes for the compile. Both the initial check and the pre-config cutover step enforce the eligible `16:00–16:48 CT` window (never running on a holiday or shortened session). Without `CompileScript`, press F5 in the NinjaScript Editor when it asks.
+   Allow five minutes for the compile. `Test-BreakWindow` enforces the `16:00–16:48 CT` clock window at both startup and pre-config cutover; the operator must also confirm the host is flat and that the next session is not a holiday or on Fleet's shortened-session list. Without `CompileScript`, press F5 in the NinjaScript Editor when it asks.
 4. Wait for `RESULT=OK`. The last line is the handoff JSON, also saved as `handoff.json` in the archive folder it names. That folder holds the real account names, so keep it on the VPS.
 5. Remove the old FastEval50K row. Add a FastFunded50K row with the **Dry start** settings below. Leave it disabled, then reopen it to check every value.
 

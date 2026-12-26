@@ -4747,6 +4747,114 @@ class Issue30HardeningTests(AuditHarness):
         self.assertEqual(cal["status"], "CALIBRATED")
         self.assertEqual(cal["v48_distinct_trades"], 30)
 
+        # Finding 1: writer never reuses a prior broker_sim snapshot for real_money or unlabeled inputs.
+        out = self.state / "mode_physics.json"
+        written_sim = drift_audit.write_execution_physics(pure_sim, out, trading_mode="broker_sim")
+        self.assertEqual((written_sim["status"], written_sim["v48_distinct_trades"]), ("CALIBRATED", 30))
+        after_mixed = drift_audit.write_execution_physics(mixed, out, trading_mode="real_money")
+        self.assertEqual((after_mixed["status"], after_mixed["v48_distinct_trades"]), ("UNCALIBRATED", 0))
+        drift_audit.write_execution_physics(pure_sim, out, trading_mode="broker_sim")
+        after_unlabeled = drift_audit.write_execution_physics(unlabeled, out, trading_mode="real_money")
+        self.assertEqual((after_unlabeled["status"], after_unlabeled["v48_distinct_trades"]), ("UNCALIBRATED", 0))
+        drift_audit.write_execution_physics(pure_sim, out, trading_mode="broker_sim")
+        pure_real = {"sessions": _make_sessions(30, start_offset=0, mode="real_money")}
+        written_real = drift_audit.write_execution_physics(pure_real, out, trading_mode="real_money")
+        self.assertEqual((written_real["status"], written_real["v48_distinct_trades"]), ("CALIBRATED", 30))
+        self.assertNotEqual(written_sim["source_sha256"], written_real["source_sha256"])
+
+        # Finding 3: mixed-mode rejection runs before pending/unsettled filtering when trading_mode=None.
+        for status, settlement, extra_mode in (
+            ("PENDING", "CONFIRMED", "real_money"),
+            ("MATCHED", "UNSETTLED", "real_money"),
+            ("PENDING", "CONFIRMED", None),
+        ):
+            extra = _make_sessions(1, start_offset=50, mode=extra_mode)
+            extra[0]["trades"][0]["status"] = status
+            extra[0]["trades"][0]["settlement"] = settlement
+            mixed_pending = {"sessions": _make_sessions(30, start_offset=0, mode="broker_sim") + extra}
+            with self.assertRaises(ValueError):
+                drift_audit.build_execution_physics(mixed_pending)
+            filtered = drift_audit.build_execution_physics(mixed_pending, trading_mode="broker_sim")
+            self.assertEqual((filtered["status"], filtered["v48_distinct_trades"]), ("CALIBRATED", 30))
+
+        # Finding 2: end-to-end ingest --trading-mode -> audit/summarize -> write_execution_physics.
+        import ingest
+
+        def _wire_trade_line(day_str, slot, minute_str):
+            payload = {
+                "schema": "telemetry.v1",
+                "v": 1,
+                "event": "trade_complete",
+                "ts": f"{day_str}T{minute_str}:00-06:00",
+                "tradingDate": day_str,
+                "bot": "FastEval50K",
+                "build": "v49",
+                "slot": slot,
+                "side": "LONG",
+                "entrySignal": f"{slot}_L",
+                "qtyRequested": 1,
+                "qtyFilled": 1,
+                "fillCount": 1,
+                "entrySpanMs": 10.0,
+                "signalPrice": 20000.0,
+                "avgEntryPrice": 20000.25,
+                "entrySlipTicks": 1.0,
+                "exitReason": "ProfitTarget",
+                "expectedExitPrice": 20010.0,
+                "avgExitPrice": 20010.0,
+                "exitSlipTicks": 0.0,
+                "mfeTicks": 40.0,
+                "maeTicks": 0.0,
+                "grossUSD": 20.0,
+                "actualFeeUSD": 1.0,
+                "modeledFeeUSD": 1.0,
+                "netActualUSD": 19.0,
+                "netModeledUSD": 19.0,
+                "driftUSD": 0.0,
+                "holdSeconds": 60.0,
+                "yardstick": 100.0,
+                "roomBefore": 2000.0,
+                "stopTicks": 40,
+                "targetTicks": 80,
+            }
+            return f"{day_str} {minute_str}:00.000 CT TELEMETRY_V1 " + json.dumps(payload, separators=(",", ":"))
+
+        sim_log = self.state / "sim_mode.log"
+        real_log = self.state / "real_mode.log"
+        sim_log.write_text(_wire_trade_line("2027-01-04", "VORB", "09:05") + "\n", encoding="utf-8")
+        real_log.write_text(_wire_trade_line("2027-01-05", "VBreak2", "11:35") + "\n", encoding="utf-8")
+        old_env = os.environ.get("ATS_TELEMETRY_DIR")
+        os.environ["ATS_TELEMETRY_DIR"] = str(self.state)
+        try:
+            self.assertEqual(
+                ingest.main(["--strategy-log", str(sim_log), "--firm", "lucid", "--alias", "lucid_e1", "--bot", "FastEval50K", "--trading-mode", "broker_sim", "--json"]),
+                0,
+            )
+            self.assertEqual(
+                ingest.main(["--strategy-log", str(real_log), "--firm", "lucid", "--alias", "lucid_f1", "--bot", "FastEval50K", "--trading-mode", "real_money", "--json"]),
+                0,
+            )
+            audit_json = self.state / "audit_sim.json"
+            phys_out = self.state / "phys_sim.json"
+            # Without --trading-mode, mixed warehouse fails closed in summarize().
+            self.assertEqual(
+                drift_audit.main(["--days", "all", "--through", "2027-01-10", "--bars", str(self.state / "no_bars.parquet"), "--write-physics", str(phys_out), "--json"]),
+                1,
+            )
+            # With --trading-mode broker_sim, audit/summarize/write_execution_physics succeeds and preserves tradingMode.
+            self.assertEqual(
+                drift_audit.main(["--days", "all", "--through", "2027-01-10", "--bars", str(self.state / "no_bars.parquet"), "--trading-mode", "broker_sim", "--write-json", str(audit_json), "--write-physics", str(phys_out), "--json"]),
+                0,
+            )
+            audited = json.loads(audit_json.read_text(encoding="utf-8"))
+            modes = {tr.get("tradingMode") for s in audited["sessions"] for tr in s["trades"]}
+            self.assertEqual(modes, {"broker_sim", "real_money"})
+        finally:
+            if old_env is None:
+                os.environ.pop("ATS_TELEMETRY_DIR", None)
+            else:
+                os.environ["ATS_TELEMETRY_DIR"] = old_env
+
 
 if __name__ == "__main__":
     unittest.main()

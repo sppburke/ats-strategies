@@ -230,16 +230,20 @@ Create `sources.tsv` in the telemetry state directory. Each non-comment row has 
 | ATS_TELEMETRY_TICK_USD | 0.50 |
 | ATS_TELEMETRY_WIN_FLOOR | 0.50 |
 
-After configuring the installed copy, rehearse against isolated local fixtures only (explicitly overriding state, SSH/pull map, bar pull, and watcher dirs so a rehearsal never contacts production hosts or writes shared state) before enabling the timer:
+After configuring the installed copy, rehearse against isolated local fixtures only (initializing empty fixture files/directories and explicitly unsetting SSH/pull/shared-physics variables so a rehearsal never contacts production hosts or writes shared state) before enabling the timer:
 
 ```bash
-ATS_TELEMETRY_DIR=/tmp/ats_telemetry_fixture \
-ATS_TELEMETRY_SOURCES=/tmp/ats_telemetry_fixture/sources.tsv \
-ATS_TELEMETRY_BARS_PULL=0 \
-ATS_TELEMETRY_PULL_MAP=/tmp/ats_telemetry_fixture/no_pull_map \
-ATS_TELEMETRY_FLEET_DIR=/tmp/ats_telemetry_fixture/no_fleet \
-ATS_TELEMETRY_LIVEWATCH_DIR=/tmp/ats_telemetry_fixture/no_livewatch \
-bash telemetry_sync.sh
+mkdir -p /tmp/ats_telemetry_fixture/fleet /tmp/ats_telemetry_fixture/livewatch
+: > /tmp/ats_telemetry_fixture/sources.tsv
+env -u ATS_TELEMETRY_SSH_HOST -u ATS_TELEMETRY_PULL_MAP \
+    -u ATS_TELEMETRY_OPS_JSON -u ATS_EXECUTION_PHYSICS_OUT \
+    ATS_TELEMETRY_DIR=/tmp/ats_telemetry_fixture \
+    ATS_TELEMETRY_SOURCES=/tmp/ats_telemetry_fixture/sources.tsv \
+    ATS_TELEMETRY_BARS_PULL=0 \
+    ATS_MACRO_CALENDAR_REFRESH=0 \
+    ATS_TELEMETRY_FLEET_DIR=/tmp/ats_telemetry_fixture/fleet \
+    ATS_TELEMETRY_LIVEWATCH_DIR=/tmp/ats_telemetry_fixture/livewatch \
+    bash telemetry_sync.sh
 
 # Then enable the production user timer separately:
 systemctl --user daemon-reload
@@ -254,7 +258,7 @@ The user manager must be running. Weekdays at 15:15 Chicago time follow the 15:0
 - `log_pull.sh` lazily archives genuinely superseded snapshots to `snapshots/archive/<alias>_<bot>_<build>_<date>.log` (`0600`, atomic, fail-closed, skipping identical, append, and clean rolling-tail continuations). `drift_audit.py` reads archived logs with `rebuild=False` and content-only freshness, bounds cross-log open runs at their own log EOF, and accepts Fleet `ops_health.(max_micros, run_since)` fallback cap proof only when firm, alias, bot, build, session, cap, and continuous run start all agree.
 - `schema.py` parses `cash confirmed <balance>, real profit <R>[, model <M>]` explicitly while discarding absolute balances, and persists plain-log `fill_latency` records (`exec_timings`, `kind='fill_latency'`) with broker-vs-local clock bounds.
 - Both forensic timers (`systemd/ats-forensic-opus.timer` and `systemd/ats-forensic-speed.timer`) run strictly outside weekday trading hours (`Mon..Fri 00..07:25:00` and `17..23:25:00 America/Chicago`, `Persistent=false`, preserving weekend schedules), and both launchers enforce a weekday `[08:20, 17:05) CT` start block plus pre-`08:25 CT` completion deadline and allowlisted structured extraction only (zero raw log lines). `forensic_opus_agent.sh` runs strictly read-only via `claude-da3` (Claude Opus 5.6 max) with automatic failover to read-only `multicodex` (Codex Astra 6.3 Ultra).
-- `drift_audit.py --write-physics` (with optional `--trading-mode broker_sim|real_money`) publishes closed-schema, pooled-exit `execution_physics.v1` strictly at multiples of `30` distinct eligible signals within a single deployment mode (mixed-mode documents fail closed; explicit `--trading-mode` excludes unclassified and opposite-mode rows so broker-simulated and real-money 30-fill qualifications stay strictly separate), with per-slot/per-size (`>= 10`) complementary suppression and clock-bounded (`<= 50.0 ms`) fill latency.
+- `ingest.py --strategy-log ... --trading-mode <broker_sim|real_money>` (or the optional 5th tab-separated column in `sources.tsv`) stamps deployment provenance onto ingested trades, and `drift_audit.py --write-physics` (with optional `--trading-mode <broker_sim|real_money>`) publishes closed-schema, pooled-exit `execution_physics.v1` strictly at multiples of `30` distinct eligible signals within a single deployment mode (mixed-mode documents fail closed even when opposite-mode rows are pending or unsettled; explicit `--trading-mode` excludes unclassified and opposite-mode rows and never reuses a stale cross-mode snapshot), with per-slot/per-size (`>= 10`) complementary suppression and clock-bounded (`<= 50.0 ms`) fill latency.
 
 ## Verification
 
