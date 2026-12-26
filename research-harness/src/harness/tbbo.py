@@ -18,7 +18,6 @@ import os
 import re
 import statistics
 from datetime import date, datetime, time, timedelta, timezone
-from functools import cache
 from pathlib import Path
 from typing import NamedTuple
 
@@ -27,10 +26,12 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from .data import CHICAGO, ROOT, STATE_ROOT, _resolve_hub_path, cme_session_end, load_nt_backadj, load_unadj_dev
+from .data import (CHICAGO, STATE_ROOT, _resolve_hub_path, check_parquet_bounds, cme_session_end,
+                   load_nt_backadj, load_unadj_dev, research_horizon)
 
 BOUNDARIES = STATE_ROOT / "data" / "mnq_tbbo_boundaries_202601_05.parquet"
 WINDOWS = STATE_ROOT / "data" / "mnq_tbbo_windows_202601_05.parquet"
+ARCHIVE_NAME = "post2023_archive_fixtures.json"
 DRIFT = STATE_ROOT / "inputs" / "drift_latest.json"
 PHYSICS = STATE_ROOT / "inputs" / "execution_physics.json"
 PHYSICS_SCHEMA = "execution_physics.v1"
@@ -129,15 +130,17 @@ def ct_ns(date, minute):
     return int(wall.replace(tzinfo=CHICAGO).timestamp()) * NS
 
 
-@cache
-def _load_archive():
-    return json.loads(Path(__file__).with_name("_post2023_archive_fixtures.json").read_text())
-
-
 def archive_fixtures():
     if os.getenv("HARNESS_DEV_TRAIN") == "1" or os.getenv("HARNESS_PASS1_ONLY") == "1":
         raise PermissionError("Measured archive unavailable during development")
-    return _load_archive()
+    archive = Path(os.environ.get("HARNESS_STATE") or STATE_ROOT) / "inputs" / ARCHIVE_NAME
+    checksum = archive.with_suffix(".json.sha256")
+    if archive.parent.is_symlink() or any(path.is_symlink() or not path.is_file() for path in (archive, checksum)):
+        raise ValueError("Missing or invalid measured archive or checksum")
+    payload = archive.read_bytes()
+    if checksum.read_text().split() != [hashlib.sha256(payload).hexdigest(), archive.name]:
+        raise ValueError("Measured archive SHA-256 mismatch")
+    return json.loads(payload)
 
 
 def __getattr__(name):
@@ -161,6 +164,17 @@ def signal_boundaries(grid, events):
             sleeve, exit_minute = SLEEVES[kind]
             rows.append((grid.dataset_id, sleeve, date, int(side), ct_ns(date, minute), ct_ns(date, exit_minute)))
     return pd.DataFrame(rows, columns=["dataset", "sleeve", "date", "side", "entry_ns", "exit_ns"])
+
+
+def check_quote_bounds(path: Path, *, source: Path | None = None) -> None:
+    columns = {
+        WINDOWS.name: {"ts_event_ns": "ns", "ts_recv_ns": "ns"},
+        BOUNDARIES.name: {"entry_ns": "ns", "exit_ns": "ns"},
+        BBO_1S.name: {"ts_sec": "s"},
+    }
+    # An event in the 17:00 CT minute already belongs to the next trading session.
+    check_parquet_bounds(path, research_horizon(dev_train=False), timestamp_mode="open",
+                         epoch_columns=columns[(source or path).name])
 
 
 def write_boundaries(out_path=BOUNDARIES):
@@ -427,6 +441,7 @@ def run_spd032_fixture(windows_df, bbo1s_path, vorb_boundaries):
     """
     published = archive_fixtures()["SPD032_PUBLISHED"]
     tape = _tape(windows_df)
+    check_quote_bounds(Path(bbo1s_path), source=BBO_1S)
     bbo = pq.read_table(bbo1s_path, columns=["ts_sec", "bid_px", "ask_px"]).to_pandas()
     seconds = bbo["ts_sec"].to_numpy()
     future, round_trip = [], []
@@ -1550,6 +1565,7 @@ def main():
     if args.command == "boundaries":
         receipt = write_boundaries(args.out)
     else:
+        check_quote_bounds(args.boundaries, source=BOUNDARIES)
         table = pq.read_table(args.boundaries).to_pandas()
         clocks = [ct_ns(date, minute) for date in fixed_clock_dates() for minute in (ENTRY_CLOCK, COVER_CLOCK)]
         receipt = extract_tbbo_windows(np.concatenate([table["entry_ns"], table["exit_ns"], clocks]),

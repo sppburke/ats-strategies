@@ -109,6 +109,22 @@ def ledger_snapshot(pack_dir: str | Path) -> dict:
     return _snapshot(_ledger(Path(pack_dir)))
 
 
+def clean_discovery_snapshot(pack_dir: str | Path) -> dict:
+    """Discovery mounts the whole pack, so even an old report can leak later outcomes."""
+    pack = Path(pack_dir)
+    _check_pack(pack)
+    ledger = pack / "ledger/trials.jsonl"
+    if (set(pack.iterdir()) != {pack / "reports", ledger.parent} or any((pack / "reports").iterdir())
+            or any(p != ledger or not p.is_file() for p in ledger.parent.iterdir())):
+        raise ValueError("Clean discovery requires an empty pack except for prior trial initialization")
+    rows = _ledger(pack)
+    if len(rows) > 1 or rows and set(rows[0]) != {
+        "seq", "utc", "status", "n_trials", "prior_trials", "prev_hash", "entry_hash",
+    }:
+        raise ValueError("Clean discovery permits only a prior trial genesis")
+    return _snapshot(rows)
+
+
 def batch_evidence(rows, claim_id, params, data_id, revision):
     """Verify the frozen batch of registrations followed by the corresponding terminal records."""
     n = len(params)
@@ -144,7 +160,7 @@ def _continuation(rows: list[dict], start: dict, claim_id: str, scored: bool) ->
     return end, tail
 
 
-def _f02(path: Path) -> dict:
+def _f02(path: Path) -> list[str]:
     # The pack's work/verify_ledger.py documents one row hashed before JSON
     # coerced its integer seed keys to strings. Never execute pack code here.
     def seed_keys(value):
@@ -154,17 +170,16 @@ def _f02(path: Path) -> dict:
             return [seed_keys(v) for v in value]
         return value
 
-    head = _GENESIS
+    heads = [_GENESIS]
     lines = _read(path).splitlines()
     for i, line in enumerate(lines, 1):
         row = json.loads(line)
         digest = row.pop("hash", None)
-        if (row.get("seq") != i or row.get("prev") != head
+        if (row.get("seq") != i or row.get("prev") != heads[-1]
                 or (stats._hash(row) != digest and stats._hash(seed_keys(row)) != digest)):
             raise ValueError(f"Broken F02 provenance chain at row {i}")
-        head = digest
-    return dict(head=head, rows=len(lines), terminal=0, open=0, prior_trials=0,
-                format="F02_HASH_PREV", preregistration="POST_HOC", unlogged_configurations=141)
+        heads.append(digest)
+    return heads
 
 
 def _key(value: str) -> str:
@@ -173,7 +188,7 @@ def _key(value: str) -> str:
     return registry.normalize_mechanism_key(re.sub(r"[-_]+", " ", value))
 
 
-def _historical(pack: Path, previous: dict | None) -> dict:
+def _historical(pack: Path) -> tuple[dict, list[str]]:
     matched = re.fullmatch(r"sr_([sf]\d+)(?:_(.+))?", pack.name)
     code = matched[1].upper() if matched else pack.name
     name = matched[2] if matched and matched[2] else pack.name.removeprefix("sr_")
@@ -181,13 +196,12 @@ def _historical(pack: Path, previous: dict | None) -> dict:
     if pack.is_symlink() or path.parent.is_symlink():
         raise ValueError(f"Symlinked pack or ledger: {pack}")
     if code == "F02":
-        ledger = _f02(path)
-        if previous and ledger["head"] != previous["head"]:
-            raise ValueError("F02 historical chain changed")
+        heads = _f02(path)
+        ledger = dict(head=heads[-1], rows=len(heads) - 1, terminal=0, open=0, prior_trials=0,
+                      format="F02_HASH_PREV", preregistration="POST_HOC", unlogged_configurations=141)
     else:
         rows = _ledger(pack)
-        if previous and previous["rows"] and _snapshot(rows[:previous["rows"]])["head"] != previous["head"]:
-            raise ValueError(f"Historical chain changed for {pack.name}")
+        heads = [_GENESIS, *(r["entry_hash"] for r in rows)]
         ledger = _snapshot(rows)
         # A valid chain alone cannot establish that every historical score
         # was prospectively registered. Keep the original audit trail pinned.
@@ -198,15 +212,29 @@ def _historical(pack: Path, previous: dict | None) -> dict:
         "RESULT.md", "HYPOTHESIS.md", "DESIGN.md", "PLAN.md", "PREREG.md",
         "ledger/FREEZE.json", "ledger/OPEN.json",
     ) if (pack / rel).is_file()}
-    if code in _MINIMUM and (not ledger["rows"] or "RESULT.md" not in files):
-        raise ValueError(f"Missing historical trial or result evidence for {code}")
     if ledger["open"] or code == "F11":
         status = "PARTIAL/OPEN_TRIALS"
     elif "RESULT.md" in files and (ledger["terminal"] or code == "F02"):
         status = "CLOSED"
     else:
         status = "PARTIAL"
-    return dict(code=code, mechanism=_key(name), files=files, status=status, **ledger)
+    return dict(code=code, mechanism=_key(name), files=files, status=status, **ledger), heads
+
+
+def _reconcile(copies: list[Path], previous: dict | None) -> dict:
+    histories = [_historical(pack) for pack in sorted(copies)]
+    entry, heads = max(histories, key=lambda item: (
+        item[0]["rows"], "RESULT.md" in item[0]["files"], len(item[0]["files"])))
+    # Every verified tip, including the last host pin, must occur at its exact depth.
+    pins = [record for record, _ in histories]
+    if previous:
+        pins.append(previous)
+    for pin in pins:
+        if pin["rows"] >= len(heads) or heads[pin["rows"]] != pin["head"]:
+            raise ValueError(f"Historical chain changed for {copies[0].name}")
+    if entry["code"] in _MINIMUM and (not entry["rows"] or "RESULT.md" not in entry["files"]):
+        raise ValueError(f"Missing historical trial or result evidence for {entry['code']}")
+    return entry
 
 
 def _inventory(rows: list[dict]) -> dict:
@@ -234,19 +262,23 @@ def seed(roots: list[Path]) -> dict:
     frontier = _frontier()
     with frontier._locked() as (rows, append):
         previous = _inventory(rows)
-        changes, seen = {}, set()
+        copies = {}
         for root in roots:
             if not Path(root).is_dir():
                 raise ValueError(f"Missing pack root: {root}")
             for pack in sorted(Path(root).glob("sr_*")):
-                if not pack.is_dir():
-                    continue
-                entry = _historical(pack, previous.get(pack.name))
-                if entry["code"] in seen:
-                    raise ValueError(f"Duplicate historical identifier: {entry['code']}")
-                seen.add(entry["code"])
-                if entry != previous.get(pack.name):
-                    changes[pack.name] = entry
+                if pack.is_dir():
+                    copies.setdefault(pack.name, []).append(pack)
+        changes, seen = {}, set()
+        owners = {item["code"]: name for name, item in previous.items()}
+        for name, paths in copies.items():
+            entry = _reconcile(paths, previous.get(name))
+            code = entry["code"]
+            if owners.setdefault(code, name) != name:
+                raise ValueError(f"Duplicate historical identifier: {code}")
+            seen.add(code)
+            if entry != previous.get(name):
+                changes[name] = entry
         if missing := _MINIMUM.difference(seen):
             raise ValueError(f"Incomplete historical inventory: {sorted(missing)}")
         if not rows:
@@ -303,7 +335,6 @@ def _check_reopening(digest: str | None, design: dict, overlaps: dict) -> None:
 
 def claim(pack_dir: str | Path, mechanism: str, params: dict, *, unscored: bool = False) -> str:
     pack = Path(pack_dir)
-    _check_pack(pack)
     if (not isinstance(params, dict) or set(params) - {"inputs", "components", "reopen_sha256"}
             or not all(isinstance(params.get(k), list) and params[k] for k in ("inputs", "components"))
             or not all(isinstance(k, str) and k.strip() for k in params["inputs"])):
@@ -312,7 +343,7 @@ def claim(pack_dir: str | Path, mechanism: str, params: dict, *, unscored: bool 
                   inputs=sorted(set(params["inputs"])))
     keys = {design["mechanism"], *design["components"]}
     data_digest = verify_inputs(design["inputs"], pass1_only=True)
-    with _frontier()._locked() as (rows, append):
+    with registry.Phase1Registry().admit_discovery(keys), _frontier()._locked() as (rows, append):
         inventory = _inventory(rows)
         if not inventory:
             raise ValueError("Seed the verified frontier before claiming work")
@@ -332,9 +363,7 @@ def claim(pack_dir: str | Path, mechanism: str, params: dict, *, unscored: bool 
                 raise ValueError("Overlapping active claim")
             overlaps[row["pack"]] = last["ledger"]["head"]
         _check_reopening(params.get("reopen_sha256"), design, overlaps)
-        start = ledger_snapshot(pack)
-        if start["open"]:
-            raise ValueError("Open trials at dispatch")
+        start = clean_discovery_snapshot(pack)
         claim_id = registry.params_digest([pack.name, design, rows[-1]["entry_hash"]])
         append(event="CLAIM", pack=pack.name, claim_id=claim_id, ledger=start, unscored=unscored,
                pass1_data=data_digest, reopen_sha256=params.get("reopen_sha256"), **design)
@@ -358,11 +387,20 @@ def finish(pack_dir: str | Path, claim_id: str, exit_code: int) -> None:
         if exit_code:
             append(event="INTERRUPTED", exit_code=exit_code, **ref)
             return
-        if last["event"] == "SCREEN":
-            raise ValueError("Successful screening must be frozen")
         _check_pack(pack)
         end, tail = _continuation(_ledger(pack), last["ledger"], claim_id, not last.get("unscored"))
         outcomes = Counter(str(r["verdict"]) for r in tail if r["status"] in ("COMPLETED", "FAILED"))
+        if last["event"] == "SCREEN":
+            original = next(r for r in rows if r.get("claim_id") == claim_id)
+            request = last["request"]
+            if len(tail) != 2 * len(request["param_grid"]) or set(outcomes) - {"PASS", "FAIL"}:
+                raise ValueError("Invalid completed screening batch")
+            revision = os.environ.get("HARNESS_CODE_VERSION") or tail[0]["git_sha"]
+            screened = batch_evidence(tail, claim_id, request["param_grid"], original["pass1_data"], revision)
+            if all(screened[arm][1] for arm in request["arms"]):
+                raise ValueError("Successful screening must be frozen")
+            append(event="REJECTED", ledger=end, outcomes=dict(outcomes), **ref)
+            return
         if last["event"] == "CONSUMED":
             frozen = _frozen(pack, last, False)
             selected = {a: frozen["param_grid"][a] for a in frozen["arms"]}

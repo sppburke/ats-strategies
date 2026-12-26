@@ -2,6 +2,17 @@
 
 Use 2019 for warm-up and score 2020–2021 on both MNQ feeds. The earlier full-size NQ history uses 2010 for warm-up and 2011–2018 for comparison. Use the mounted paper index only. Record the mechanism, its counterparty, the evidence that could disprove it and the incumbent trades it might displace before testing.
 
+## Permanently closed families
+
+Exclude these families from both the mechanism and every component. A changed premise cannot reopen them.
+
+- `vorb_vbreak2_inner_micro_tweaks`
+- `account_setting_grids`
+- `r173_rejected_mnq_rules`
+- `v1_q2_stuck_relaxation`
+- `spd011_passive_breakout_limits`
+- `phase1_cross_instrument_es_rty`
+
 ## Incumbent trades
 
 These simulated results come from the stock trade analysis of full-size NQ and MNQ through 2021-12-31. Each entry is the annual return of one micro in multiples of the trade's own stop, with a tick per market leg and a dollar per round trip. The earlier series uses a 195-point reference range to scale costs.

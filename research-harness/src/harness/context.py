@@ -56,13 +56,16 @@ MINUTE_CONTEXT_SPECS: dict[str, tuple[str, str, str, int, tuple[str, ...]]] = {
 
 @contextmanager
 def development_only(*, pass1_only: bool | None = None) -> Iterator[None]:
-    """Pin callbacks to staged development data without changing archive-friction permissions."""
-    horizon = data.research_horizon(dev_train=True, pass1_only=pass1_only)
-    token = data._development_horizon.set(horizon)
+    """Pin all threads to staged development data without changing archive-friction permissions."""
+    with data._horizon_lock:
+        horizon = data.research_horizon(dev_train=True, pass1_only=pass1_only)
+        data._development_horizons.append(horizon)
     try:
         yield
     finally:
-        data._development_horizon.reset(token)
+        # Overlapping callbacks can exit in a different order than they entered.
+        with data._horizon_lock:
+            data._development_horizons.remove(horizon)
 
 
 def context_root(*, dev_train: bool | None = None, dev_only: bool = False,
@@ -70,7 +73,7 @@ def context_root(*, dev_train: bool | None = None, dev_only: bool = False,
     horizon = data.research_horizon(dev_train=dev_train, dev_only=dev_only)
     root = datasets.context_dir(dev_train=horizon != data.RESEARCH)
     if context_dir is not None:
-        if (dev_only or data._development_horizon.get() is not None) and Path(context_dir) != root:
+        if (dev_only or data._development_horizons) and Path(context_dir) != root:
             raise PermissionError("Cannot override staged development context directory")
         return Path(context_dir)
     return root

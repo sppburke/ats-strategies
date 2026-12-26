@@ -243,6 +243,10 @@ def generate_events(g, inst, params):
 
 
 class DevTrainAndPrivateExamTests(unittest.TestCase):
+    def setUp(self):
+        from test_tbbo import use_synthetic_archive
+        use_synthetic_archive(self)
+
     def test_extract_and_load_dev_train_enforces_2023_cutoff(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
@@ -376,7 +380,7 @@ class DevTrainAndPrivateExamTests(unittest.TestCase):
             self.assertFalse(private_exam.default_exam_ledger_path().exists())
 
     def test_synthetic_scoring_two_arms_peeker_and_decoupled_mode(self):
-        with (tempfile.TemporaryDirectory() as td, patch.dict(os.environ, HARNESS_STATE=td),
+        with (tempfile.TemporaryDirectory() as td,
               patch.object(data, "load_unadj_dev", side_effect=AssertionError("market loader")),
               patch.object(data, "load_nt_backadj", side_effect=AssertionError("market loader"))):
             pack = Path(td) / "alpha_winner"
@@ -413,14 +417,19 @@ class DevTrainAndPrivateExamTests(unittest.TestCase):
         with (tempfile.TemporaryDirectory() as td,
               patch.dict(os.environ, HARNESS_STATE=td, HARNESS_PRIVATE_EXAM="1", HARNESS_CODE_VERSION="a" * 40),
               patch("harness.research_lab.verify_post_freeze_measured_cost", side_effect=admitted),
-              patch.object(data, "load_unadj_dev"), patch.object(data, "load_nt_backadj"),
-              patch.object(datasets, "verified_dataset_hashes", return_value={}),
-              patch.object(datasets, "verified_context_hashes", return_value={}),
+              patch.object(data, "load_unadj_dev") as primary, patch.object(data, "load_nt_backadj") as secondary,
+              patch.object(datasets, "verified_dataset_hashes", return_value={}) as bars,
+              patch.object(datasets, "verified_context_hashes", return_value={}) as layers,
               patch.object(private_exam, "_score_grids") as score):
             ledger = private_exam.default_exam_ledger_path()
             one, two = Path(td) / "strong", Path(td) / "weak"
             first = _write_locked_pack(one, HOST_STRATEGY)
             second = _write_locked_pack(two, _CAUSAL_STRATEGY_SRC)
+            with self.assertRaisesRegex(ValueError, "frozen batch membership"):
+                private_exam.run_private_exam(one, **first)
+            self.assertFalse(ledger.exists())
+            for loader in (primary, secondary, bars, layers, score):
+                loader.assert_not_called()
             batch = private_exam.freeze_exam_batch({one.name: first["registration_sha256"], two.name: second["registration_sha256"]})
             with self.assertRaisesRegex(ValueError, "unexamined"):
                 private_exam.freeze_exam_batch({one.name: first["registration_sha256"]})
@@ -614,8 +623,7 @@ def generate_events(g, inst, params):
             hub = state / "external_hub"
             legacy = state / "backtests"
             u_src, n_src = make_synthetic_feeds(state / "data")
-            for name in datasets.MNQ_QUOTES:
-                (state / "data" / name).write_bytes(b"synthetic quotes")
+            HostFlow()._stage_quotes(state / "data")
             HostFlow()._prepare_checkout(ws, state)
             priors = "DEV_TRAIN_PASS1_PRIORS.md"
             shutil.copyfile(data.ROOT / "packs" / priors, ws / "packs" / priors)

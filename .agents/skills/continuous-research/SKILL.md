@@ -57,9 +57,18 @@ scripts/run_phase1_worker.sh --phase phase1 --slot 1 --pack lucid_candidate --de
 
 # Pin REGISTRATION.sha256 and DEV_ADMISSION_RECEIPT.json separately before this step.
 # 2. Lead-only unseen 2024-2026-07-31 private exam on a checksum-locked pack (see strategy-portfolio skill)
-CODE_VER=$(git rev-parse HEAD)
-scripts/sandbox.sh --mode=sweep --phase phase1 --private-exam --worker-pack lucid_candidate --code-version "$CODE_VER" -- \
-  env PYTHONPATH=src python3 -B -c 'from pathlib import Path; from harness.private_exam import run_private_exam; import sys; res = run_private_exam(Path("packs/lucid_candidate"), registration_sha256=sys.argv[1], receipt_sha256=sys.argv[2]); print(res["overall_verdict"], res["passing_arms"])' "$REGISTRATION_PIN" "$RECEIPT_PIN"
+scripts/sandbox.sh --mode=sweep --phase phase1 --private-exam --worker-pack lucid_candidate -- \
+  env PYTHONPATH=src python3 -B - "$REGISTRATION_PIN" "$RECEIPT_PIN" <<'PY'
+import sys
+from pathlib import Path
+from harness.private_exam import freeze_exam_batch, grade_exam_batch, run_private_exam
+
+pack = Path("packs/lucid_candidate")
+batch = freeze_exam_batch({pack.name: sys.argv[1]})
+print(batch, flush=True)
+result = run_private_exam(pack, registration_sha256=sys.argv[1], receipt_sha256=sys.argv[2])
+print(result["overall_verdict"], grade_exam_batch(batch)["passing"])
+PY
 
 # 3. Separately registered downstream Stage-2 study (OMIT --dev-train and omit any non-auto --runner)
 scripts/run_phase1_worker.sh --phase phase1 --slot 1 --pack lucid_candidate --min-mem-gib 10 \

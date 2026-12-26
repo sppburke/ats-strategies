@@ -101,14 +101,15 @@ def _verify(root: Path, entries: list[list[str]], names: tuple[str, ...],
             preflight: Callable[[Path], None] | None = None) -> dict[str, str]:
     if len(entries) != len(names) or any(len(row) != 2 for row in entries) or {row[1] for row in entries} != set(names):
         raise ValueError(f"Expected exactly one digest per file: {names}")
-    hashes = {}
-    for expected, name in entries:
+    for name in names:
         path = root / name
         if path.is_symlink() or not path.is_file():
             raise ValueError(f"Missing or invalid dataset: {name}")
         if preflight is not None:
             preflight(path)
-        with path.open("rb") as stream:
+    hashes = {}
+    for expected, name in entries:
+        with (root / name).open("rb") as stream:
             actual = hashlib.file_digest(stream, "sha256").hexdigest()
         if actual != expected:
             raise ValueError(f"SHA-256 mismatch for {name}")
@@ -168,4 +169,4 @@ def verified_quote_hashes(phase: str) -> dict[str, str]:
         parts = line.split()
         if len(parts) == 2 and parts[1] in published:
             entries.append([parts[0], published[parts[1]]])
-    return _verify(data.STATE_ROOT / "data", entries, MNQ_QUOTES)
+    return _verify(data.STATE_ROOT / "data", entries, MNQ_QUOTES, tbbo.check_quote_bounds)

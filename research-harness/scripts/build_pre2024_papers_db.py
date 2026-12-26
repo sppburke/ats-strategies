@@ -11,24 +11,37 @@ import sqlite3
 from contextlib import ExitStack, closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from urllib.parse import unquote
 
 from query_papers_ro import citation_columns, connect_ro
 
 CUTOFFS = (2021, 2023)
 YEAR = re.compile(r"(?<!\d)((?:19|20|21)\d{2})(?:[01]\d[0-3]\d)?(?!\d)")
-ARXIV = re.compile(r"arxiv(?:\.org/(?:abs|pdf)/|\s*[:/]\s*)(\d{2})(?:0[1-9]|1[0-2])\.\d{4,5}", re.I)
+ARXIV = re.compile(r"(?<!\d)(\d{2})(?:0[1-9]|1[0-2])\.\d{4,5}(?!\d)")
+SHORT_DATE = re.compile(r"(?<!\d)\d{1,2}[-./]\d{1,2}[-./](\d{2})(?!\d)")
+REVISION = re.compile(
+    r"\b(?:revised|revision)\b(?:\s+(?:version|edition|draft))?(?:\s+dated?)?"
+    r"|(?<=\d{4})v(?:[2-9]|\d{2,})\b", re.I,
+)
+REVISION_DATE = re.compile(
+    r"[\s(:,\[\-]*(?:(?:in|on|as of)\s+)?"
+    r"(?:(?:\d{1,2}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)[.,/\s-]+){0,2}"
+    + YEAR.pattern, re.I,
+)
 UNDATED = re.compile(
-    r"\b(?:revised|revision|edition|submitted|submission|published|publication|updated|attachment)"
-    r"(?:\s+date)?\s*[:,-]?\s*"
+    r"\b(?:version|edition|submitted|submission|published|publication|updated|attachment)"
+    r"(?:\s+date)?\s*[:,-]?\s*[(\[]?\s*"
     r"(?:unknown|undated|forthcoming|n\.?d\.?\b|\?+)", re.I,
 )
 
 
 def _latest_year(text: str) -> int:
-    if UNDATED.search(text):
+    # Normalize arXiv YYMM first so a January 2021 identifier cannot read as year 2101.
+    text = ARXIV.sub(r"20\1", unquote(text))
+    text = SHORT_DATE.sub(r"20\1", text)
+    if UNDATED.search(text) or any(not REVISION_DATE.match(text, m.end()) for m in REVISION.finditer(text)):
         return 9999
-    return max(max(map(int, YEAR.findall(text)), default=0),
-               max((2000 + int(y) for y in ARXIV.findall(text)), default=0))
+    return max(map(int, YEAR.findall(text)), default=0)
 
 
 def _catalog(root: Path) -> dict[Path, int]:
@@ -49,7 +62,8 @@ def _catalog(root: Path) -> dict[Path, int]:
                                                 ("topic", "doc_type", "file", "rag_text")).lower()):
                 years[path] = 9999
             else:
-                years[path] = max(int(year), _latest_year(filename))
+                years[path] = max(_latest_year(f"{key.replace('_', ' ')}: {value}")
+                                  for key, value in item.items() if key not in ("sha256", "pages", "bytes"))
     return years
 
 

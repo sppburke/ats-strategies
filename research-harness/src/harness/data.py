@@ -7,13 +7,13 @@ CME calendar, never from the bars.
 `load_instrument_bars` builds the same grid for any instrument under configs/, counting from its own calendar's open.
 """
 from collections.abc import Iterable
-from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import hashlib
 import os
 from pathlib import Path
 import struct
+from threading import RLock
 from typing import Literal
 from zoneinfo import ZoneInfo
 
@@ -71,13 +71,15 @@ TRAIN_CUTOFF = ('2023-12-31', '2024-01-01T00:00:00Z')
 RESEARCH = ('2026-07-31', '2026-08-01T00:00:00Z')
 PARITY = ('2026-12-08', '2026-12-08T23:00:00Z')
 QUARANTINE_START = pd.Timestamp(RESEARCH[1])
-_development_horizon = ContextVar('development_horizon', default=None)
+_horizon_lock = RLock()
+_development_horizons: list[tuple[str, str]] = []
 
 
 def research_horizon(*, dev_train: bool | None = None, pass1_only: bool | None = None,
                      dev_only: bool = False) -> tuple[str, str]:
     """Select a data boundary independently of access to archived execution costs."""
-    scoped = _development_horizon.get()
+    with _horizon_lock:
+        scoped = min(_development_horizons, default=None)
     first = scoped == PASS1_CUTOFF or os.environ.get('HARNESS_PASS1_ONLY') == '1'
     if first and pass1_only is False:
         raise PermissionError('Cannot disable Pass 1 isolation')
@@ -388,7 +390,7 @@ def _train_source(path: str | Path | None, pass1_only: bool | None, *, nt: bool)
         name = NT_BACKADJ_TRAIN.name if nt else UNADJ_TRAIN.name
     default = train_dir(pass1_only=pass1_only) / name
     src = default if path is None else Path(path)
-    if _development_horizon.get() is not None and src != default:
+    if _development_horizons and src != default:
         raise PermissionError('Cannot override staged development bars')
     return src, horizon
 
@@ -589,7 +591,8 @@ def _parquet_bound_utc_and_day(val, *, is_int: bool, tz_name: str | None, cal: C
 
 def check_parquet_bounds(src: Path, horizon: tuple[str, str], *, time_col: str | None = None,
                          date_col: str | None = None, timestamp_mode: Literal['open', 'close'] = 'close',
-                         cal: CalendarSpec | None = None, source_zone: ZoneInfo | None = None) -> None:
+                         cal: CalendarSpec | None = None, source_zone: ZoneInfo | None = None,
+                         epoch_columns: dict[str, Literal['s', 'ns']] | None = None) -> None:
     """Admit staged files only when exact footer statistics bound every row group before any payload read."""
     meta = _read_parquet_metadata_exact(src)
     schema = meta.schema.to_arrow_schema()
@@ -598,7 +601,8 @@ def check_parquet_bounds(src: Path, horizon: tuple[str, str], *, time_col: str |
     cutoff = pd.Timestamp(horizon[1]) if horizon[1] else None
     if cutoff is not None and cutoff.tzinfo is None:
         cutoff = cutoff.tz_localize('UTC')
-    columns = {c for c in (date_col, time_col) if c}
+    epoch_columns = epoch_columns or {}
+    columns = {c for c in (date_col, time_col) if c} | set(epoch_columns)
     columns.update(c for c in ('date', 'trade_date') if c in schema.names)
     prior_dates = {c for c in schema.names if c.startswith('prior_') and c.endswith(('_eod_date', '_pub_date'))}
     for name in columns | prior_dates:
@@ -609,6 +613,8 @@ def check_parquet_bounds(src: Path, horizon: tuple[str, str], *, time_col: str |
         field_type = schema.field(name).type
         if name == time_col and not pa.types.is_timestamp(field_type):
             raise ValueError(f'{src.name}: {name} must be a Parquet timestamp')
+        if name in epoch_columns and not pa.types.is_integer(field_type):
+            raise ValueError(f'{src.name}: {name} must be an integer epoch timestamp')
         for rg in range(meta.num_row_groups):
             group = meta.row_group(rg)
             if not group.num_rows or (name in prior_dates and pa.types.is_null(field_type)):
@@ -619,9 +625,12 @@ def check_parquet_bounds(src: Path, horizon: tuple[str, str], *, time_col: str |
             if stats is None or not stats.has_min_max or (name in columns and stats.num_values != group.num_rows):
                 raise ValueError(f'{src.name}: incomplete min/max statistics on {name} in row group {rg}')
             for bound in (stats.min, stats.max):
-                if name == time_col:
+                if name == time_col or name in epoch_columns:
+                    if name in epoch_columns:
+                        bound = pd.Timestamp(bound, unit=epoch_columns[name], tz='UTC')
                     utc, day = _parquet_bound_utc_and_day(
-                        bound, is_int=False, tz_name=field_type.tz, cal=cal, timestamp_mode=timestamp_mode,
+                        bound, is_int=False, tz_name=field_type.tz if name == time_col else 'UTC',
+                        cal=cal, timestamp_mode=timestamp_mode,
                         source_zone=source_zone,
                     )
                     if day <= last_day and (cutoff is None or utc < cutoff):

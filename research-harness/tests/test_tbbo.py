@@ -1,4 +1,5 @@
 """Gate D: burst depletion, clock causality, window extraction, pinned fixtures and the live-calibration seam."""
+import hashlib
 import json
 import os
 import sys
@@ -16,6 +17,7 @@ import pyarrow.parquet as pq
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from harness import tbbo
 from harness.tbbo import (COVER_CLOCK, ENTRY_CLOCK, MS, NS, ROLL_DATES, ROLL_NS, SCHEMA, Tape,
                           build_execution_physics, calibrate_latency_bands, ct_ns, extract_tbbo_windows,
                           fixed_clock_dates, in_windows, merge_windows, query_causal_quote, read_live_calibration,
@@ -23,6 +25,38 @@ from harness.tbbo import (COVER_CLOCK, ENTRY_CLOCK, MS, NS, ROLL_DATES, ROLL_NS,
 
 T0 = 1_767_325_151_990_557_349  # 2026-01-02 03:39:11.990557349Z, the audited MNQH6 burst
 BUY, SELL = 1, -1
+
+
+def stage_synthetic_archive(state):
+    path = state / "inputs" / "post2023_archive_fixtures.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({
+        "SPD032_PUBLISHED": {
+            "fixed_clock": {"N": 4, "future_entry_k": 3, "future_cover_k": 2, "p95_abs_round_trip_ticks": 4.5},
+            "vorb_l1_coverage": [],
+        },
+        "SPD011_PUBLISHED": {"N": 4, "filled_k": 2, "filled_market_pnl_ticks": 2.0,
+                             "missed_market_pnl_ticks": 6.0, "missed_to_filled_ratio": 3.0},
+        "MEASURED_1": {"fee": 1.0, "vorb_ticks": 6.5, "vbreak2_ticks": 1.5,
+                       "vorb_timed_ticks": 0.5, "vbreak2_timed_ticks": 2.5,
+                       "vorb_stop_ticks": 0.0, "vbreak2_stop_ticks": 0.25},
+        "MEASURED_6": {"fee": 1.0, "vorb_ticks": 7.5, "vbreak2_ticks": 2.0,
+                       "vorb_timed_ticks": 0.75, "vbreak2_timed_ticks": 3.0,
+                       "vorb_stop_ticks": 0.25, "vbreak2_stop_ticks": 0.5},
+        "VORB_P90": 24,
+        "MEASURED_1_VORB_LOW": 2.0,
+        "MEASURED_1_VORB_HIGH": 11.0,
+    }))
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    path.with_suffix(".json.sha256").write_text(f"{digest}  {path.name}\n")
+    return path
+
+
+def use_synthetic_archive(case, state=None):
+    if state is None:
+        state = Path(case.enterContext(tempfile.TemporaryDirectory()))
+    case.enterContext(mock.patch.dict(os.environ, HARNESS_STATE=str(state)))
+    return stage_synthetic_archive(state)
 
 
 def windows(*prints):
@@ -191,15 +225,37 @@ class CalibrationTests(unittest.TestCase):
 
 
 class PinnedFixtureTests(unittest.TestCase):
+    def setUp(self):
+        self.archive = use_synthetic_archive(self)
+
     def test_published_fixtures_hidden_before_input_access(self):
-        from harness import tbbo
-        self.assertEqual(tbbo.SPD011_PUBLISHED["missed_to_filled_ratio"], 5.74)
-        self.assertEqual(tbbo.SPD032_PUBLISHED["fixed_clock"]["p95_abs_round_trip_ticks"], 13.25)
-        with mock.patch.dict(os.environ, {"HARNESS_DEV_TRAIN": "1"}):
+        self.assertEqual(tbbo.SPD011_PUBLISHED["missed_to_filled_ratio"], 3.0)
+        self.assertEqual(tbbo.SPD032_PUBLISHED["fixed_clock"]["p95_abs_round_trip_ticks"], 4.5)
+        self.archive.unlink()
+        for flag in ("HARNESS_DEV_TRAIN", "HARNESS_PASS1_ONLY"):
+            with mock.patch.dict(os.environ, {flag: "1"}):
+                with self.assertRaises(PermissionError):
+                    run_spd011_fixture(None, None)
+                with self.assertRaises(PermissionError):
+                    run_spd032_fixture(None, None, None)
+
+    def test_archive_and_checksum_required_on_every_lookup(self):
+        self.assertEqual(tbbo.archive_fixtures()["VORB_P90"], 24)
+        checksum = self.archive.with_suffix(".json.sha256")
+        checksum.unlink()
+        with self.assertRaisesRegex(ValueError, "Missing"):
+            tbbo.archive_fixtures()
+        checksum.write_text("invalid")
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            tbbo.archive_fixtures()
+        self.archive.unlink()
+        with self.assertRaisesRegex(ValueError, "Missing"):
+            tbbo.archive_fixtures()
+
+    def test_unreadable_archive_fails_closed(self):
+        with mock.patch.object(Path, "read_bytes", side_effect=PermissionError):
             with self.assertRaises(PermissionError):
-                run_spd011_fixture(None, None)
-            with self.assertRaises(PermissionError):
-                run_spd032_fixture(None, None, None)
+                tbbo.archive_fixtures()
 
     def test_spd032_future_buckets_and_coverage(self):
         prints, buckets = [], []

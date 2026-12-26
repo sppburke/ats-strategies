@@ -245,12 +245,17 @@ fi
 
 OUT_FILE="${OUT_FILE:-$PACK_DIR/reports/worker_slot${SLOT}_latest.md}"
 if (( DRY_RUN == 0 && ! VALIDATE_FROZEN )) && [[ -z "$STUDY_SCRIPT" ]]; then
+    if (( DEV_TRAIN )) && [[ -e "$OUT_FILE" || -L "$OUT_FILE" ]] &&
+        [[ "$(realpath -m -- "$OUT_FILE")" == "$PACK_DIR"/* || -L "$OUT_FILE" ]]; then
+        echo "ERROR: Clean discovery requires a new output file" >&2
+        exit 2
+    fi
     rm -f "$OUT_FILE"
 fi
 
 mkdir -p "$PACK_DIR" "$PACK_DIR/ledger" "$PACK_DIR/reports"
 
-# Ensure host registry is initialized before launching any worker (workers receive it RO).
+# Development claims consult the host registry before launch. Development workers cannot mount it.
 PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B -m harness.registry --phase "$PHASE" init >/dev/null
 
 # Stage 2 only mode: host verifies committed code_version, reserves atomically in Phase1Registry,
@@ -486,16 +491,15 @@ if [[ -n "$CLAUDE_BIN" ]]; then
                 --disable-slash-commands \
                 --permission-mode bypassPermissions \
                 --disallowedTools WebFetch,WebSearch \
-            < "$PROMPT_FILE" > "$OUT_FILE" 2>"$STDERR_TMP" || RC=$?
+            < "$PROMPT_FILE" > "$AUTH_TMP/stdout" 2>"$STDERR_TMP" || RC=$?
         if _is_sandbox_admission_refusal "$RC" "$STDERR_TMP"; then
-            rm -f "$OUT_FILE"
             cat "$STDERR_TMP" >&2 || true
             exit "$RC"
         fi
-        if [[ $RC -eq 0 && -s "$OUT_FILE" ]] && ! grep -qiE 'hit your limit|rate limit|quota exceeded|credit balance' "$OUT_FILE" "$STDERR_TMP"; then
+        if [[ $RC -eq 0 && -s "$AUTH_TMP/stdout" ]] && ! grep -qiE 'hit your limit|rate limit|quota exceeded|credit balance' "$AUTH_TMP/stdout" "$STDERR_TMP"; then
+            mv "$AUTH_TMP/stdout" "$OUT_FILE"
             RUNNER_USED="${CLAUDE_BIN}:opus-5.6-max"
         else
-            rm -f "$OUT_FILE"
             [[ $RC -eq 0 ]] && RC=1
             # A spent claim may not be replayed under a second provider.
             if (( DEV_TRAIN )); then

@@ -19,17 +19,19 @@ from typing import NamedTuple
 import numpy as np
 import pyarrow.parquet as pq
 
-from harness import stats, tbbo
+from harness import datasets, stats, tbbo
 from harness.data import MNQ_PACK, RESEARCH, ROOT, BarGrid, QuarantineError, load_nt_backadj, load_unadj_dev
 from harness.fleet_sim import (FLEET_COLUMNS, FleetPolicy, diagnose_v9_stuck_accounts, load_firm_spec,
                                precompute_eval_outcomes, precompute_funded_paths, simulate_fleet_batch)
 from harness.gate_b_verify import _sanitize_text
+from harness.registry import params_digest
 from harness.signals import VORB, build_events, compute_yardstick
 from harness.stats import CHANGE, HORIZON, INSUFFICIENT, KEEP, TrialLedger
 
 REPORTS = MNQ_PACK / "reports" if (MNQ_PACK / "reports").exists() else ROOT / "reports"
 OUTPUTS = {"gate-d": "gate_d_tbbo_receipt.json", "q1": "q1_results.json", "q2": "q2_results.json",
            "q3": "q3_results.json", "report": "V1_DECISION_REPORT.md"}
+GATE_D_SCHEMA = "gate_d_tbbo.v1"
 
 PRIMARY, SECONDARY = "unadj_dev", "nt_backadj"
 ERAS = {
@@ -100,6 +102,10 @@ class Friction(NamedTuple):
 
 @cache
 def _friction(**values):
+    if values.keys() != set(Friction._fields) - {"half_edge", "vorb_entry_only"} or not all(
+        type(x) in (int, float) and math.isfinite(x) for x in values.values()
+    ):
+        raise ValueError("Measured archive requires a finite fee and all per-leg costs")
     return Friction(**values)
 
 
@@ -592,6 +598,8 @@ def _vorb_bracket_pnl_by_date():
 def run_gate_d(windows=tbbo.WINDOWS, boundaries=tbbo.BOUNDARIES, bbo_1s=tbbo.BBO_1S,
                bracket_pnl_ticks_by_date=None):
     """Latency bands (ts_event & ts_recv), feed delay quantiles, pinned TBBO fixtures, and live-fill gate."""
+    tbbo.check_quote_bounds(Path(windows), source=tbbo.WINDOWS)
+    tbbo.check_quote_bounds(Path(boundaries), source=tbbo.BOUNDARIES)
     win_df = pq.read_table(windows).to_pandas()
     tape = tbbo.Tape(win_df)
     signals = pq.read_table(boundaries).to_pandas()
@@ -613,6 +621,36 @@ def run_gate_d(windows=tbbo.WINDOWS, boundaries=tbbo.BOUNDARIES, bbo_1s=tbbo.BBO
         "bands": {series: frame.to_dict("records") for series, frame in bands.items()},
         "bands_ts_recv": bands_recv.to_dict("records"),
     })
+
+
+def _gate_d_inputs():
+    return {**datasets.verified_quote_hashes("phase1"), **datasets.verified_dataset_hashes("phase1"),
+            tbbo.ARCHIVE_NAME: params_digest(tbbo.archive_fixtures())}
+
+
+def _build_gate_d(out):
+    receipt = {"schema_version": GATE_D_SCHEMA, "input_sha256": _gate_d_inputs(),
+               **run_gate_d(tbbo.WINDOWS, tbbo.BOUNDARIES, tbbo.BBO_1S)}
+    receipt["receipt_sha256"] = params_digest(receipt)
+    write_json(out, receipt)
+
+
+def _verified_gate_d(path):
+    """Sweeps cannot reopen the raw one-second buckets used by the build."""
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("Missing Gate D receipt. Run gate-d in build mode first.")
+    receipt = json.loads(path.read_text())
+    fields = {"schema_version", "receipt_sha256", "input_sha256", "status", "live", "feed_delay_ms",
+              "spd032", "spd011", "ladder", "bands", "bands_ts_recv"}
+    if not isinstance(receipt, dict) or set(receipt) != fields or receipt["schema_version"] != GATE_D_SCHEMA:
+        raise ValueError("Invalid Gate D receipt schema")
+    checksum = receipt.pop("receipt_sha256")
+    if checksum != params_digest(receipt):
+        raise ValueError("Invalid Gate D receipt checksum")
+    live = tbbo.read_execution_physics()
+    if receipt["status"] != live["status"] or receipt["live"] != live or receipt["input_sha256"] != _gate_d_inputs():
+        raise ValueError("Stale Gate D receipt. Run gate-d in build mode again.")
+    return receipt
 
 
 def _plain(value):
@@ -1012,10 +1050,12 @@ def _validate_report_receipts(q1, q2, q3):
                             )
 
 
-def generate_decision_report(reports=REPORTS, ledger=TrialLedger(), out=None):
+def generate_decision_report(reports=REPORTS, ledger=TrialLedger(), out=None, *, gate_d=None):
     """Render the decision report from the saved receipts. Refuses to write text that identifies a person or host."""
-    gate_ac, gate_d, q1, q2, q3 = (json.loads((reports / name).read_text()) for name in (
-        "gate_a_c_receipt.json", *(OUTPUTS[step] for step in ("gate-d", "q1", "q2", "q3"))))
+    if gate_d is None:
+        gate_d = json.loads((reports / OUTPUTS["gate-d"]).read_text())
+    gate_ac, q1, q2, q3 = (json.loads((reports / name).read_text()) for name in (
+        "gate_a_c_receipt.json", *(OUTPUTS[step] for step in ("q1", "q2", "q3"))))
     _validate_report_receipts(q1, q2, q3)
     # SPEC 3: a missing Gate B artifact reports as blocked, never as a pass.
     manifest = reports / "gate_b_manifest.json"
@@ -1062,9 +1102,10 @@ def main():
     def study(run):
         return lambda out: checkpoint(out, args.B, lambda: run(inputs(), ledger, code_version()))
 
-    steps = {"gate-d": lambda out: write_json(out, run_gate_d()), "q1": study(run_q1_study), "q2": study(run_q2_study),
-             "q3": study(run_q3_study), "report": lambda out: generate_decision_report(ledger=ledger, out=out)}
-    for name in OUTPUTS if args.command == "all" else [args.command]:
+    gate_d = _verified_gate_d(REPORTS / OUTPUTS["gate-d"]) if args.command == "all" else None
+    steps = {"gate-d": _build_gate_d, "q1": study(run_q1_study), "q2": study(run_q2_study), "q3": study(run_q3_study),
+             "report": lambda out: generate_decision_report(ledger=ledger, out=out, gate_d=gate_d)}
+    for name in ("q1", "q2", "q3", "report") if args.command == "all" else [args.command]:
         out = REPORTS / OUTPUTS[name] if args.command == "all" else args.out
         steps[name](out)
         print(f"{name}: {out.name}", flush=True)

@@ -771,7 +771,7 @@ def _screen_request(pack: Path) -> None:
                                                  mode=module.MODE, eval_mode=module.EVAL_MODE)
             outcomes.update({a: (metrics[a], _pass1_ok(metrics[a], grid[a])) for a in grid})
         if not all(outcomes[arm][1] for arm in request["arms"]):
-            raise ValueError("First-pass chronological or stability gate failed")
+            raise DevelopmentRejected("First-pass chronological or stability gate failed")
     evidence = {**request, "strategy_sha256": digest,
                 "pass1": {a: metrics[a]["chronological_delta"] for a in request["arms"]}}
     (pack / "reports/PASS1.json").write_text(json.dumps(evidence, allow_nan=False) + "\n", encoding="utf-8")
@@ -846,8 +846,10 @@ def _historical_ok(result, arm) -> bool:
         probes = result["causality"][feed]
         if min(probes["perturbation_probes"], probes["nan_truncated_probes"]) < 5:
             return False
-        if not all(result["halves_21start"][feed][half]["delta"] > 0 for half in ("2020-2021", "2022-2023")):
-            return False
+        for half in ("2020-2021", "2022-2023"):
+            cash = result["halves_21start"][feed][half]
+            if not (cash["cand"] > 0 and cash["delta"] > 0):
+                return False
     return _pricing_ok(result["seeds"], arm, MANDATORY_STRESSES)
 
 
@@ -918,7 +920,7 @@ def _canonical(value):
 
 
 class DevelopmentRejected(ValueError):
-    """Validation completed with terminal trials but no eligible arm."""
+    """Screening or validation completed its trials without qualifying for the next stage."""
 
 
 def build_dev_admission_receipt(pack_dir: str | Path) -> dict:
@@ -947,7 +949,7 @@ def build_dev_admission_receipt(pack_dir: str | Path) -> dict:
     receipt = _canonical({**binding, **result, "ledger": ledger})
     if not receipt["param_grid"] or receipt["solvency_all_ok"] is not True:
         (pack / "reports/DEV_REJECTED.json").write_text(json.dumps(receipt) + "\n", encoding="utf-8")
-        raise DevelopmentRejected("No frozen arm passed development admission")
+        raise DevelopmentRejected("No frozen arm passed development admission. See reports/DEV_REJECTED.json")
     target.write_text(json.dumps(receipt, sort_keys=True) + "\n", encoding="utf-8")
     return receipt
 
@@ -1004,8 +1006,10 @@ def verify_post_freeze_measured_cost(
     if _pass1():
         raise PermissionError("Measured costs cannot run during discovery")
     pack = Path(pack_dir)
-    receipt = verify_dev_admission_receipt(pack, registration_sha256=registration_sha256, receipt_sha256=receipt_sha256)
     with context.development_only():
+        receipt = verify_dev_admission_receipt(
+            pack, registration_sha256=registration_sha256, receipt_sha256=receipt_sha256,
+        )
         if _verified_inputs()[0] != receipt["dataset_hashes"]:
             raise ValueError("Development inputs changed before measured-cost verification")
         module = private_exam.load_strategy_bytes(pack, receipt["strategy_sha256"])
@@ -1030,13 +1034,13 @@ def main():
     manifest = Path(os.environ.get("HARNESS_FROZEN_VALIDATION_MANIFEST", ""))
     if manifest.name != _FREEZE or os.environ.get("HARNESS_DEV_TRAIN") != "1":
         cli.error("use the host-selected screening or validation sandbox")
-    if args.screen_pass1:
-        _screen_request(manifest.parent)
-    else:
-        try:
+    try:
+        if args.screen_pass1:
+            _screen_request(manifest.parent)
+        else:
             build_dev_admission_receipt(manifest.parent)
-        except DevelopmentRejected as exc:
-            print(f"REJECTED: {exc}. See reports/DEV_REJECTED.json")
+    except DevelopmentRejected as exc:
+        print(f"REJECTED: {exc}")
 
 
 if __name__ == "__main__":

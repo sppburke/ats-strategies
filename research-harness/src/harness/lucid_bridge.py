@@ -1254,7 +1254,8 @@ def _write_phase1_report(result: dict[str, Any], path: Path) -> None:
     ]
     measured_lines = _summary_rows("measured_1")
     if measured_lines:
-        e_arr, t_arr, s_arr = _leg_slip_arrays(studies.MEASURED_1)
+        measured = studies.MEASURED_1
+        e_arr, t_arr, s_arr = _leg_slip_arrays(measured)
         lines += [
             "",
             "## Measured Archive Slippage Summary (`measured_1`, Jan–May 2026 pre-holdout archive; non-VORB generic sleeves use VBreak2 intraday proxy)",
@@ -1263,7 +1264,7 @@ def _write_phase1_report(result: dict[str, Any], path: Path) -> None:
                 f"Diagnostic 1-micro archive slippage at `main_block` "
                 f"(VORB `{e_arr[2]:.2f} / {t_arr[2]:.2f} / {s_arr[2]:.2f}`, "
                 f"VBreak2 & generic proxy `{e_arr[3]:.2f} / {t_arr[3]:.2f} / {s_arr[3]:.2f}` "
-                f"entry/timed/stop ticks, `${studies.MEASURED_1.fee:.2f}` RT fee; 5-month quote window, constant means, "
+                f"entry/timed/stop ticks, `${measured.fee:.2f}` RT fee; 5-month quote window, constant means, "
                 "L1 depth extrapolation, does not establish live Gate D calibration)."
             ),
             "",

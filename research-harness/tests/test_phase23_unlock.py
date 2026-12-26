@@ -11,6 +11,7 @@ import pandas as pd
 
 from harness import data, fleet_sim as fleet, lucid_bridge, mffu_sim as sim, prop_bridge as prop, registry, stats
 from harness.instruments import load_instrument
+from test_tbbo import use_synthetic_archive
 
 
 def grid(symbol, dates, adjusted=False):
@@ -36,6 +37,7 @@ class PropStudies(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
+        use_synthetic_archive(self, self.root)
         self.dates = [str(d.date()) for year in (2023, 2025) for d in pd.bdate_range(f"{year}-05-19", periods=12)]
 
     def run_case(self, firm, symbol, fn=strategy, **options):

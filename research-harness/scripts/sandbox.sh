@@ -593,14 +593,19 @@ if dev_train == "1" or private == "1":
             else:
                 raise SystemExit(f"ERROR: missing or invalid dev_train dataset {path.name}")
 if mode == "sweep" or (phase == "phase1" and mode in ("quick", "build")):
-    from harness.datasets import verified_context_hashes, verified_dataset_hashes, worker_data_paths
+    from harness.datasets import MNQ_QUOTES, verified_context_hashes, verified_dataset_hashes, worker_data_paths
+    from harness.tbbo import check_quote_bounds
     # The private owner verifies exam payloads only after development admission.
     if mode == "sweep" and not reserved and private != "1":
         verified_dataset_hashes(phase)
     if mode == "sweep" and phase != "phase3" and private != "1":
         verified_context_hashes(dev_train=False)
     for path in worker_data_paths(phase):
+        if private == "1" and path.name in MNQ_QUOTES:
+            continue
         if path.is_file() and not path.is_symlink():
+            if path.name in MNQ_QUOTES:
+                check_quote_bounds(path)
             print(path)
         elif mode == "sweep":
             raise SystemExit(f"ERROR: missing or invalid dataset {path.name}")
@@ -687,7 +692,6 @@ if [[ -n "$WORKER_PACK" ]]; then
     PRIORS="$WS/packs/DEV_TRAIN_PRIORS.md"
     (( PASS1_ONLY )) && PRIORS="$WS/packs/DEV_TRAIN_PASS1_PRIORS.md"
     if (( DEV_TRAIN )); then
-        _add_mask "$WS/src/harness/_post2023_archive_fixtures.json"
         _hide_directory "$WS/src/harness/__pycache__"
         [[ -f "$PRIORS" && ! -L "$PRIORS" ]] || { echo "ERROR: missing pass-specific priors" >&2; exit 2; }
     fi
@@ -744,6 +748,13 @@ if [[ -n "$WORKER_PACK" ]]; then
     fi
     if (( ! DEV_TRAIN )) && [[ -f "$STATE/inputs/execution_physics.json" ]]; then
         BWRAP_ARGS+=(--ro-bind "$STATE/inputs/execution_physics.json" "$STATE/inputs/execution_physics.json")
+    fi
+    if [[ "$MODE" != agent ]]; then
+        for path in "$STATE/inputs/post2023_archive_fixtures.json"{,.sha256}; do
+            if [[ -f "$path" && ! -L "$path" ]]; then
+                BWRAP_ARGS+=(--ro-bind "$path" "$path")
+            fi
+        done
     fi
     BWRAP_ARGS+=("${PHASE_BINDS[@]}")
     if (( PRIVATE_EXAM == 1 )); then
@@ -940,7 +951,7 @@ if [[ -n "$WORKER_PACK" ]]; then
             _finish_dispatch() {
                 local rc="$1"
                 trap '' INT TERM
-                if (( SCREEN && rc == 0 )); then
+                if (( SCREEN && rc == 0 )) && [[ -f "$PACK_DIR/reports/PASS1.json" ]]; then
                     _frontier freeze "$PACK_DIR"
                 else
                     _frontier finish "$PACK_DIR" --claim-id "$CLAIM_ID" --exit-code "$rc"

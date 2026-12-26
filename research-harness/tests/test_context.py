@@ -1,6 +1,7 @@
 """Unit tests for firewalled, causality-enforced multi-layer context loading (`harness.context` + `harness.datasets`)."""
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import os
 from pathlib import Path
@@ -217,7 +218,8 @@ class ContextLayerTests(unittest.TestCase):
                 datasets.verified_context_hashes(dev_train=True, pass1_only=True)
 
     def test_lead_callback_scope_forces_staged_development_context(self):
-        with tempfile.TemporaryDirectory() as td, mock.patch.object(data, "STATE_ROOT", Path(td)):
+        with (tempfile.TemporaryDirectory() as td, mock.patch.object(data, "STATE_ROOT", Path(td)),
+              ThreadPoolExecutor(max_workers=1) as pool):
             grid = _make_grid(["2021-12-31"])
             train = datasets.context_dir(dev_train=True)
             exam = datasets.context_dir(dev_train=False)
@@ -233,21 +235,26 @@ class ContextLayerTests(unittest.TestCase):
                 minute = context.load_minute_context(grid, "cross_zn_1m", ["close"], **kwargs)["close"][0, 931]
                 return daily, minute
 
-            self.assertEqual(callback(), (2., 2.))
+            def threaded(**kwargs):
+                return pool.submit(callback, **kwargs).result()
+
+            self.assertEqual(threaded(), (2., 2.))
             self.assertEqual(callback(dev_only=True), (1., 1.))
             with context.development_only():
-                self.assertEqual(callback(), (1., 1.))
+                self.assertEqual(threaded(), (1., 1.))
                 with self.assertRaises(PermissionError):
-                    callback(dev_train=False)
+                    threaded(dev_train=False)
                 with self.assertRaises(PermissionError):
-                    callback(context_dir=exam)
+                    threaded(context_dir=exam)
+                with self.assertRaises(PermissionError):
+                    pool.submit(data.load_unadj_train, exam / "other.parquet").result()
                 with context.development_only(pass1_only=True):
-                    self.assertEqual(callback(), (3., 3.))
+                    self.assertEqual(threaded(), (3., 3.))
                     with self.assertRaises(PermissionError):
                         with context.development_only(pass1_only=False):
                             pass
-                self.assertEqual(callback(), (1., 1.))
-            self.assertEqual(callback(), (2., 2.))
+                self.assertEqual(threaded(), (1., 1.))
+            self.assertEqual(threaded(), (2., 2.))
 
     def test_minute_context_alignment_and_causality_truncation(self) -> None:
         with tempfile.TemporaryDirectory() as td:

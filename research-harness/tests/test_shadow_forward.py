@@ -289,10 +289,12 @@ def _make_qualified_sessions(
 
 class ShadowForwardTest(unittest.TestCase):
     def setUp(self):
+        from test_tbbo import use_synthetic_archive
         self.enterContext(patch.object(studies, "code_version", return_value=TEST_REVISION))
         self.tmp = tempfile.TemporaryDirectory(prefix="ats_shadow_fwd_test_", dir=_tmp_dir_base())
         self.addCleanup(self.tmp.cleanup)
         self.state_root = Path(self.tmp.name)
+        use_synthetic_archive(self)
         (self.state_root / "bars").mkdir(parents=True, exist_ok=True)
         self.cal = instruments.load_calendar("cme_equity_index")
 

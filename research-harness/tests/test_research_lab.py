@@ -1,6 +1,7 @@
 """Unit tests for the shared development-slice research workbench (`harness.research_lab`)."""
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 import hashlib
 import json
@@ -15,7 +16,8 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 
-from harness import context, data, instruments, research_lab, registry, stats
+from harness import context, data, instruments, lucid_bridge, research_lab, registry, stats
+from test_tbbo import use_synthetic_archive
 
 
 def _synthetic_grid(start: str, n_days: int, *, drift_pts: float = 12.0, dataset_id: str = "syn_lab") -> data.BarGrid:
@@ -215,13 +217,22 @@ class ResearchLabTests(unittest.TestCase):
                 self.assertFalse(research_lab._cell_ok(cell | change, name))
         feeds = ("unadj", "nt")
         full["solvency_all_ok"], full["ruin_violations"] = True, []
-        full["halves_21start"] = {label: {k: cell for k in ("2020-2021", "2022-2023")} for label in feeds}
+        full["halves_21start"] = {
+            label: {k: dict(cand=1600, incumbent=100, delta=1500) for k in ("2020-2021", "2022-2023")}
+            for label in feeds
+        }
         prices = {name: {21: cell, 63: cell} for name in research_lab.MANDATORY_STRESSES}
         full["seeds"] = {seed: {"feeds": {k: {"arms": {"a": prices}} for k in feeds}} for seed in (42, 1042, 2042)}
         for label in feeds:
             full["delay_base"]["feeds"][label]["arms"]["cand"]["base"][21] = cell.copy()
             full["delay_symmetric"][label] = cell.copy()
         self.assertTrue(research_lab._historical_ok(full, "a"))
+        for label, halves in full["halves_21start"].items():
+            for half, cash in halves.items():
+                for cand, incumbent in ((-100, -400), (0, -400), (100, 100)):
+                    with (self.subTest(feed=label, half=half, cand=cand),
+                          patch.dict(cash, cand=cand, incumbent=incumbent, delta=cand - incumbent)):
+                        self.assertFalse(research_lab._historical_ok(full, "a"))
         for delayed in (full["delay_base"]["feeds"]["nt"]["arms"]["cand"]["base"][21],
                         full["delay_symmetric"]["nt"]):
             with patch.dict(delayed, p_ruin=0.0001):
@@ -230,6 +241,7 @@ class ResearchLabTests(unittest.TestCase):
         self.assertFalse(research_lab._historical_ok(full, "a"))
 
     def test_measured_reproduction_uses_development_context(self) -> None:
+        use_synthetic_archive(self)
         grid = _synthetic_grid("2021-02-01", 2)
         with tempfile.TemporaryDirectory() as td, patch.object(data, "STATE_ROOT", Path(td)), patch.dict(
             os.environ, HARNESS_PRIVATE_EXAM="1", HARNESS_DEV_TRAIN="0", HARNESS_PASS1_ONLY="0",
@@ -255,12 +267,13 @@ class ResearchLabTests(unittest.TestCase):
                 self.assertEqual(scenarios, ("measured_1",))
                 self.assertEqual(kwargs["blocks"], (21, 63))
                 self.assertEqual(os.environ["HARNESS_DEV_TRAIN"], "0")
+                self.assertEqual(pool.submit(getattr, lucid_bridge, "MEASURED_1").result().vorb_ticks, 6.5)
                 with self.assertRaises(PermissionError):
                     context.context_root(dev_train=False)
                 seeds.append(seed)
                 feeds = {}
                 for label, g in (("unadj", g1), ("nt", g2)):
-                    callback(g, None, params["a"])
+                    pool.submit(callback, g, None, params["a"]).result()
                     cell = dict(mean=100, incumbent_mean=100, delta=0, p=1.0, p_ruin=0,
                                 incumbent_p_ruin=0, worst5_outlay=5000, ruin_ok=True)
                     feeds[label] = {"arms": {"a": {"measured_1": {21: cell, 63: cell.copy()}}}}
@@ -268,7 +281,8 @@ class ResearchLabTests(unittest.TestCase):
                     feeds["nt"]["arms"]["a"]["measured_1"][63]["p_ruin"] = 0.0001
                 return {"feeds": feeds}
 
-            with (patch.object(research_lab, "verify_dev_admission_receipt", return_value=receipt),
+            with (ThreadPoolExecutor(max_workers=1) as pool,
+                  patch.object(research_lab, "verify_dev_admission_receipt", return_value=receipt),
                   patch.object(research_lab, "_verified_inputs", return_value=(receipt["dataset_hashes"], "id")),
                   patch.object(research_lab, "_train_grids", return_value=(grid, grid)),
                   patch.object(research_lab, "_screen_dev_train", side_effect=measured)):

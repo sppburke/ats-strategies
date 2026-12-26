@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -72,6 +73,8 @@ class FrontierTests(unittest.TestCase):
         path = frontier._frontier().path
         path.parent.mkdir()
         path.write_bytes(self.seed_bytes)
+        self.phase = registry.Phase1Registry()
+        self.phase.init()
         self.inputs = self.enterContext(patch.object(frontier, "verify_inputs", return_value="digest"))
 
     def test_seed_minimum_provenance_and_incremental_reconciliation(self):
@@ -94,6 +97,97 @@ class FrontierTests(unittest.TestCase):
         _trial(added, "replacement")
         with self.assertRaisesRegex(ValueError, "Historical chain changed"):
             frontier.seed([root, self.state])
+
+    def test_shared_worktrees_keep_the_longest_verified_history_in_either_order(self):
+        root = self.history / "packs"
+        earlier, later = self.state / "first", self.state / "second"
+        pack = _pack(earlier / "sr_r2_s02_shared")
+        (pack / "RESULT.md").write_text("initial result")
+        _trial(pack, "original")
+        other = shutil.copytree(pack, later / pack.name)
+        shutil.copytree(root / "sr_f02_mechanism", earlier / "sr_f02_mechanism")
+        for folder in (earlier, later):
+            _trial(_pack(folder / f"sr_{folder.name}_only"), "unique")
+        inventory = frontier.seed([earlier, root, later])
+        self.assertEqual(inventory[pack.name]["terminal"], 1)
+        self.assertTrue({"sr_first_only", "sr_second_only"} <= inventory.keys())
+        _trial(other, "extension")
+        (other / "RESULT.md").write_text("completed result")
+        latest = frontier.seed([root, later, earlier])[pack.name]
+        self.assertEqual(latest["terminal"], 2)
+        self.assertEqual(latest["files"]["RESULT.md"], frontier._sha(other / "RESULT.md"))
+        pin = frontier._frontier().path.read_bytes()
+        self.assertEqual(frontier.seed([root, earlier, later])[pack.name], latest)
+        self.assertEqual(frontier._frontier().path.read_bytes(), pin)
+        with self.assertRaisesRegex(ValueError, "Historical chain changed"):
+            frontier.seed([root, earlier])
+        _trial(pack, "conflicting")
+        with self.assertRaisesRegex(ValueError, "Historical chain changed"):
+            frontier.seed([root, earlier, later])
+        _trial(pack, "longer but divergent")
+        with self.assertRaisesRegex(ValueError, "Historical chain changed"):
+            frontier.seed([root, earlier, later])
+        self.assertEqual(frontier._frontier().path.read_bytes(), pin)
+
+    def test_repeated_identifier_cannot_change_pack_name(self):
+        root = self.history / "packs"
+        shutil.copytree(root / "sr_s01_mechanism", self.state / "sr_s01_other")
+        with self.assertRaisesRegex(ValueError, "Duplicate historical identifier"):
+            frontier.seed([root, self.state])
+
+    def test_discovery_refuses_previous_contents_and_completed_or_open_ledgers(self):
+        for path in ("reports/study_report.md", "strategy.py", "ledger/notes", ".hidden"):
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, "Clean discovery"):
+                (self.pack / path).write_text("later outcomes")
+                frontier.claim(self.pack, "new", self.design, unscored=True)
+            (self.pack / path).unlink()
+        tid = _trial(self.pack, "old", status=None)
+        with self.assertRaisesRegex(ValueError, "Clean discovery"):
+            frontier.claim(self.pack, "new", self.design)
+        stats.TrialLedger(self.ledger).complete(tid, {}, "old")
+        with self.assertRaisesRegex(ValueError, "Clean discovery"):
+            frontier.claim(self.pack, "new", self.design)
+        self.assertEqual(frontier._frontier().path.read_bytes(), self.seed_bytes)
+
+    def test_discovery_rejects_extra_genesis_payload(self):
+        row = stats.TrialLedger(self.ledger).seed_prior_trials(registry.PRIOR_MNQ_TRIALS)
+        del row["entry_hash"]
+        row["metrics"] = {"later": 10}
+        row["entry_hash"] = stats._hash(row)
+        self.ledger.write_text(json.dumps(row) + "\n")
+        with self.assertRaisesRegex(ValueError, "Clean discovery"):
+            frontier.claim(self.pack, "new", self.design)
+
+    def test_registry_closures_cover_mechanisms_and_components_without_exposing_reasons(self):
+        priors = (data.ROOT / "packs/DEV_TRAIN_PASS1_PRIORS.md").read_text()
+        for family, reason in registry.CLOSED_FAMILIES.items():
+            self.assertIn(f"`{family}`", priors)
+            self.assertNotIn(reason, priors)
+            with self.subTest(name=family), self.assertRaisesRegex(ValueError, "permanently closed"):
+                frontier.claim(self.pack, family, self.design)
+            alias = family.upper().replace("_", " - ")
+            with self.subTest(component=alias), self.assertRaisesRegex(ValueError, "permanently closed"):
+                frontier.claim(self.pack, "new", {**self.design, "components": ["other", alias]})
+        with self.assertRaisesRegex(ValueError, "permanently closed"):
+            frontier.claim(self.pack, "SPD-011 passive breakout limits",
+                           {**self.design, "reopen_sha256": "0" * 64})
+        with self.phase._locked() as (_, append):
+            append(event="CLOSE_FAMILY", family="new_family", reason="private outcome")
+        with self.assertRaisesRegex(ValueError, "permanently closed") as error:
+            frontier.claim(self.pack, "new family", self.design)
+        self.assertNotIn("private outcome", str(error.exception))
+        raw = self.phase.path.read_bytes()
+        self.phase.path.write_bytes(raw.replace(b"new_family", b"replaced"))
+        with self.assertRaisesRegex(ValueError, "chain breaks"):
+            frontier.claim(self.pack, "new family", self.design)
+        self.assertEqual(frontier._frontier().path.read_bytes(), self.seed_bytes)
+
+    def test_registry_alias_cannot_block_discovery_on_its_own_lock(self):
+        path = frontier._frontier().path
+        path.unlink()
+        path.hardlink_to(self.phase.path)
+        with self.assertRaisesRegex(ValueError, "Seed the verified frontier"):
+            frontier.claim(self.pack, "new", self.design)
 
     def test_atomic_overlap_refusal(self):
         packs = [_pack(self.state / f"slot{i}") for i in range(2)]
@@ -134,12 +228,13 @@ class FrontierTests(unittest.TestCase):
         self.assertTrue(frontier.claim(self.pack, "S01", design))
 
     def test_scored_requires_new_attributed_terminal_trial_and_unchanged_prefix(self):
-        _trial(self.pack, "earlier")
+        stats.TrialLedger(self.ledger).seed_prior_trials(registry.PRIOR_MNQ_TRIALS)
         claim_id = frontier.claim(self.pack, "new", self.design)
         with self.assertRaisesRegex(ValueError, "newly registered"):
             frontier.finish(self.pack, claim_id, 0)
         original = self.ledger.read_bytes()
         self.ledger.write_bytes(b"")
+        stats.TrialLedger(self.ledger).seed_prior_trials({})
         _trial(self.pack, claim_id)
         with self.assertRaisesRegex(ValueError, "continue"):
             frontier.finish(self.pack, claim_id, 0)
@@ -215,7 +310,7 @@ class FrontierTests(unittest.TestCase):
                 self.assertEqual(frontier.screen(pack), ref)
 
     def test_joint_screen_includes_tested_arms_and_counts_retries_once(self):
-        _trial(self.pack, "historical", arm="earlier")
+        stats.TrialLedger(self.ledger).seed_prior_trials(registry.PRIOR_MNQ_TRIALS)
         ref = frontier.claim(self.pack, "new study", self.design)
         _trial(self.pack, ref, arm="one")
         _trial(self.pack, ref, arm="two", status="FAILED")
@@ -230,6 +325,39 @@ class FrontierTests(unittest.TestCase):
         grid = {"one": {"k": 2}, "two": {"k": 2}}
         path.write_text(json.dumps({**self.request, "param_grid": grid}))
         self.assertEqual(frontier.screen(self.pack), ref)
+
+    def test_failed_pass1_screen_is_terminal_with_verified_new_head(self):
+        from harness import research_lab
+        ref = frontier.claim(self.pack, "reversal", self.design)
+        _trial(self.pack, ref)
+        frontier.finish(self.pack, ref, 0)
+        (self.pack / "strategy.py").write_text(
+            'MODE = "standalone"\nEVAL_MODE = "same"\nPARAM_GRID = {"one": {"k": 2}}\n'
+            'def generate_events(*args): raise AssertionError\n')
+        (self.pack / "reports/FREEZE.json").write_text(json.dumps(self.request))
+        frontier.screen(self.pack)
+        before = frontier.ledger_snapshot(self.pack)
+        with self.assertRaisesRegex(ValueError, "newly registered"):
+            frontier.finish(self.pack, ref, 0)
+        manifest = self.pack / "FREEZE_TRANSITION.json"
+        negative = {"one": {"chronological_delta": {"unadj": 5, "nt": -1}}}
+        with (patch.dict(os.environ, HARNESS_CLAIM_ID=ref, HARNESS_DEV_TRAIN="1", HARNESS_PASS1_ONLY="1",
+                         HARNESS_FROZEN_VALIDATION_MANIFEST=str(manifest)),
+              patch.object(research_lab, "_verified_inputs", return_value=({}, "digest")),
+              patch.object(research_lab, "_train_grids", return_value=(None, None)),
+              patch.object(research_lab, "screen_pass1_chronological", return_value=negative),
+              patch("sys.argv", ["harness.research_lab", "--screen-pass1"]), patch("builtins.print") as diagnostic):
+            research_lab.main()
+            self.assertIn("REJECTED", diagnostic.call_args.args[0])
+        frontier.finish(self.pack, ref, 0)
+        record = frontier._frontier()._rows()[-1]
+        self.assertEqual(record["event"], "REJECTED")
+        self.assertEqual(record["ledger"], frontier.ledger_snapshot(self.pack))
+        self.assertNotEqual(record["ledger"]["head"], before["head"])
+        self.assertEqual(record["ledger"]["open"], 0)
+        self.assertEqual(record["outcomes"], {"FAIL": 1})
+        self.assertFalse(manifest.exists())
+        self.assertFalse((self.pack / "reports/PASS1.json").exists())
 
     def test_complete_rejection_is_terminal_and_requires_a_changed_premise(self):
         ref = self._screen({"unadj": 10, "nt": 4})

@@ -376,12 +376,8 @@ def run_private_exam(
             or manifest["DEV_ADMISSION_RECEIPT.json"] != receipt_sha256
             or manifest["strategy.py"] != admission["strategy_sha256"]):
         raise ValueError("Admission lock changed after independent reproduction")
-    mod = load_strategy_bytes(pack, admission["strategy_sha256"])
     param_grid = admission["param_grid"]
     mode, eval_mode = admission["mode"], admission["eval_mode"]
-    if (mod.MODE != mode or mod.EVAL_MODE != eval_mode or not 1 <= len(param_grid) <= 2
-            or any(mod.PARAM_GRID.get(arm) != params for arm, params in param_grid.items())):
-        raise ValueError("Strategy does not match admitted modes and arms")
     params_digest = registry.params_digest({
         "mode": mode, "eval_mode": eval_mode, "param_grid": param_grid, "exam_window": list(EXAM_WINDOW),
     })
@@ -390,11 +386,11 @@ def run_private_exam(
         "params_digest": params_digest, "is_reproduction": allow_reproduce,
     }
     with _locked_exam_ledger() as (rows, append):
+        if not any(row["event"] == "EXAM_BATCH_FROZEN" and row["members"].get(pack.name) == registration_sha256
+                   for row in rows):
+            raise ValueError("Registration requires matching frozen batch membership")
         prior = False
         for row in rows:
-            if row["event"] == "EXAM_BATCH_FROZEN" and pack.name in row["members"]:
-                if row["members"][pack.name] != registration_sha256:
-                    raise ValueError("Registration does not match frozen batch membership")
             if row["event"] == "EXAM_START" and row["pack_id"] == pack.name:
                 if not allow_reproduce:
                     raise ValueError(f"Duplicate private exam refused for {pack.name}")
@@ -403,6 +399,10 @@ def run_private_exam(
                 prior = True
         if allow_reproduce and not prior:
             raise ValueError("Reproduction requires a prior private exam")
+        mod = load_strategy_bytes(pack, admission["strategy_sha256"])
+        if (mod.MODE != mode or mod.EVAL_MODE != eval_mode or not 1 <= len(param_grid) <= 2
+                or any(mod.PARAM_GRID.get(arm) != params for arm, params in param_grid.items())):
+            raise ValueError("Strategy does not match admitted modes and arms")
         code_version = resolve_code_version()
         dataset_hashes = datasets.verified_dataset_hashes("phase1")
         dataset_hashes.update({f"context/{k}": v for k, v in datasets.verified_context_hashes(dev_train=False).items()})
