@@ -283,6 +283,39 @@ class DevTrainAndPrivateExamTests(unittest.TestCase):
             self.assertEqual(batch["total_arms"], 4)
             self.assertEqual(len(batch["passing"]), 2)
 
+            # Batch grading must never promote an arm that failed its own individual BH-FDR mark.
+            all_non_bh = {k: True for k in res["arms"]["win"]["marks"] if k != "bh_fdr_passed"}
+            weak_pack = {
+                "pack_id": "weak_pack",
+                "arms": {
+                    "borderline": {
+                        "marks": {**all_non_bh, "bh_fdr_passed": False},
+                        "bh_vs_inc": {"p_raw": 0.03},
+                        "bh_vs_zero": {"p_raw": 0.001},
+                    },
+                    "null_arm": {
+                        "marks": {**all_non_bh, "bh_fdr_passed": False},
+                        "bh_vs_inc": {"p_raw": 0.90},
+                        "bh_vs_zero": {"p_raw": 0.90},
+                    },
+                },
+            }
+            strong_pack = {
+                "pack_id": "strong_pack",
+                "arms": {
+                    "winner": {
+                        "marks": {**all_non_bh, "bh_fdr_passed": True},
+                        "bh_vs_inc": {"p_raw": 0.001},
+                        "bh_vs_zero": {"p_raw": 0.001},
+                    },
+                },
+            }
+            strict_batch = private_exam.grade_exam_batch([weak_pack, strong_pack], q_fdr=0.05)
+            by_arm = {(r["pack_id"], r["arm"]): r["batch_verdict"] for r in strict_batch["arms"]}
+            self.assertEqual(by_arm[("strong_pack", "winner")], "EXAM_PASS")
+            self.assertEqual(by_arm[("weak_pack", "borderline")], "EXAM_FAIL")
+            self.assertEqual(by_arm[("weak_pack", "null_arm")], "EXAM_FAIL")
+
             # Peeking pack aborts causality AND records EXAM_START + EXAM_FAILED in hash-chained ledger.
             bad_pack = Path(td) / "alpha_peeker"
             _write_locked_pack(bad_pack, _PEEKING_STRATEGY_SRC)

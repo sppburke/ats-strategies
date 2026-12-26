@@ -16,27 +16,27 @@ Work through the phases in order. Each one ends at a gate, and only a file or a 
 
 ## 1. Rules
 
-1. **Mechanism before parameters.** Write down who takes the other side of this trade and why they'll keep doing it. If you can't, stop there.
-2. **Two or three free parameters at most, each monotonic.** Predict the direction of each one's effect before you run it: a wider stop is hit less often and loses more when it is. Entry windows, filters and exit times count as parameters. Fix everything else.
-3. **No look-ahead.** Decide on a bar's close and fill at the next bar's open. Take session ends from the pinned calendar, never from the last bar in the file.
+1. **Explain the mechanism first.** Before writing any strategy code, read `packs/DEV_TRAIN_PRIORS.md` (Section 0 live-alpha anatomy and closed dead ends), query the read-only local paper library (`scripts/query_papers_ro.py`), and write down who takes the other side, why they keep paying after `1`-bar delay and costs, how your rule avoids displacing winning incumbent legs, and why closed dead ends do not already falsify it. If you can't, stop there.
+2. **At most two monotonic free parameters for Phase 1 discovery** (at most three for generic direct-account studies). Predict the direction of each one's effect before you run it: a wider stop is hit less often and loses more when it is. Entry windows, filters and exit times count as parameters. Fix everything else.
+3. **No look-ahead.** Decide on a bar's close and fill at the next bar's open. Take session ends from the pinned calendar, never from the last bar in the file (and never use pre-2019 `pre_nq` inferred shortened-session endpoints to inform an earlier decision).
 4. **Score the money that reaches the owner.** That means after sizing, fees, slippage, margin, payout rules, drawdown limits and tax. Never optimize raw Sharpe or points. In the MNQ pack, payout policy alone moved the yearly estimate by over $2,000 on identical signals. That study still ended `INSUFFICIENT_EVIDENCE`, and a raw Sharpe would have shown no difference at all.
 5. **Register every trial before it runs,** in a hash-chained ledger. Crashed runs and dropped ideas count too.
-6. **The holdout stays sealed** until code and parameters are frozen, and it's opened once. Data that an earlier study used is development data.
-7. **Research sandboxes can't deploy.** Every research run ends in a written proposal (`HANDOFF_TO_LIVE_OPS.md`). Verified promotion and live rollout proceed separately outside research sandboxes under `AGENTS.md` standing deployment authority (`2026-12-24`).
+6. **Three-way data firewall (`configs/datasets.json`).** Keep **discovery (`dev_train <= 2023-12-31`)**, **lead-only unseen private examination (`private_exam: 2024-01-01..2026-07-31`)**, and the **sealed single-use holdout veto (`>= 2026-08-01`)** strictly separated. Discovery workers (`--mode=agent --dev-train`) never see `2024+` bars or exam outcomes; the sealed holdout opens at most once only after `EXAM_PASS`, reproduction, candidate-specific Gates A/B/C, and written owner approval, and holdout outcomes never flow back to discovery workers.
+7. **Research sandboxes can't deploy.** Every research run ends in a checksum-locked registration (`REGISTRATION.md` + `REGISTRATION.sha256`) or written proposal (`HANDOFF_TO_LIVE_OPS.md`). Verified promotion and live rollout proceed separately outside research sandboxes under `AGENTS.md` standing deployment authority (`2026-12-24`).
 
 ### What the code enforces, and what it leaves to you
 
 | Rule | The harness | You |
 |---|---|---|
-| Look-ahead | `run_generic_study` starts with `assert_causal_strategy`, on one arm at one minute | Probe every arm at several minutes, and once with the later bars removed |
+| Look-ahead | `lucid_bridge.verify_causality_suite` (via `research_lab.verify_candidate_full` and `private_exam`) probes every distinct `(sleeve_id, side)` pair across chronological quantiles with both future-bar perturbation and NaN truncation; `run_generic_study` checks one arm at one minute | Add a deliberately peeking negative control and six hand-worked trades; for direct-account `run_generic_study`, probe every arm across multiple minutes and NaN-truncated futures |
 | Trials | Registers every arm before the run and closes it after, even when the code raises | Register anything you try outside `run_generic_study` |
-| Holdout | Refuses any session after 2026-07-31 (`data.RESEARCH`). `sandbox.sh` masks the known files after it | Mask your own files. Open the holdout once |
-| Selection | Corrects for all the arms inside one study | Correct across studies ([alpha spending](#spend-alpha-across-studies)) |
+| Three-way firewall | `load_unadj_train` / `load_nt_backadj_train` refuse `> 2023-12-31`; `load_instrument_bars` refuses `> 2026-07-31` (`data.RESEARCH`); `sandbox.sh` hides `/mnt/data` in `--worker-pack` and masks known post-cutoff files in general mode | Mask custom post-cutoff files via `HARNESS_QUARANTINE_FILES`; keep lead-only `--private-exam` and registered full-history sweeps strictly off discovery workers; open the holdout once |
+| Selection | Corrects within-pack / cross-pack arms (Romano-Wolf or BH-FDR via `private_exam.grade_exam_batch`) | Correct across registered studies ([alpha spending](#spend-alpha-across-studies)) and freeze discovery batch membership |
 | Costs | Runs all-in fees and fee-plus-slippage separately, so nothing is counted twice | Put honest numbers in the profile |
-| Risk | Demands `max_ruin_prob` and `max_outlay` when the baseline is `no_trade` | Choose them before you see a result |
+| Risk | Demands `max_ruin_prob` and `max_outlay` when the baseline is `no_trade` | Choose them before you see a result; check positive delayed `mean`/`delta` separately from `solvency_all_ok` |
 | Overnight | Raises, in the engine and in the account | |
-| Deployment | Study modes (`quick`/`build`/`sweep`) have no network and hide `~/.ssh` and `~/.config`; `--mode=agent` keeps network for CLI calls with zero real-bar parquets and credential-only isolation | Never run a study outside it |
-| Reproducibility | Hash-chains the ledger and stores the whole profile with each trial, but not the code version (`git_sha` is `"unknown"`) or the data file's hash | Commit first. Put the commit in `study_id` and the file hash in `dataset_id` |
+| Deployment | Study modes (`quick`/`build`/`sweep`) have no network and hide `~/.ssh` and `~/.config`; synthetic `--mode=agent` mounts zero real-bar parquets while `--mode=agent --dev-train` mounts only checksummed `<= 2023-12-31` slices and hides `README.md` + `registry/private_exam/` | Never run a study outside `sandbox.sh` |
+| Reproducibility | Hash-chains the ledger, stores the profile, and resolves/enforces committed `git_sha` (`optimizer.py` rejects unknown or dirty decision code versions) | Commit first and record `dataset_sha256` in `dataset_id` / `REGISTRATION.sha256` |
 
 ---
 
@@ -206,15 +206,20 @@ packs/<pack>/
 
 **2. Pin the profile and calendar** ([2.8](#28-add-an-instrument)).
 
-**3. Set the cutoff.** Research uses only bars before it. The harness fixes it at `2026-08-01T00:00:00Z`, so the last research session is 2026-07-31. Your sample can end earlier, but not later.
+**3. Respect the three-way firewall (`configs/datasets.json`).**
+- **Discovery (`dev_train`):** `2019-05-06 .. 2023-12-31` MNQ dual feeds plus `2010–2018` pre-MNQ NQ and `<= 2023-12-31` context (`--mode=agent --dev-train`), locking passing candidates via `REGISTRATION.md` + `REGISTRATION.sha256`.
+- **Private unseen examination (`private_exam`):** `2024-01-01 .. 2026-07-31` (`harness.private_exam.run_private_exam` inside lead-only `sandbox.sh --mode=sweep --phase phase1 --private-exam`). Never open `2024+` during Phase-1 discovery.
+- **Sealed holdout veto:** `>= 2026-08-01T00:00:00Z` (`data.RESEARCH = ('2026-07-31', '2026-08-01T00:00:00Z')`), strictly quarantined until lead-approved single-use unlock.
 
-**4. Cut a development slice, once (physically byte-bounded).** Never load a full post-cutoff file into pandas and filter in memory. Use `harness.data.extract_instrument_dev(...)`, which reads Parquet files via exact trailer/footer metadata plus wholly pre-cutoff row groups only (refusing mixed row groups without touching payload bytes) and reads ordered CSVs unbuffered by timestamp prefix only (stopping before a single post-cutoff OHLCV byte). Publish pre-staged Phase-3 slices (`MES`, `MGC`) strictly into isolated `$HARNESS_STATE/data/phase3/` with their own `MANIFEST.sha256` so active Phase-1 `$HARNESS_STATE/data/MANIFEST.sha256` and `Phase1Registry` provenance remain byte-identical:
+**4. Cut a development slice, once (physically byte-bounded; check `>= 255 GiB` free on `/mnt/data` first).** Never load a full post-cutoff file into pandas and filter in memory (note `extract_nt_backadj_dev` loads full Parquet into pandas and is NOT byte-bounded for mixed-horizon raw files). Use `harness.data.extract_instrument_dev(...)`, which reads Parquet files via exact trailer/footer metadata plus wholly pre-cutoff row groups only (refusing mixed row groups without touching payload bytes) and reads ordered CSVs unbuffered by timestamp prefix only (stopping before a single post-cutoff OHLCV byte). Publish pre-staged Phase-3 slices (`MES`, `MGC`) strictly into isolated `$HARNESS_STATE/data/phase3/` with their own `MANIFEST.sha256` so active Phase-1 `$HARNESS_STATE/data/MANIFEST.sha256` and `Phase1Registry` provenance remain byte-identical:
 
 ```bash
-# Exact executable staging recipe (run from research-harness/ with HARNESS_STATE set):
-# Sources raw bars canonically from `/mnt/data/market-data/local/` (with `MGC_1min.csv` fallback under BACKTESTS_DIR).
+# Exact executable staging recipe (run from research-harness/ with HARNESS_STATE set and >= 255 GiB free on /mnt/data):
+# Sources MES canonically from `/mnt/data/market-data/local/` and dormant MGC from BACKTESTS_DIR legacy replication CSV.
 (
 set -euo pipefail
+avail_gib=$(df -BG --output=avail /mnt/data | tail -n 1 | tr -dc '0-9')
+(( avail_gib >= 255 )) || { echo "ERROR: /mnt/data free ${avail_gib} GiB < 255 GiB hub floor" >&2; exit 2; }
 export HARNESS_STATE="${HARNESS_STATE:?must set HARNESS_STATE}"
 HUB_DIR="${MARKET_DATA_HUB:-${MARKET_DATA_ROOT:-/mnt/data/market-data}/local}"
 BACKTESTS_DIR="${HARNESS_BACKTESTS_DIR:-/mnt/data/ats-strategies-backtests}"
@@ -354,9 +359,9 @@ def generate_events(grid, instrument, params):
 | `dec_m` | The minute whose close made the decision |
 | `sleeve` | A code from `SLEEVES`, 1 or higher |
 | `side` | 1 for long, -1 for short |
-| `stop_ticks` | Whole ticks from the slip-adjusted entry anchor (unshifted under `half_edge`). 0 means no stop, and the direct account skips those trades because it sizes from the stop |
+| `stop_ticks` | Whole ticks from the slip-adjusted entry anchor (unshifted under `half_edge`). Generic direct accounts skip `0`; Phase-1 LucidPro requires `stop_ticks >= 1` (`>= 2` for generic evaluation entries, since `fleet_sim.py` skips `1`-tick eval stops) |
 | `target_ticks` | Whole ticks from the slip-adjusted entry anchor (unshifted under `half_edge` for fixed strategy targets; prop-firm dynamic evaluation pass-line / daily-cap ceilings anchor to the shifted fill clamped by any finite `target_ticks`). 0 means no strategy target |
-| `exit_m` | Close the trade at this minute's close, at the latest. 0 means the session close |
+| `exit_m` | Close the trade at this minute's close, at the latest. Direct accounts allow `0` (session close); Phase-1 LucidPro requires explicit `1 <= dec_m < exit_m <= min(1365, session_end)` |
 
 Optional 10-column extended contract (`optimizer.EXTENDED_GENERIC_EVENT_COLUMNS`) appends three non-negative integer columns (7-column arrays default to `(0, 0, 10000)` with bit-exact identical behavior):
 
@@ -366,7 +371,7 @@ Optional 10-column extended contract (`optimizer.EXTENDED_GENERIC_EVENT_COLUMNS`
 | `trail_ticks` | Whole ticks (`>= 0`, `0` = off). Strictly bar-close trailing stop `trail_ticks` behind the favorable peak completed bar close since entry, taking effect on bar `m + 1` and never loosening (guaranteeing the updated stop stays strictly on the valid side of the closing price for NinjaTrader 8 `ChangeOrder` parity). When `be_trigger_ticks > 0`, trailing arms only once `be_trigger_ticks` is reached; when `be_trigger_ticks == 0`, trailing runs continuously from the first completed bar close. |
 | `risk_scale_bps` | Integer in `1..10000` (`10000` = `1.00x`). Scales per-trade risk sizing strictly downward (`<= 1.0x`) for volatility-managed or conviction-weighted sizing without altering firm drawdown or payout policies. |
 
-[`packs/example_orb/strategy.py`](packs/example_orb/strategy.py) is a complete example in under 60 lines, and it runs unchanged on ES, MNQ and SPY.
+[`packs/example_orb/strategy.py`](packs/example_orb/strategy.py) (`generate_orb_events`) is a compact generic example that runs unchanged on ES, MNQ and SPY (when adapting it for Phase 1 `strategy-research`, export `generate_events`, `MODE`, `EVAL_MODE`, `PARAM_GRID`, positive `stop_ticks >= 1`, and explicit `exit_m <= min(1365, session_end)`).
 
 **How the engine fills**
 
@@ -389,7 +394,7 @@ grid = load_instrument_bars("spy_1m_dev.parquet", spy, time_col="ts", timestamp_
 - A stamp without a time zone is read as the calendar's local time.
 - Filter extended hours out of equity files first. On a half-day, after-hours bars fall inside the regular 390 minutes and the loader refuses the file.
 
-**Test causality.** `assert_causal_strategy` moves every later bar to unrelated prices and checks that the earlier decisions are byte-identical. By default it probes one decision, so choose more yourself: the first and last session, a half-day, and the minute before, at and after a decision.
+**Test causality & Phase-1 verification.** For Phase-1 LucidPro MNQ strategies, run `harness.research_lab.verify_candidate_full` (which invokes `lucid_bridge.verify_causality_suite` across **both feeds**, probing every distinct `(sleeve_id, side)` pair at five chronological quantiles with BOTH future-bar perturbations and NaN future truncation, plus the two-part fair `+1`-bar delayed-entry check — `delay_base` and `delay_symmetric` — and 3-seed `L21`/`L63` solvency; always assert positive delayed `mean` and `delta` on both feeds separately from `solvency_all_ok`, which checks ruin and outlay only). For generic direct-account strategies, probe `assert_causal_strategy` across multiple days/minutes plus NaN future truncation:
 
 ```python
 for day, m in probes:
@@ -487,7 +492,7 @@ Active strategy research is locked exclusively to **Phase 1 LucidPro `$50K` (`DL
 - **Phase 1 (active sole focus):** uses `lucid_bridge.run_phase1_lucid_study` on five LucidPro MNQ accounts (incumbent descendants under `mnq_incumbent`). **Phase 2 (pre-staged / dormant):** uses `prop_bridge.run_prop_study` on five BoxcarPrime, ten combined, or three MyFundedFutures MNQ accounts (including genuinely independent `s = 1` standalone MNQ families once independent ancestry is established before registration). Require the same arm to beat the unchanged incumbent and no trade.
 - **Phase 3 (pre-staged / dormant):** uses standalone MES or MGC on one of those individual firms. Compare to no trade and report non-overlapping executed trades aligned with MNQ by trading date. Do not combine instruments into a portfolio.
 - Use whole ticks for generic brackets and fills. Screen calendar endpoints and required minutes before indicators. Cap exits at the earliest schedule, session end, firm deadline or news flatten time. MyFundedFutures v3 uses minute 1325, with funded entries blocked six minutes before major releases and flattening five minutes before.
-- Use absolute point shifts (`relative_half_edge=False`) and level-independent rules on back-adjusted feeds. Preregister two eras, 2020–2023 and 2024 through July 2026 for MNQ and MES, or May 14, 2023 through 2024 and 2025 through July 2026 for MGC. Screen and warm each feed independently before aligning MES confirmation dates.
+- Use absolute point shifts (`relative_half_edge=False`) and level-independent rules on back-adjusted feeds. During Phase-1 `--dev-train` alpha discovery, stay strictly on `<= 2023-12-31` (`2010–2018` pre-MNQ + `2019–2023` MNQ); lead-only private examination scores `2024-01-01..2026-07-31` once locked (`harness.private_exam`). Downstream registered Phase-1/2/3 studies preregister two eras, 2020–2023 and 2024 through July 2026 for MNQ and MES, or May 14, 2023 through 2024 and 2025 through July 2026 for MGC. Screen and warm each feed independently before aligning MES confirmation dates.
 
 Keep statistical verdicts separate from evidence coverage. Only `FULL_DUAL_FEED` can support an actionable `CHANGE`. MES has `PROVISIONAL_PARTIAL_CONFIRMATION` on common dates from 2025-05-21 through 2026-07-31. MGC has `PROVISIONAL_SINGLE_FEED`. Missing historical news (`PROVISIONAL_INCOMPLETE_NEWS`) and unverified transfers (`EXPLORATORY_TRANSFER`) also veto action. Report `KEEP` and `INSUFFICIENT_EVIDENCE` unchanged.
 
@@ -637,23 +642,23 @@ Give both numbers, and judge by the first:
 
 The direct runner leaves these checks to you. The prop bridge reports yearly diagnostics. `studies.historical_evidence` shows how the MNQ pack does.
 
-#### Open the holdout once
+#### Open the holdout once (lead-only Phase-1 single-use veto)
 
-Phases 2 and 3 have zero authorized looks. The existing Phase 1 veto remains sealed.
+Phases 2 and 3 have zero authorized holdout looks. The existing Phase-1 veto (`2026-08-01 .. 2026-10-28`, ~62 sessions) remains sealed.
 
 The runner has no switch for this, on purpose. It refuses any session after the cutoff.
 
-1. Freeze. Candidate-specific Gates A, B, and C must all be `PASS` by now (enforced by `registry.unlock_holdout`). Commit the code, the profile, the calendar and the one chosen arm.
-2. Register one trial in the same ledger with `preregister`, giving the real commit, the holdout file's hash and the pass rule.
-3. Get the owner's written approval (`registry.unlock_holdout`), then unmask that one file for one run.
-4. Load it with an explicit `horizon=(last_date, cutoff_utc)`. Score the frozen arm with `simulate_generic_trades` and `simulate_direct_account`.
-5. Close the trial with `complete`, whether it passed or failed. From then on it's development data.
+1. **Clear the full lead-owned admission checklist.** Confirm frozen commit, `EXAM_PASS` on lead-only `2024–2026-07-31` private examination + `0`-diff independent reproduction, registered statistical decision (and recorded development plateau evidence for single-arm registrations), and candidate-specific **Gates A, B, and C `PASS`** receipts.
+2. **Register one trial** in the pack ledger with `preregister`, giving the real commit, the holdout file's hash, and the pass rule.
+3. **Obtain written owner approval** and call `Phase1Registry.unlock_holdout(...)`, then unmask that one holdout file for one lead-only run.
+4. **Score on the real target contract.** For Phase-1 LucidPro MNQ, evaluate the frozen arm on the exact contractual **LucidPro `$50,000` lifecycle model (`lucid_phase1_policy()` / `fleet_sim`)** with explicit `horizon=(last_date, cutoff_utc)` (use `simulate_direct_account` ONLY for personal direct-brokerage strategies, never for prop-firm accounts!).
+5. **Close the trial** with `complete`, whether it passed or failed. Holdout outcomes NEVER return to `strategy-research` discovery workers.
 
 A few months of holdout can kill a strategy. They can't prove one.
 
-#### Collect forward trades
+#### Collect qualified live calibration fills
 
-Nothing goes to full size before 30 distinct live or shadow trades made after the freeze. Shadow trades are decisions made by the frozen code in real time, without orders. A change to the code or the parameters restarts the count.
+Nothing advances to full size before **30 distinct qualified live fills** made after the freeze (with broker-simulated and real-money fills tracked under **separate** 30-fill counts and private deployment-provenance receipts — never pooled, and never substituted by shadow observations; see `AGENTS.md` and Phase 5 below). Any change to the code or parameters restarts the count.
 
 **Exit gate**
 
@@ -719,13 +724,15 @@ Run everything from `research-harness/`, through the sandbox:
 scripts/sandbox.sh --mode=<quick|build|sweep> [--allow-high-load] -- <command>
 ```
 
-| Mode | Time limit | Use it for |
-|---|---|---|
-| `quick` | 10 seconds | Hashes and file checks |
-| `build` | 240 seconds | Tests, extraction, parity replays |
-| `sweep` | 12 hours (`43200` seconds), 24/7 | Studies. Strictly serialized (`HARNESS_SWEEP_SLOTS=1`), gated on free disk (`>= 10 GiB`) and `MemAvailable` (`>= 8 GiB`) with in-place scope freeze/thaw on pressure, plus manual 1-minute load `<= 16` unless `--allow-high-load` is passed |
+| Mode | Wall cap | CPU / RAM / Numba | Use it for |
+|---|---:|---|---|
+| `quick` | `10s` | `400%` / `6–8G` / `4` | Hashes and file checks (no network) |
+| `build` | `240s` | `400%` / `6–8G` / `4` | Tests, extraction, parity replays (no network) |
+| `sweep` | `12h` (`43200s`), 24/7 | `400%` / `6–8G` / `4` | Lead private exams & registered studies (`HARNESS_SWEEP_SLOTS=1`, disk `>= 10 GiB`, `MemAvailable >= 8 GiB`, freeze/thaw supervision, no network) |
+| `agent` (synthetic) | `30m` (`1800s`) | `400%` / `6–8G` / `4` | Stage-1 synthetic design (network on, zero real-bar parquets) |
+| `agent --dev-train` (`N=1` / `N=2..5` / `N>=6`) | `90m` / `45m` / `30m` | `800%/12G/6` · `400%/8G/4` · `200%/6G/2` | Phase-1 `--dev-train` discovery (network on, checksummed `<= 2023-12-31` slices only, `README.md` & `registry/private_exam/` hidden) |
 
-Every mode is limited to 4 CPUs and 8 GB of memory (`MemorySwapMax=0`, `ionice 3`, `nice 19` for `quick`/`build`/`sweep` and `nice 16` for `agent`). `quick`, `build`, and `sweep` have no network; `--mode=agent` (Stage-1 worker design) keeps network access for CLI calls with zero real-bar parquets mounted and strict host/custom/sibling credential isolation. `--mode=sweep` acquires a host-side `flock` admission slot (`HARNESS_SWEEP_SLOTS=1` strictly) before evaluating disk, memory, code-drift, and load checks, and supervises running sweeps with automatic in-place `systemctl --user freeze`/`thaw` if host memory or disk headroom tightens. `--allow-high-load` skips ONLY the 1-minute load check (never disk, memory, or code drift) and is authorized around the clock under the owner's `2026-12-23` directive.
+All modes enforce `CPUWeight=10`, `MemorySwapMax=0`, `ionice 3`, and `nice 19` (`nice 16` for `agent`). `--mode=sweep` acquires a host-side `flock` admission slot (`HARNESS_SWEEP_SLOTS=1` strictly) before evaluating disk, memory, code-drift, and load checks, and supervises running sweeps with automatic in-place `systemctl --user freeze`/`thaw` if host memory or disk headroom tightens. `--allow-high-load` skips ONLY the 1-minute load check (never disk, memory, or code drift) and is authorized around the clock under the owner's `2026-12-23` directive.
 
 | Exit code | Meaning |
 |---|---|
@@ -753,88 +760,18 @@ scripts/sandbox.sh --mode=build -- env PYTHONPATH=src python3 -B -c \
 
 ---
 
-## Appendix: agent launch prompt
+## Appendix: active Phase-1 worker launch workflow
 
-Replace the seven placeholders and paste the rest unchanged.
+Do **not** paste ad-hoc multi-instrument prompts for active Phase-1 strategy discovery. Launch confined Stage-1 workers through `scripts/run_phase1_worker.sh`, which generates the authoritative Phase-1 `--dev-train` mission prompt automatically (or supply a strictly aligned mission brief via `--prompt-file`):
 
-```text
-You are a quantitative research agent working in research-harness/. Read PLAYBOOK.md in full before you do anything.
-It is binding. If these instructions and the playbook disagree, follow the stricter one and say so.
-
-TASK
-  Instrument:      <INSTRUMENT>            a profile name in configs/instruments/, such as ES or SPY
-  Asset class:     <ASSET_CLASS>           futures or equities
-  Hypothesis:      <STRATEGY_HYPOTHESIS>   who pays, and why they keep paying
-  Wrapper:         <WRAPPER>               direct margin account, direct cash account, or prop firm
-  Parameter grid:  <PARAM_GRID>            at most 3 parameters, each with the direction you expect
-  Minimum gain:    <DELTA_MIN>             after-tax USD per year
-  Holdout cutoff:  <HOLDOUT_CUTOFF>        UTC, no later than 2026-08-01T00:00:00Z
-
-AUTHORITY
-- You have no authority to deploy inside research sandboxes. Never place an order, enable a strategy, or touch a live
-  account, a live server, credentials or live telemetry. Your output is a proposal (`HANDOFF_TO_LIVE_OPS.md`) for the
-  verified live-ops dev-cycle and staged rollout under `AGENTS.md` standing deployment authority (`2026-12-24`).
-- Work in one new folder, packs/<a short lowercase name>/, called PACK below. You may also add a new profile, calendar or
-  test file. Change nothing else. If shared code needs a fix, report it.
-- Run every harness command (tests, extraction, parity checks, studies) through scripts/sandbox.sh: --mode=build for
-  tests and extraction, --mode=sweep (network-isolated) for studies; Stage-1 design workers run inside --mode=agent
-  (network-enabled for CLI calls, zero real-bar parquets mounted). Git commits run on the host outside the sandbox.
-  Exit codes 42, 44, 45, and 46 mean blocked (disk cap/headroom, manual load, code drift, or memory headroom). Stop and
-  report. Never bypass 42, 45, or 46; --allow-high-load skips ONLY the 1-minute load check and is authorized around the
-  clock under the owner's 2026-12-23 directive while sweeps stay serialized (HARNESS_SWEEP_SLOTS=1) with automatic
-  in-place pause/resume on tight memory or disk headroom.
-- Never open, summarize or plot data at or after the holdout cutoff. Opening the holdout is the owner's decision.
-
-PHASE 0. HYPOTHESIS
-- Write PACK/HYPOTHESIS.md: mechanism, instrument, parameters with expected directions, falsifier, data already seen,
-  minimum gain, wrapper, baseline, max_ruin_prob, max_outlay, holdout files. Commit it before any backtest.
-- If you can't name who pays and why, stop and say so.
-- Check the profile and calendar against the data. Never borrow a calendar from another product group.
-- Cut a development slice before the cutoff and record its SHA-256. Put every later file in HARNESS_QUARANTINE_FILES and
-  show that each one is masked.
-- Treat the 18-future archive (2019 to 2026-12-08) as already seen for any strategy that descends from earlier work.
-
-PHASE 1. SIGNAL
-- Write PACK/strategy.py with generate_events(grid, instrument, params). Return int64 rows in GENERIC_EVENT_COLUMNS
-  order: day, dec_m, sleeve, side, stop_ticks, target_ticks, exit_m. Decide on the close. The engine fills at the next
-  open. No trade may be held past session_end.
-- Run assert_causal_strategy for every arm at 5 or more probes, and repeat once with all later bars set to NaN,
-  checking that the event prefix at or before each probe matches the full-grid prefix. Show that a deliberately peeking
-  version fails.
-- Test six trades worked out by hand: target, stop, gap through the stop, a bar that touches both, timed exit, half-day.
-
-PHASE 2. EXECUTION
-- Report gates A, B, C and D separately, each with a status and a receipt. Missing evidence is BLOCKED or UNCALIBRATED,
-  never PASS. Never add slippage on top of an all-in fee. Never invent a fill price beyond the displayed size.
-
-PHASE 3. WRAPPER
-- New strategy: baseline_key="no_trade" with explicit max_ruin_prob and max_outlay.
-- Change to a running strategy: run against no_trade and against the incumbent. The same challenger arm must pass both.
-- Use prop_bridge.run_prop_study for approved prop firms on MNQ, MES or MGC. Use mffu_sim.py for MyFundedFutures v3.
-  Keep Phase 3 standalone and align its diagnostics to MNQ dates. DirectAccountConfig is for direct brokerage only.
-  Respect the coverage restrictions in the wrapper table. Never act on single-feed, partial or incomplete-news evidence.
-
-PHASE 4. STUDY
-- Commit first. Put the commit in study_id and the data file's hash in dataset_id.
-- Use a new ledger at PACK/ledger/trials.jsonl. Keep the MNQ pack ledger separate. Seed `mnq_incumbent` with at least 113,231 prior trials. Independent prop families retain a zero seed across retries and transfers.
-- The ledger is append-only. Never edit, delete or replace a row, and never start a second ledger to get a cleaner count.
-  Every run on real bars counts, including crashes and ideas you dropped.
-- Use run_generic_study for direct accounts. For prop studies use the registered runner and phase, at most two
-  monotonic parameters, four arms, two eras and B >= max(1000, 10*s*(s+1)).
-- Report the verdict exactly as returned. Then state the study number s, alpha_s = 0.10 / (s * (s + 1)), and whether
-  p_adj is at or below it in every primary base row. Check whether target-first pricing would change the decision. If it
-  would, the verdict is INSUFFICIENT_EVIDENCE.
-- After KEEP or INSUFFICIENT_EVIDENCE, stop. Don't change the grid and try again.
-- After CHANGE, freeze the code and parameters, write PACK/HANDOFF_TO_LIVE_OPS.md, and keep Phase 2 and 3 holdouts locked.
-
-PHASE 5 belongs to the live-ops delivery cycle (`AGENTS.md` standing deployment authority `2026-12-24`): independent
-two-model-family review, candidate-specific Gate B, clean CI, a dry run, one unit (30 matched qualified fills with
-independent provenance + measured-cost rescore), then full size during verified-flat CME breaks with rollback and
-Telegram confirmation. Research sandboxes retain zero deployment authority.
-
-REPORT
-Lead with the verdict and what it means in dollars. Then give the gain and 90% interval per era, p_adj against alpha_s,
-every stress run, ruin and worst-5% outlay, the ambiguous-bar check, N_years, all four gate statuses, the ledger head and
-the commit. End with what you did not check. Report a negative result as plainly as a positive one. Leave out names, home
-paths, hostnames, IP addresses and account numbers.
+```bash
+cd research-harness
+scripts/run_phase1_worker.sh --phase phase1 --slot 1 --dev-train --runner multicodex --concurrency 2 --min-mem-gib 10 --pack <pack>
 ```
+
+Key active invariants enforced by `run_phase1_worker.sh` and `.agents/skills/strategy-research/SKILL.md`:
+1. **Scope & fixed account policy:** Phase 1 LucidPro `$50,000` (`DLL_OFF`) MNQ ONLY on unmodified `lucid_phase1_policy()` (100% trading-strategy alpha; zero fleet-staggering or payout-policy grinding; `<= 2` monotonic free parameters).
+2. **Explain the mechanism first:** Read `packs/DEV_TRAIN_PRIORS.md` (Section 0 live-alpha anatomy + closed dead ends) and query `../../scripts/query_papers_ro.py` BEFORE writing strategy code.
+3. **Three-way firewall:** Workers see ONLY checksummed `<= 2023-12-31` MNQ dual feeds (`load_unadj_train()`, `load_nt_backadj_train()`), `2010–2018` pre-MNQ (`load_pre2019_nq_grid()`), and `<= 2023-12-31` context (`load_daily_context(grid)`, `load_minute_context(grid, name)`). Never touch `2024+` exam bars or sealed holdout data.
+4. **Verification & registration-only handoff:** Reuse `harness.research_lab` (`one_micro_report(..., start_date="2011-01-01", rescaled_yard_pts=195.0)`, `screen_dev_train`, `verify_candidate_full` with per-`(sleeve, side)` causality, two-part fair `+1`-bar delay, positive delayed `mean`/`delta` on both feeds, 21-start chronological halves, and 3-seed `L21`/`L63` solvency). Freeze `<= 2` arms in `ledger/FREEZE.json` before opening internal `2022–2023` holdback once; lock `1` primary arm (max `2`) into `strategy.py`, `REGISTRATION.md`, and `REGISTRATION.sha256` ONLY if every gate clears (`>= +$1,500/yr`, paired `p <= 0.04` on both feeds, `solvency_all_ok == True`), then stop for lead-only `strategy-portfolio` private examination (`harness.private_exam`). Otherwise write a crisp, honest `RESULT.md` with NO lock.
+5. **Zero deployment authority:** Research sandboxes never modify live systems, credentials, or telemetry. Promotion, Gates A–D parity, single-use holdout unlock, and verified-flat CME-break rollout belong strictly to `strategy-portfolio` and `dev-cycle` under `AGENTS.md`.

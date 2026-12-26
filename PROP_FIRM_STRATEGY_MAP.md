@@ -30,15 +30,15 @@ All four strategy families compile cleanly together into a **single shared `Ninj
 
 ## 2. Why MFFU Has Dedicated Optimized Bots While BoxcarPrime Shares LucidPro's Binaries
 
-### BoxcarPrime `$50K` → Reuses `FastEval50K v46` & `FastFunded50K v7` Directly
+### BoxcarPrime `$50K` → Reuses LucidPro's `FastEval50K` & `FastFunded50K` Family (`v49` / `v10` Current Fleet Builds)
 - **Economic rules are a 1-for-1 match** with LucidPro `$50K`: `$3,000` eval target, `$2,000` EOD MLL, `DLL OFF` option, 1-day pass (`0%` eval consistency), `40` max micros, `40%` funded consistency, `$52,100` funded buffer, `15:45 CT` cutoff, news allowed, `$1.00/RT` MNQ commissions, personal bots allowed.
 - **Differences are strictly broker/feed operational (Rithmic on FREE Boxcar Chicago VPS `chi2`), NOT strategy-logic:**
   1. Run on a **separate host (`chi2`)** because NT8 allows only 1 Rithmic connection per desktop instance and Rithmic cannot share an account registry with Lucid Tradovate.
   2. Run independent **Stage-2 1-micro fee & order-ID calibration** (`VerifiedRoundTurn=-1`) — **never transplant Lucid's 4-component Tradovate cash-only assumption** to Rithmic (`FLEET_V2.md` §4.3).
   3. Keep **R\|Trader Pro kill switch** ready and test disconnect behavior before scaling because **NT8 simulates Rithmic OCO brackets locally** (unlike CQG/Tradovate server-side OCO).
 
-### MyFundedFutures (`MFFU`) Rapid EOD `$50K` → Requires `FastEval50K_MFFU v1` & `FastFunded50K_MFFU v1`
-Running unmodified `FastEval50K v46` or `FastFunded50K v7` on MFFU Rapid EOD `$50K` would **violate MFFU rules AND destroy expected value**:
+### MyFundedFutures (`MFFU`) Rapid EOD `$50K` → Requires Dedicated `FastEval50K_MFFU` & `FastFunded50K_MFFU` (`v3` Current Fleet Builds; Benchmarks Below Measured on Signal-Identical `v1`)
+Running unmodified `FastEval50K` (`v46`–`v49`) or `FastFunded50K` (`v7`–`v10`) on MFFU Rapid EOD `$50K` would **violate MFFU rules AND destroy expected value**:
 
 1. **MFFU Eval Optimization (`FastEval50K_MFFU v1`, verified on exact 1-min MNQ `2019–2026` at `$2.90/RT`):**
    - MFFU Rapid EOD Eval enforces **30% consistency (`max_day <= $900` for `$3,000` target)**, **4-day minimum**, and **`30` max micros** (not 40!).
@@ -79,18 +79,20 @@ Running unmodified `FastEval50K v46` or `FastFunded50K v7` on MFFU Rapid EOD `$5
    - Any cross-firm, wrong-phase, wrong-preset, wrong-feed, or over-micros configuration fails closed immediately.
 5. **Host & Pipeline Isolation:**
    - Monday's 41 frozen `v46` single-account artifacts (`tools/impl_livewatch/`, `tools/impl_vpskit/vps_bundle_v46/`, `FastEval50K/v46/`, `FastFunded50K/v7/`) remain 100% byte-identical and untouched.
-   - Stage 3 (`MaxMicros=40`, `v47` + `$1.00/RT` / `$0.50` single-debit cash-only) deploys on **Fleet v2** (`fleetwatch_ro`, `C:\ats-fleet\`, `tools/impl_fleet/`) starting in Monday's `16:00–16:50 CT` CME break.
+   - Live Fleet v2 (`fleetwatch_ro`, `C:\ats-fleet\`, `tools/impl_fleet/`) enforces the current authoritative builds in Section 1 (`v49` / `v10` / `MFFU v3`; `chi1` runs `v48` until the first eligible post-holiday `16:00–16:50 CT` CME break). All installations, upgrades, and Eval → Funded promotions occur strictly inside verified-flat `16:00–16:50 CT` CME maintenance breaks with dry-start verification preserved (never activating after `17:00 CT` or skipping dry starts).
 
 ---
 
 ## 4. Pre-Live Qualification Gates Before Activating Each New Firm
 
+*(Every current installation below MUST use the authoritative Fleet v2 builds from Section 1: `FastEval50K v49`, `FastFunded50K v10`, `FastEval50K_MFFU v3`, `FastFunded50K_MFFU v3`. Earlier `v46`/`v47`/`v8`/`v1` references in historical logs are superseded by the Fleet v2 version pins in Section 3.)*
+
 | Firm | Mandatory Pre-Live Gates |
 |---|---|
-| **LucidPro `$50K` (Account #1 — LIVE READY)** | Sun Dec 20 `17:05 CT` Stage 1 dry check (`v46`, verify `active contract True`, `ranges >= 20`, pin loaded MVID, apply `livewatch_ro` ACL) → Mon Dec 21 `08:20 CT` Stage 2 (`v46`, `MaxMicros=1`, Edit-existing-Row-0) → stopped-NT Trade #1 reconciliation (`vps_live_reconcile.py`, ceiling `<= $2.90/RT`) → **HOLD `MaxMicros=40` until `FastEval50K v47` (fixing Lens 4 B1 multi-fill timed exit + B5 stop-room fee sizing) is compiled during Mon `16:00–16:50 CT` break** → Stage 3 (`v47`) → Wed Dec 23 `16:15 CT` holiday switch-off. Tuesday Dec 22 fallback wakes (`08:25`, `11:20`, `14:35 CT`) cover any 0-trade Monday. |
-| **BoxcarPrime `$50K` (Wave 2)** | 1. Separate free Boxcar Chicago VPS (`chi2`) + Fleet v2 (`fleetwatch_ro`).<br>2. Install **`FastEval50K v47`** / **`FastFunded50K v8`**, run independent Stage-1 dry observation & Stage-2 1-micro Rithmic fee/order-ID calibration (`$1.00/RT` published).<br>3. Verify R\|Trader Pro manual kill switch & disconnect/rollover handling (local OCO). |
-| **MFFU Rapid EOD `$50K` (Wave 3)** | 1. Dedicated host/NT8 (`chi4`) + Fleet v2 (`mffu_*` aliases).<br>2. Install **`FastEval50K_MFFU v1`** (`050e3146...`) and verify 30-micro limit, `15:05 CT` flat, and `$1.90/RT` fee in Stage 1/2; confirm 4-day minimum & 30% consistency on MFFU dashboard before funded cutover.<br>3. Before enabling **`FastFunded50K_MFFU v1`** (`174a85bd...`) live: confirm in Stage 1 whether MFFU Tradovate reports `$50,000` or `$0` `CashValue`, verify `12:55 CT` FOMC flatten timing, and maintain attended broker-side flatness verification on Tier-1 news days. |
-| **FundedNext Rapid Pro `$50K` (Wave 2b)** | Written ToS confirmation permitting daytime `VORB + VBreak2` automation and same-owner copying + dedicated unoccupied host (`chi5`) before purchase. |
+| **LucidPro `$50K` (Account #1 — STAGE 3 LIVE on `v48`; `v49`/`v10` Ready)** | Completed Dec 20–23 Stage 1 (`v46` dry check), Stage 2 (`v46` 1-micro `$1.00/RT` reconciliation), and Stage 3 (`v47` → `v48` live on Fleet v2). Next maintenance action: install signal-identical **`FastEval50K v49`** (`19f30325...`) during the first eligible flat `16:00–16:50 CT` CME break (`Mon Dec 28`), and promote passed evaluations to **`FastFunded50K v10`** (`36717c41...`, Preset 11) strictly inside verified-flat `16:00–16:50 CT` CME breaks without skipping dry-start checks. |
+| **BoxcarPrime `$50K` (Wave 2)** | 1. Separate free Boxcar Chicago VPS (`chi2`) + Fleet v2 (`fleetwatch_ro`).<br>2. Install **`FastEval50K v49`** (`19f30325...`) / **`FastFunded50K v10`** (`36717c41...`, Preset 11), run independent Stage-1 dry observation & Stage-2 1-micro Rithmic fee/order-ID calibration (`$1.00/RT` published).<br>3. Verify R\|Trader Pro manual kill switch & disconnect/rollover handling (local OCO). |
+| **MFFU Rapid EOD `$50K` (Wave 3)** | 1. Dedicated host/NT8 (`chi4`) + Fleet v2 (`mffu_*` aliases).<br>2. Install **`FastEval50K_MFFU v3`** (`64aac0e3...`) and verify 30-micro limit, `15:05 CT` flat, and `$1.90/RT` fee in Stage 1/2; confirm 4-day minimum & 30% consistency on MFFU dashboard before funded cutover.<br>3. Before enabling **`FastFunded50K_MFFU v3`** (`8df0641a...`, Preset 21) live: confirm in Stage 1 whether MFFU Tradovate reports `$50,000` or `$0` `CashValue`, verify `12:55 CT` FOMC flatten timing, and maintain attended broker-side flatness verification on Tier-1 news days. |
+| **FundedNext Rapid Pro `$50K` (Wave 2b)** | Written ToS confirmation permitting daytime `VORB + VBreak2` automation and same-owner copying + dedicated unoccupied host (`chi5`) + **`FastEval50K v49`** / **`FastFunded50K v10`** before purchase. |
 
 ---
 

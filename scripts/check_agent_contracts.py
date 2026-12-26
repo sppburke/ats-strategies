@@ -170,9 +170,11 @@ def check_workflows(errors: list[str]) -> None:
         except Exception as exc:
             fail(errors, p, f"invalid YAML: {exc}")
             continue
-        if parsed is not None and not isinstance(parsed, dict):
+        if parsed is None:
+            fail(errors, p, "workflow YAML parser unavailable (install PyYAML)")
+        elif not isinstance(parsed, dict):
             fail(errors, p, "workflow YAML must parse as a mapping")
-        elif isinstance(parsed, dict):
+        else:
             jobs = parsed.get("jobs", {})
             if isinstance(jobs, dict):
                 for jname, job in jobs.items():
@@ -195,8 +197,11 @@ def validate() -> list[str]:
         fail(errors, agents, "must be the sole physical root contract file")
     else:
         agents_txt = agents.read_text(encoding="utf-8")
-        check_markdown_links(agents, agents_txt, errors)
-        check_contract_text(agents, agents_txt, errors)
+        if not agents_txt.strip():
+            fail(errors, agents, "root contract file is empty")
+        else:
+            check_markdown_links(agents, agents_txt, errors)
+            check_contract_text(agents, agents_txt, errors)
 
     if not claude.is_symlink():
         fail(errors, claude, "must be a relative symlink to AGENTS.md")
@@ -239,11 +244,16 @@ def validate() -> list[str]:
     for req in sorted(set(REQUIRED_SKILLS) - set(found_skills)):
         fail(errors, CANONICAL_SKILLS / req, "required skill is missing")
 
-    if agents_txt:
-        for skill in found_skills:
-            ref = f".agents/skills/{skill}/SKILL.md"
-            if ref not in agents_txt:
-                fail(errors, agents, f"missing routing reference to {ref!r}")
+    if agents_txt.strip():
+        routing_m = re.search(r"^##\s+Workflow routing\s*$([\s\S]*?)(?=^##\s+|\Z)", agents_txt, re.M)
+        if routing_m is None:
+            fail(errors, agents, "missing '## Workflow routing' section")
+        else:
+            routing_body = routing_m.group(1)
+            for skill in found_skills:
+                ref = f".agents/skills/{skill}/SKILL.md"
+                if ref not in routing_body:
+                    fail(errors, agents, f"missing routing reference to {ref!r} inside '## Workflow routing'")
 
     projected = sorted(CLAUDE_SKILLS.iterdir(), key=lambda p: p.name)
     projected_names = [p.name for p in projected]

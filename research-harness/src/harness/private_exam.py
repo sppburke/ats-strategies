@@ -204,14 +204,14 @@ def grade_exam_batch(results: Sequence[Mapping[str, Any]], q_fdr: float = 0.05) 
     bh_zero = benjamini_hochberg([e[2]["bh_vs_zero"]["p_raw"] for e in entries], q=q_fdr)
     graded = []
     for idx, (pid, arm, arm_res) in enumerate(entries):
-        non_bh_ok = all(v for k, v in arm_res["marks"].items() if k != "bh_fdr_passed")
+        indiv_ok = all(arm_res["marks"].values())
         batch_bh_ok = bh_inc[idx]["passed"] and bh_zero[idx]["passed"]
         graded.append({
             "pack_id": pid,
             "arm": arm,
             "batch_bh_vs_inc": bh_inc[idx],
             "batch_bh_vs_zero": bh_zero[idx],
-            "batch_verdict": "EXAM_PASS" if (non_bh_ok and batch_bh_ok) else "EXAM_FAIL",
+            "batch_verdict": "EXAM_PASS" if (indiv_ok and batch_bh_ok) else "EXAM_FAIL",
         })
     return {
         "q_fdr": q_fdr,
