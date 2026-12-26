@@ -16,7 +16,8 @@ from urllib.parse import unquote
 from query_papers_ro import citation_columns, connect_ro
 
 CUTOFFS = (2021, 2023)
-YEAR = re.compile(r"(?<!\d)((?:19|20|21)\d{2})(?:[01]\d[0-3]\d)?(?!\d)")
+YEAR = re.compile(r"(?<!\d)((?:19|20)\d{2})(?:[01]\d[0-3]\d)?(?!\d)")
+DOI_PREFIX = re.compile(r"(?<!\d)10\.\d{4,5}/")
 ARXIV = re.compile(r"(?<!\d)(\d{2})(?:0[1-9]|1[0-2])\.\d{4,5}(?!\d)")
 SHORT_DATE = re.compile(r"(?<!\d)\d{1,2}[-./]\d{1,2}[-./](\d{2})(?!\d)")
 REVISION = re.compile(
@@ -36,8 +37,8 @@ UNDATED = re.compile(
 
 
 def _latest_year(text: str) -> int:
-    # Normalize arXiv YYMM first so a January 2021 identifier cannot read as year 2101.
-    text = ARXIV.sub(r"20\1", unquote(text))
+    # Normalize arXiv YYMM before removing DOI registrant prefixes (e.g. 10.2139/ssrn).
+    text = DOI_PREFIX.sub("", ARXIV.sub(r"20\1", unquote(text)))
     text = SHORT_DATE.sub(r"20\1", text)
     if UNDATED.search(text) or any(not REVISION_DATE.match(text, m.end()) for m in REVISION.finditer(text)):
         return 9999

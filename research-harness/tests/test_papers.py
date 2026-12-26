@@ -77,6 +77,8 @@ class PapersTests(unittest.TestCase):
     def test_identifier_and_revision_years(self):
         for marker, year in (
             ("arXiv:2101.01234v1", 2021),
+            ("10.2139/ssrn.3211624", 0),
+            ("10.2099/journal.2019", 2019),
             ("Revised version (December 31, 2021)", 2021),
             ("Revision: 1/1/22", 2022),
             ("doi:10.48550/arXiv.2312.01234", 2023),
