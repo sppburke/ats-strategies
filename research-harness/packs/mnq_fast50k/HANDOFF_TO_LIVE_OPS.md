@@ -56,6 +56,8 @@ Independent read-only reviews ran across **Claude Opus 5.6 max**, **Codex Astra 
 
 ## 5. Remaining Ongoing Operator Task (Zero Production Downtime)
 
+The [Phase 1 research update](../../README.md#host-yield-review) requires no live operator action. Its private yield verdicts, scout promotions and near-miss reports grant no trading or sizing authority. The historical evidence below covers no challenger evaluation risk override. For a new candidate, match the frozen `eval_risk_scale_bps` through registration, candidate-specific parity and deployment replay. Recheck actual simultaneous order sizes against measured tiers before scaling. Preserve the original V1 receipts and ledger.
+
 | # | Operator Action | Preconditions / Command | Prod Downtime | Resumable? |
 |---|---|---|---|---|
 | **1** | **Verify deployment costs per mode** | Follow [deployment cost validation](../../PLAYBOOK.md#deployment-cost-validation). Keep the private mixed warehouse and the independent `broker_sim` and `real_money` receipts. The daily report queues a registered replay for each eligible 30-signal batch. Verify the decision against its deployment, measured tiers and exact size. Never promote historical V1 inspection, shadow observations or an unsuccessful replay. On rollback disable publication and the hook first, preserve the evidence and verify incremental mixed-mode ingestion before resuming. | `0` | Yes |

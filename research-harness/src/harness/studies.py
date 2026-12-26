@@ -1187,7 +1187,9 @@ def _promotion_evidence(reg, promotion, provenance):
         raise ValueError("Missing matching exam pass or independent lead reproduction")
 
     trials = phase1_frontier._ledger(pack)
-    registry.check_prior_trials(registry.MNQ_FAMILY, phase1_frontier._snapshot(trials)["prior_trials"])
+    registry.check_prior_trials(registry.MNQ_FAMILY, registered["prior_trials_total"])
+    registry.check_prior_trials(design.get("discovery_family", registry.MNQ_FAMILY),
+                                phase1_frontier._snapshot(trials)["prior_trials"])
     opened = {r["trial_id"]: r for r in trials if r["status"] == "PRE_REGISTERED"}
     closed = {r["trial_id"]: r for r in trials if r["status"] == "COMPLETED"}
     winner = [r for r in opened.values() if r["hypothesis_id"] == arm and r["params"].get("reservation_id") == rid]
@@ -1306,6 +1308,9 @@ def run_deployment_cost_rescore(deployment_mode: str, snapshot_sha256: str) -> d
         costs = lucid_bridge.deployment_cost_scenarios(profile, max_units_per_slot=limit)
         binding = dict(**pins, receipts=receipts, design=design, candidate_commit=sha, arm=arm, costs=costs,
                        dataset_hashes=hashes, profile=profile, max_units_per_slot=limit)
+        decision_pins = dict(pins)
+        if "eval_risk_scale_bps" in design["execution_config"]:
+            decision_pins.update(eval_mode=design["eval_mode"], execution_config=design["execution_config"])
         study_id = f"deployment-{snapshot_sha256}"
         destination = folder / f"decision_{snapshot_sha256}.json"
         ledger.seed_prior_trials(registry.PRIOR_MNQ_TRIALS)
@@ -1358,12 +1363,12 @@ def run_deployment_cost_rescore(deployment_mode: str, snapshot_sha256: str) -> d
                     terminal = ledger.complete(tid, {"error_type": type(exc).__name__}, "FAILED", status="FAILED")
                 reg.complete(rid, "FAILED", {}, status="FAILED", ledger_head=ledger.verify_chain())
                 if tid:
-                    write_json(destination, dict(**pins, trial_id=tid, ledger_head=terminal["entry_hash"],
+                    write_json(destination, dict(**decision_pins, trial_id=tid, ledger_head=terminal["entry_hash"],
                                                  verdict="FAILED", validated_max_units_per_slot=0))
                 raise
             reg.complete(rid, "COMPLETED", {}, ledger_head=terminal["entry_hash"])
         passed = terminal["status"] == "COMPLETED" and terminal["verdict"] == CHANGE
-        decision = dict(**pins, trial_id=terminal["trial_id"], ledger_head=terminal["entry_hash"],
+        decision = dict(**decision_pins, trial_id=terminal["trial_id"], ledger_head=terminal["entry_hash"],
                         verdict=terminal["verdict"], validated_max_units_per_slot=limit if passed else 0)
         if not destination.exists() or json.loads(destination.read_bytes()) != decision:
             write_json(destination, decision)

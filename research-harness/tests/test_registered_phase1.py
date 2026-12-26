@@ -17,7 +17,7 @@ import pandas as pd
 
 from harness import data, datasets, lucid_bridge as lucid, phase1_frontier, private_exam, prop_bridge, registry, stats, studies
 from test_dev_plateau import plateau_receipt
-from test_private_exam import _digest, _pins, _synthetic_exam_grid, write_registration
+from test_private_exam import HOST_STRATEGY, _digest, _pins, _synthetic_exam_grid, write_registration
 from test_tbbo import use_synthetic_archive
 
 
@@ -68,6 +68,9 @@ class RegistrationTests(unittest.TestCase):
         receipt = plateau_receipt(self.pack, "test", {"stop": 40}, execution_config=config,
                                   strategy_sha256=_digest(self.pack / "strategy.py"), alter=alter,
                                   revision=studies.code_version(harness_only=True))
+        self._register(receipt, pass_exam=pass_exam, start_seq=start_seq)
+
+    def _register(self, receipt, *, pass_exam=True, start_seq=None):
         receipt["mechanism"] = "test"
         (self.pack / "DEV_ADMISSION_RECEIPT.json").write_text(json.dumps(receipt))
         write_registration(self.pack)
@@ -83,6 +86,7 @@ class RegistrationTests(unittest.TestCase):
                 append("EXAM_COMPLETE", **identity, start_seq=start_seq or start["seq"], arms={"test": arm})
             private_exam.grade_exam_batch(batch)
         self.settings = dict(pack_dir=self.pack, **pins, param_grid=receipt["param_grid"], grid_layout=["test"],
+                             mode=receipt["mode"],
                              mechanism_key="test", delta_min=500, max_ruin_prob=0.05, max_outlay=5000)
         self.design = lucid.build_phase1_reservation_payload(**self.settings)
 
@@ -103,6 +107,41 @@ class RegistrationTests(unittest.TestCase):
     def test_requires_a_passing_private_grade(self):
         with self.assertRaisesRegex(ValueError, "passing private exam"):
             self.prepare(pass_exam=False)
+
+    def test_independent_discovery_preserves_history_and_spends_incumbent_alpha(self):
+        from harness import research_lab
+
+        source = self.pack / "strategy.py"
+        source.write_text(HOST_STRATEGY.replace('"a"', '"test"'))
+        strategy = private_exam.load_strategy_bytes(self.pack, _digest(source))
+        grid = _synthetic_exam_grid("scout", "2021-08-02", 105, incumbent_trend=True)
+        with patch.dict(os.environ, HARNESS_CLAIM_ID="synthetic", HARNESS_WORKER_PACK=""):
+            research_lab.scout_pass1(grid, grid, strategy.generate_events, strategy.PARAM_GRID, pack_dir=self.pack,
+                                     hypothesis_family="Independent-Signal")
+        self.assertEqual(phase1_frontier.ledger_snapshot(self.pack)["prior_trials"], 0)
+        receipt = plateau_receipt(self.pack, "test", strategy.PARAM_GRID["test"], mode=strategy.MODE,
+                                  execution_config=lucid.execution_config(strategy.generate_events),
+                                  strategy_sha256=_digest(source))
+        receipt["settings"] = {"hypothesis_family": "independent_signal"}
+        self._register(receipt)
+        before = self.path.read_bytes()
+        with patch.dict(self.design, discovery_family="other"), self.assertRaisesRegex(ValueError, "Host design"):
+            self.reserve()
+        rid = self.reserve()
+        reservation = self.registry.get_open_reservation(rid)
+        self.assertEqual(reservation["hypothesis_family"], registry.MNQ_FAMILY)
+        self.assertEqual(reservation["prior_trials_total"], 113_231)
+        self.assertEqual(reservation["study_s"], registry.INITIAL_STUDY_S)
+        grid = _synthetic_exam_grid("synthetic", "2023-09-01", 180, incumbent_trend=True)
+        grids = {"primary": grid, "secondary": replace(grid, price_adjustment="back_adjusted")}
+        with patch.object(prop_bridge, "_load_grids", return_value=grids):
+            result = lucid.run_registered_phase1()
+        self.assertTrue(self.path.read_bytes().startswith(before))
+        trial, terminal = phase1_frontier._ledger(self.pack)[-2:]
+        self.assertEqual(terminal["status"], "COMPLETED")
+        self.assertEqual(trial["params"]["prior_trials_total"], 113_231)
+        self.assertEqual(trial["params"]["design"]["discovery_family"], "independent signal")
+        self.assertEqual(result["alpha_s"], registry.alpha_for_study(reservation["study_s"]))
 
     def test_discovery_requires_its_matching_exam_start(self):
         with self.assertRaisesRegex(ValueError, "passing private exam"):

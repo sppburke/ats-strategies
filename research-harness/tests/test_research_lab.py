@@ -16,7 +16,7 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 
-from harness import context, data, datasets, instruments, lucid_bridge, research_lab, registry, stats
+from harness import context, data, datasets, fleet_sim, instruments, lucid_bridge, research_lab, registry, stats
 from test_tbbo import use_synthetic_archive
 
 
@@ -98,6 +98,187 @@ def _vbreak2_modifier(*, additions=()):
 
 
 class ResearchLabTests(unittest.TestCase):
+    def test_exposure_in_one_base_block_excludes_only_its_unavailable_series(self):
+        from test_recursive_pipeline import ScoutTests
+
+        params = {"opposed": {"stop_ticks": 40}, "other": {"stop_ticks": 44}}
+        opposing = set()
+        simulate = lucid_bridge._simulate_fleet_matrix
+
+        def reject_first_block(years, A, eo, events, *tables):
+            if not opposing and len(events) and events[0, 2] == 1 and events[0, 4] == 40:
+                raise fleet_sim.OpposingExposureError("opposing")
+            return simulate(years, A, eo, events, *tables)
+
+        with patch.object(lucid_bridge, "_simulate_fleet_matrix", reject_first_block):
+            report = research_lab._screen_dev_train(*ScoutTests._grids(), _morning_long, params, B=16,
+                                                    pass1_only=True, opposing=opposing)
+        self.assertEqual(opposing, {"opposed"})
+        for label, feed in report["feeds"].items():
+            for block in stats.BLOCKS:
+                expected = {"other"} if (label, block) == ("unadj", 21) else set(params)
+                self.assertEqual(set(feed["romano_wolf_base"][block]), expected)
+
+    def test_exposure_veto_keeps_paired_scout_and_full_selection_families(self):
+        from test_recursive_pipeline import ScoutTests
+
+        params = {"list": {"stop_ticks": 40}, "stress": {"stop_ticks": 44}, "pass": {"stop_ticks": 45}}
+        price = lucid_bridge.price_roles
+
+        def price_roles(grid, A, stock, tape, scenario, policy, **kwargs):
+            if stock is None:
+                stop = tape[1][0, 4]
+                if ((stop == 40 and scenario is lucid_bridge.SCENARIOS["list_223"])
+                        or (stop == 44 and scenario is lucid_bridge.SCENARIOS["half_edge"])):
+                    raise fleet_sim.OpposingExposureError("opposing")
+            return price(grid, A, stock, tape, scenario, policy, **kwargs)
+
+        with (patch.object(research_lab, "_B", 16), patch.object(lucid_bridge, "price_roles", price_roles),
+              patch.object(stats, "romano_wolf_max_t", wraps=stats.romano_wolf_max_t) as joint):
+            results = research_lab.screen_pass1_chronological(
+                *ScoutTests._grids(), _morning_long, params, mode="standalone", eval_mode="same",
+                verify_promotions=True,
+            )
+        self.assertFalse(results["list"]["scout"]["promote_to_full"])
+        self.assertTrue(results["stress"]["scout"]["promote_to_full"])
+        for arm in ("list", "stress"):
+            self.assertEqual(results[arm]["failure"], "failed_hedging")
+            self.assertIsNone(results[arm]["full"])
+        self.assertTrue(research_lab._pass1_ok(results["pass"], params["pass"]))
+        shapes = [call.args[0].shape for call in joint.call_args_list]
+        self.assertEqual(shapes.count((200, 3)), 4)
+        self.assertEqual(shapes.count((16, 3)), 12)
+        for seed in results["pass"]["full"]["romano_wolf_base"].values():
+            for feed in seed.values():
+                for block in stats.BLOCKS:
+                    self.assertEqual(set(feed[block]), set(params))
+
+    def test_delay_and_plateau_exposure_preserve_completed_near_miss_autopsies(self):
+        from test_private_exam import HOST_STRATEGY
+        from test_recursive_pipeline import ScoutTests
+
+        params = {"delay": {"stop": 40}, "plateau": {"stop": 44}, "pass": {"stop": 45}}
+        screen = research_lab._screen_dev_train
+
+        def reject_diagnostic(u, n, strategy, grid, **kwargs):
+            if ((kwargs.get("delay") and grid == {"cand": params["delay"]})
+                    or grid == stats.dev_plateau_neighbors(params["plateau"])):
+                raise fleet_sim.OpposingExposureError("opposing")
+            result = screen(u, n, strategy, grid, **kwargs)
+            if kwargs.get("full_arms") and kwargs["seed"] == 1042:
+                for arm in ("delay", "plateau"):
+                    cell = result["feeds"]["nt"]["arms"][arm]["track2_4tick"][63]
+                    cell.update(p_ruin=1 / cell["paths"], cand_ruins=1, ruin_ok=False)
+            return result
+
+        with (tempfile.TemporaryDirectory() as td, patch.object(research_lab, "_B", 16),
+              patch.dict(os.environ, HARNESS_CLAIM_ID="test", HARNESS_PASS1_ONLY="1", HARNESS_DEV_TRAIN="1",
+                         HARNESS_CODE_VERSION="f" * 40),
+              patch.object(research_lab, "_train_grids", return_value=ScoutTests._grids()),
+              patch.object(research_lab, "_verified_inputs", return_value=({}, "synthetic")),
+              patch.object(research_lab, "_screen_dev_train", reject_diagnostic)):
+            pack = Path(td)
+            (pack / "reports").mkdir()
+            (pack / "strategy.py").write_text(HOST_STRATEGY.replace('{"a": {"stop": 40}}', repr(params)))
+            request = dict(mode="standalone", eval_mode="same", param_grid=params, arms=["pass"],
+                           kill_rule="all_dev_gates", settings={})
+            (pack / "reports/FREEZE.json").write_text(json.dumps(request))
+            research_lab._screen_request(pack)
+            frontier = research_lab.phase1_frontier
+            batch = frontier.batch_evidence(frontier._ledger(pack), "test", params, "synthetic", "f" * 40)
+            self.assertEqual({arm for arm, (_, passed) in batch.items() if passed}, {"pass"})
+            self.assertEqual(frontier.ledger_snapshot(pack)["open"], 0)
+            arms = json.loads((pack / "reports/NEAR_MISS_AUTOPSY.json").read_text())["arms"]
+            self.assertEqual(set(arms), {"delay", "plateau"})
+            for arm, report in arms.items():
+                self.assertEqual(batch[arm][0]["failure"], "failed_hedging")
+                self.assertEqual(report["failure"], "failed_hedging")
+                self.assertEqual(report["historical_count"], 84)
+                failed, = report["failed_cells"]
+                self.assertEqual((failed["feed"], failed["scenario"], failed["block"], failed["seed"]),
+                                 ("nt", "track2_4tick", 63, 1042))
+            self.assertIsNone(arms["delay"]["delay"])
+            self.assertEqual(arms["delay"]["delay_count"], 0)
+            self.assertEqual(set(arms["delay"]["evaluation"]), {"unadj", "nt"})
+            self.assertIsNotNone(arms["delay"]["evaluation"]["unadj"])
+            self.assertIsNotNone(arms["delay"]["evaluation"]["nt"])
+            self.assertTrue(arms["delay"]["plateau"])
+            self.assertIsNone(arms["plateau"]["plateau"])
+            self.assertEqual(arms["plateau"]["delay_count"], 2)
+
+    def test_late_symmetric_delay_exposure_preserves_delay_base_and_eval_diagnostics(self):
+        from test_private_exam import HOST_STRATEGY
+        from test_recursive_pipeline import ScoutTests
+
+        for alias in ("MNQIncumbent", "IncumbentNative", "mnq_incumbent", "Incumbent-Native"):
+            self.assertEqual(research_lab.registry.discovery_family(alias), research_lab.registry.MNQ_FAMILY)
+            with self.assertRaises(ValueError):
+                research_lab.registry.check_prior_trials(alias, 0)
+
+        grids = ScoutTests._grids()
+        params = {"sym": {"stop": 40}}
+        with tempfile.TemporaryDirectory() as td:
+            pack = Path(td)
+            (pack / "reports").mkdir()
+            (pack / "strategy.py").write_text(HOST_STRATEGY.replace('{"a": {"stop": 40}}', repr(params)))
+            strategy = research_lab.private_exam.load_strategy_bytes(
+                pack, hashlib.sha256((pack / "strategy.py").read_bytes()).hexdigest()
+            ).generate_events
+            screen = research_lab._screen_dev_train
+            sim_orig = lucid_bridge._simulate_fleet_matrix
+            sym_calls = {"n": 0}
+
+            def with_preserved(u, n, fn, grid, **kwargs):
+                res = screen(u, n, fn, grid, **kwargs)
+                if kwargs.get("delay"):
+                    for f in res["feeds"].values():
+                        f["preserved_incumbent_entries"]["cand"] = 1
+                elif kwargs.get("full_arms") and kwargs["seed"] == 1042:
+                    cell = res["feeds"]["nt"]["arms"]["sym"]["track2_4tick"][63]
+                    cell.update(p_ruin=1 / cell["paths"], cand_ruins=1, ruin_ok=False)
+                return res
+
+            def fail_cand_sym(*args, **kwargs):
+                sym_calls["n"] += 1
+                # Second call inside symmetric-delay loop is the candidate matrix; raise on first unadj symmetric candidate call.
+                if sym_calls["n"] == 3:
+                    raise fleet_sim.OpposingExposureError("late symmetric opposing")
+                return sim_orig(*args, **kwargs)
+
+            with (patch.object(research_lab, "_B", 16),
+                  patch.dict(os.environ, HARNESS_CLAIM_ID="late_sym", HARNESS_PASS1_ONLY="1",
+                             HARNESS_DEV_TRAIN="1", HARNESS_CODE_VERSION="f" * 40),
+                  patch.object(research_lab, "_screen_dev_train", with_preserved)):
+                opposing = set()
+                settings = dict(mode="standalone", eval_mode="same", warmup_end_date="2019-12-31",
+                                split="2020-2021", B=16, horizon=60, bootstrap_stride=21,
+                                cutoff=data.PASS1_CUTOFF[0])
+                screens = {
+                    int(s): with_preserved(*grids, strategy, params, scenarios=research_lab.MANDATORY_STRESSES,
+                                           seed=int(s), full_arms={"sym"}, opposing=opposing, **settings)
+                    for s in research_lab._SEEDS
+                }
+                delay_res = with_preserved(*grids, strategy, {"cand": params["sym"]}, delay=True,
+                                           scenarios=("base",), blocks=(21,), seed=research_lab._SEEDS[0], **settings)
+                with (patch.object(research_lab, "_screen_dev_train", return_value=delay_res),
+                      patch.object(lucid_bridge, "_simulate_fleet_matrix", side_effect=fail_cand_sym)):
+                    res = research_lab._verify_arm(*grids, strategy, dict(params["sym"]), "sym", screens,
+                                                   allow_partial_exposure=True, **settings)
+                self.assertFalse(res["zero_cross_account_hedging"])
+                self.assertFalse(res["solvency_all_ok"])
+                self.assertIsNotNone(res["delay_base"])
+                self.assertEqual(set(res["evaluation"]), {"unadj", "nt"})
+                full = research_lab._full_pass1(res, "sym")
+                self.assertGreaterEqual(len(full["delay"]), 2)
+                self.assertEqual(sum(1 for row in full["delay"] if row["scenario"] == "delay_base"), 2)
+                metrics = {"sym": {"full": full, "failure": "failed_hedging",
+                                   "clock_shift": {}, "neighbors": []}}
+                autopsy = research_lab.near_miss_autopsy(pack, metrics)["sym"]
+                self.assertEqual(autopsy["historical_count"], 84)
+                self.assertGreaterEqual(autopsy["delay_count"], 2)
+                self.assertIsNotNone(autopsy["evaluation"]["unadj"])
+                self.assertIsNotNone(autopsy["evaluation"]["nt"])
+
     def test_vbreak2_only_pass1_clock_shifts_preserve_open_and_native_advantage(self):
         grid = _vbreak2_grid()
         grid.V[:, 1:4] = [10, 20, 30]
@@ -165,7 +346,7 @@ class ResearchLabTests(unittest.TestCase):
                               HARNESS_FROZEN_VALIDATION_MANIFEST=str(manifest))
             with (patch.object(research_lab, "_verified_inputs", return_value=(inputs, dataset_id)),
                   patch.object(research_lab, "_train_grids", return_value=(None, None)),
-                  patch.object(research_lab, "screen_pass1_chronological", return_value=first),
+                  patch.object(research_lab, "_screen_pass1_chronological", return_value=first),
                   patch.object(research_lab, "_selection", return_value=(outcome, trial)) as score):
                 research_lab._screen_request(pack)
                 frozen = dict(json.loads((pack / "reports/PASS1.json").read_bytes()), claim_id="claim",

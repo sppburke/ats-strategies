@@ -31,6 +31,10 @@ Run strictly by the lead inside network-isolated `sandbox.sh --mode=sweep --phas
 
 5. **[Reserve the locked study](../../../research-harness/PLAYBOOK.md#reserve-the-locked-study)** after private batch passage. Use the host's `lucid_bridge.build_phase1_reservation_payload` with both pre-exam digests, matching controls and the admitted grid. Launch `--study-script registered`. Require `stats.verify_dev_plateau_evidence` for exactly one arm and cell, with both ±15% neighbours of every numeric axis on both feeds against both controls over 2020-01-01 through 2021-12-31. Keep multi-arm adjacency. Reconcile the reservation, all four primary era and block comparisons, zero base ruin and the same winning arm against both controls in the report and closed ledger. Require exact `CHANGE (PROVISIONAL_RETROSPECTIVE)` before further gates.
 
+For the [host yield review](../../../research-harness/README.md#host-yield-review), count each frozen registration and design once after the original examination and required batch grade are verified. Keep pending, ungraded and aborted runs separate. Reproductions add no discoveries. Keep all grades, the scorecard and exam-based family freezes private. Never send a grade, failure reason or family restriction to discovery.
+
+Match the optional `eval_risk_scale_bps` in the frozen execution settings through the receipt, registration, exam, reservation, trial, report and measured replay. V00 and V01 keep stock evaluations. V10 and V11 resize challenger evaluations before counting fills. Confirm actual opposing minutes remain zero and recheck the combined evaluation and funded quantity at each simultaneous fill against the measured tier.
+
 ## 2. Downstream portfolio admission, replacement & account sizing/staggering
 
 Only **after** a trading strategy clears the private unseen exam (or under explicit owner authorization for a signal-identical policy change):

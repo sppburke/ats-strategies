@@ -30,9 +30,18 @@ These simulated results come from the stock trade analysis of full-size NQ and M
 
 The long signals often capture the same continuation after a move exceeding 0.45 of the previous eligible session range. Check occupancy at the start of a window. Assuming a window stays empty uses future information. An earlier position can displace a later incumbent entry. Price both legs when comparing strategies.
 
+## Shared signals and screening
+
+Reuse `harness.pass1_components`. Record the chosen parameters and conventions in the pack before running. The first regular bar opens at 08:30 Chicago time in `O[d, 931]`. Exclude column 930 from regular-session calculations.
+
+- `noise_band_events` updates each slot after its decision. Specify the stop minimum rule, target rounding, separate short target, clock, delay and shortened-session policy. `crabel_stretch_events` uses prior completed regular sessions only. For earlier NQ use `ignore_shortened_for_decisions=True` with both generators.
+- `rth_vwap_chop_masks` uses prior outside bars and cumulative regular-session volume-weighted typical price through the current closed bar. Verify prefix invariance. `cap_reference_events` counts zero-cost reference entries, allows a retry after a loss and requires trade-through for targets. Keep the actual account fill limit separate.
+- Declare all arms up front. Use `research_lab.scout_pass1` on the full grid under the assigned claim. Check the returned ledger genesis before preregistration (113,231 prior trials for incumbent descendants, zero only for verified independent families). Keep rejected arms in the selection history. A 200-resample promotion only requests full verification.
+- Review `reports/NEAR_MISS_AUTOPSY.json` when a fully verified arm has zero base ruin, at least $750 annual base gain per feed and 1–12 excess-ruin cells out of 84. Check the exact failures and separate delays. Missing diagnostics stay unknown. A near miss grants no admission.
+
 ## Checks before freezing
 
 - Use `research_lab.one_micro_report` with `start_date="2011-01-01"` and `rescaled_yard_pts=195.0` for earlier NQ. Keep the LucidPro account rules fixed on MNQ.
 - Shift the decision clock and delay entry one bar. A favorable single minute can misrepresent the surrounding window. Treat the 15:15–15:30 Chicago trading halt through 2021-06-25 separately.
 - Respect missing bars and publication lags. Require finite observations in the active slice for each claimed input. Never fill from future rows.
-- Preregister each trial under the assigned claim. Close failures as well as successes. Only positive chronological improvement over the incumbent on both feeds permits a freeze. Stop after submitting the exact strategy, arms, parameters, modes and kill rule for host verification.
+- Close failures as well as successes. Require positive chronological cash and improvement on both feeds and zero opposing minutes. Submit the exact strategy, grid, selected arms, modes, settings and kill rule for host verification. Bind any `EVAL_RISK_SCALE_BPS` override in `settings.eval_risk_scale_bps`. It changes challenger evaluation sizing only.

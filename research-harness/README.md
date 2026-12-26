@@ -78,8 +78,9 @@ research-harness/
 │   ├── instruments.py        profiles, calendars, ticks, fees
 │   ├── data.py               bar loaders, physically byte-bounded extract_instrument_dev, pre-cutoff dev slices, holdout refusal
 │   ├── context.py            firewalled multi-layer context loader (macro/FOMC, vol term structure, dealer GEX, Treasury 1m, BBO 1m, QQQ signed OFI, 2010-2018 NQ)
-│   ├── phase1_frontier.py    host claims, trial history, screening and freeze consumption
-│   ├── research_lab.py       reusable fast dev-train workbench (1-micro fee+slippage rescaled R/yr & overlap, cached baseline, Romano-Wolf, 3-seed verification)
+│   ├── phase1_frontier.py    host claims, freezes, versioned attempts, allocation and private yield review
+│   ├── pass1_components.py   reference occupancy, noise bands, prior stretch and regular-session masks
+│   ├── research_lab.py       preregistered scout, full verification, near-miss diagnostics and development evidence
 │   ├── private_exam.py       lead-only unseen 2024-2026-07-31 exam scorer (BH-FDR, fair two-part surgical-upgrade delay, solvency, hash-chained ledger)
 │   ├── shadow_forward.py     private host-only 252-session prospective LucidPro shadow forward-test tracker
 │   ├── optimizer.py          fills (7-col static & optional 10-col causal breakeven/trail/risk_scale), causality check, provenance, run_generic_study
@@ -140,11 +141,13 @@ Start with these:
 
 Use the [native execution contract](PLAYBOOK.md#native-execution-and-account-roles) in `strategy.py`. Composite packs can export `modify_native_events` beside `generate_events`. Native rows keep their raw risk, yardstick sizing, next-open exits and sleeve-specific costs. The fixed `MAX_FILLS_PER_DAY` and `FILL_SLEEVES` settings apply to actual fills on each challenger account. Every Phase 1 replay must establish zero opposing minutes across active accounts, even when evaluation and funded accounts share signals.
 
+The optional `EVAL_RISK_SCALE_BPS` replaces the event scale for challenger evaluations only, before integer sizing. Omission preserves both books. Keep the same frozen setting through all replays, including measured pricing on simultaneous fleet quantities. Worker caches stay private under `$WORKER_BUILD/numba`. General runs use `$HARNESS_STATE/.cache/numba`. Both select a subdirectory by harness source, firm configuration, Python and Numba versions and thread count.
+
 `research_lab.role_attribution_report` compares stock and challenger in all four combinations for diagnosis only. Reports include all 23 fleet means, resolved pass rate, passes per slot-year, ruin on either side of first approval, bank settlements, paired chronological starts and rolling dispersion. A six-entry, 512 MiB cache shares pricing across seeds and keeps independent copies of paired cash. The [synthetic promotion test](tests/test_private_exam.py) exercises the full single-arm path with local generated feeds and costs. Run `bash scripts/ci_local.sh --scope harness` from the repository root.
 
 ## Concurrent prop studies
 
-**Active Phase-1 exclusive focus & runner direction (`2026-12-25`).** Active research is locked exclusively to **Phase 1 LucidPro `$50,000` (`DLL_OFF`) MNQ** (five-slot fleet beating `FastEval50K v48 + FastFunded50K v9`), launching new Stage-1 research workers via `--phase phase1 --dev-train --pass1-only --runner multicodex --concurrency 2` with a distinct mechanism and claim (generic, unpinned `multicodex exec` running Codex Astra 6.3 Ultra via launcher defaults, nested subagents included, up to `2` simultaneous orthogonal research agents; `--runner claude` and `--runner claude-da` remain supported in code when needed; zero new `agy-neon-xhigh` launches; Slot `11` reserved for off-hours Forensic; one serialized sweep slot `HARNESS_SWEEP_SLOTS=1`). Pre-staged Phase 2 (`boxcar`, `combined`, `mffu`) and Phase 3 (standalone `MES`, `MGC`) infrastructure and existing launcher runner flags remain dormant in code ready for instant owner-directed switching; Phase 4 remains locked. Research sandboxes (`sandbox.sh`) retain zero deployment authority, and the Phase-1 single-use holdout veto remains sealed (`registry.unlock_holdout`).
+**Active Phase-1 exclusive focus & runner direction (`2026-12-25`).** Active research is locked exclusively to **Phase 1 LucidPro `$50,000` (`DLL_OFF`) MNQ** (five-slot fleet beating `FastEval50K v48 + FastFunded50K v9`), launching new Stage-1 research workers via `--phase phase1 --dev-train --pass1-only --runner multicodex --concurrency 2 --pipeline-version v3_recursive` with a distinct mechanism, family, idea source and claim (generic, unpinned `multicodex exec` running Codex Astra 6.3 Ultra via launcher defaults, nested subagents included, up to `2` simultaneous orthogonal research agents; `--runner claude` and `--runner claude-da` remain supported in code when needed; zero new `agy-neon-xhigh` launches; Slot `11` reserved for off-hours Forensic; one serialized sweep slot `HARNESS_SWEEP_SLOTS=1`). Pre-staged Phase 2 (`boxcar`, `combined`, `mffu`) and Phase 3 (standalone `MES`, `MGC`) infrastructure and existing launcher runner flags remain dormant in code ready for instant owner-directed switching; Phase 4 remains locked. Research sandboxes (`sandbox.sh`) retain zero deployment authority, and the Phase-1 single-use holdout veto remains sealed (`registry.unlock_holdout`).
 
 From `research-harness/`, keep Stage-1 `--dev-train` discovery and Stage-2 registered studies strictly separate (combining `--dev-train` or a non-auto `--runner` with `--study-script` exits `2` in `run_phase1_worker.sh`):
 
@@ -154,6 +157,8 @@ KEY='morning continuation'
 CLAIM='{"components":["early range expansion"],"inputs":["close","volume"]}'
 scripts/run_phase1_worker.sh --phase phase1 --slot 1 --dev-train --pass1-only \
   --runner multicodex --concurrency 2 --min-mem-gib 10 --pack lucid_candidate \
+  --pipeline-version v3_recursive --mechanism-family morning_continuation \
+  --idea-source orthogonal_exploration \
   --mechanism "$KEY" --params-json "$CLAIM"
 
 # Only after a successful host freeze, for the same pack
@@ -175,11 +180,100 @@ The host locks the registry directory during admission. A mechanism keeps its or
 
 A synthetic agent sees no market bars. Discovery requires a new pack with at most a verified prior-trial genesis. A development scout sees only the two staged feeds, verified context and chronology-checked literature through 2021. The sandbox checks the matching paper database against its `.db.sha256` sidecar. The host independently screens a freeze request, then permits a single validation of the same strategy, settings and arms through 2023. Both passes exclude live execution aggregates, measured fixtures, raw markets, full paper indexes, phase ledgers and private examination records. See the [playbook](PLAYBOOK.md#appendix-active-phase-1-worker-launch-workflow) for staging, ledger checks, registration and recovery.
 
-General quick runs and ordinary sweeps hide market roots, hub overrides, external aliases and legacy raw bars. Build mode retains authorized extraction and parity access. Private exam records are writable only for the lead exam and readable by the dedicated deployment sweep. Both development passes and the private exam conceal legacy and mode-specific deployment snapshots and receipts. Phase 1 and 2 registered sweeps see the two staged MNQ feeds through July 2026, their manifest and quote files. The host checks Parquet footer bounds for quote event, receipt, entry and exit times before hashing or mounting those quotes. Phase 3 adds isolated MES and MGC files. Use a worker pack for every reservation and all Phase 2 and 3 work.
+General quick runs and ordinary sweeps hide market roots, hub overrides, external aliases and legacy raw bars. Build mode retains authorized extraction and parity access. Only the lead exam writes exam records. Deployment validation can read the required exam ledger only. Both development passes and the private exam conceal legacy and mode-specific deployment snapshots and receipts. Phase 1 and 2 registered sweeps see the two staged MNQ feeds through July 2026, their manifest and quote files. The host checks Parquet footer bounds for quote event, receipt, entry and exit times before hashing or mounting those quotes. Phase 3 adds isolated MES and MGC files. Use a worker pack for every reservation and all Phase 2 and 3 work.
 
 Use `lucid_bridge.run_phase1_lucid_study` for existing Phase 1 packs. The shared runner uses whole-tick generic fills and the selected firm’s size limit. Run both incumbent and zero comparisons for MNQ, and only the zero comparison for standalone MES and MGC. Keep price-dependent evidence off back-adjusted feeds and set `relative_half_edge=False`. MyFundedFutures uses a provisional $165 promotional evaluation fee as of 2026-12-23, 30 micros, and a 15:05 Chicago deadline. Its funded entries stop six minutes before each covered release and positions close five minutes before.
 
 Keep statistical verdicts separate from evidence coverage. Only `FULL_DUAL_FEED` can support an actionable `CHANGE`. MES has `PROVISIONAL_PARTIAL_CONFIRMATION` on common dates from 2025-05-21 through 2026-07-31. MGC has `PROVISIONAL_SINGLE_FEED`. Missing historical news (`PROVISIONAL_INCOMPLETE_NEWS`) and unverified transfers (`EXPLORATORY_TRANSFER`) also veto action. Report `KEEP` and `INSUFFICIENT_EVIDENCE` unchanged.
+
+## Host yield review
+
+Run these commands on the host from `research-harness/` with an explicit external `HARNESS_STATE`. Keep all output private. The review can change how the next group of ideas is generated. It cannot change any data cutoff, statistical test, solvency limit, execution rule or promotion gate.
+
+Claimed workers use `scout_pass1` in the assigned pack. Host replay owns full verification and publishes all qualifying autopsies together. Retries preserve the strategy digest, role, execution settings and complete tested grid. A confirmed opposing trade disqualifies its arm. Keep every available paired base series in the joint correction and all 84 completed historical cells for autopsies even if delay or plateau checks fail. Unverifiable exposure stops scoring.
+
+Verified independent standalone designs retain their zero-prior discovery ledger. The pinned receipt binds their discovery family. Every registered Phase 1 study still spends the `mnq_incumbent` study number and records at least 113,231 prior trials from the phase registry.
+
+### Activate and allocate
+
+After [staging and historical reconciliation](PLAYBOOK.md#prepare-the-host-before-dispatch), verify at least 255 GiB free and generate the baseline. Leave running workers on their original versions.
+
+```bash
+(
+  set -eu
+  free=$(df -B1 --output=avail "${HARNESS_STATE:?}" | tail -n 1)
+  (( free >= 255 * 1024**3 ))
+  PYTHONPATH=src python3 -B -m harness.phase1_frontier scorecard
+  for ext in json md; do
+    test -s "$HARNESS_STATE/registry/private_exam/RESEARCH_YIELD_SCORECARD.$ext"
+  done
+)
+```
+
+Verify both files are absent or unreadable inside a real `--pass1-only` sandbox before enabling new research. A dry run cannot check mounts. Use a fresh, unscored pack and unique mechanism for the probe. The host records the claim. The probe inside the sandbox checks access without printing file contents.
+
+```bash
+probe="isolation_$(date +%s)"
+HARNESS_AGENT_CONCURRENCY=2 scripts/sandbox.sh --mode=agent --phase phase1 \
+  --worker-pack "$probe" --dev-train --pass1-only --unscored --mechanism "$probe" \
+  --params-json "{\"components\":[\"$probe\"],\"inputs\":[\"close\"]}" \
+  --pipeline-version isolation_probe -- bash -ec '
+    for ext in json md; do
+      test ! -r "${HARNESS_STATE:?}/registry/private_exam/RESEARCH_YIELD_SCORECARD.$ext"
+    done'
+```
+
+Stop if the probe fails. Explicitly unscored probes appear in overall accounting and stay out of decision groups and allocation. Check the default and alternate state roots in quick, build, both development passes and ordinary sweeps. The host tracks private roots in the owner-only file `${XDG_STATE_HOME:-$HOME/.local/state}/ats-harness/private_state_roots`. Keep this location consistent when changing `HARNESS_STATE`. The lead's `--private-exam` sweep exposes only the active private registry. Keep the scorecard out of deployment cost validation, worker prompts, priors, signals and reports.
+
+Use `PYTHONPATH=src python3 -B -m harness.phase1_frontier allocate --slots 2` before a wave. Respect the two-agent limit across all slots and nested agents. Exclude permanently closed families and apply the following host restrictions before ranking.
+
+| Restriction | Required action |
+|---|---|
+| At least 12 completed designs in a family with zero Pass 1 survivors and zero near misses | Supply `--unlock-cooled --changed-premise "$PREMISE"` citing a newly staged feature, component or execution capability. |
+| At least two distinct finalized exam failures and no passes in a family | Keep `META_OVERFIT_FROZEN` private. Use `--unlock-frozen "$DIGEST"` only after verifying a fresh structural autopsy at `$HARNESS_STATE/registry/private_exam/phase1_reopen/<sha256>.json` with the normalized `mechanism_family` and nonempty `structural_autopsy` and `evidence` strings. The adjacent `.used` file links the single use to its claim. |
+| Five or more instances of one eligible operational or Pass 1 failure in the rolling 20-completion window | The claim lock blocks new launches for each unresolved `FORCED_MUTATION_REQUIRED`. Record the concrete change and its evidence before retrying. |
+
+The unlocks are distinct. Neither opens a permanent closure or waives the independent overlap proof. Recurring failures include wasted attempts and discovery failures in NQ durability, clock stability, base gain, chronology, base or stress ruin, delay, plateau or opposing exposure. Record each `FORCED_MUTATION_DISPOSED` with the requirement's entry hash and an evidence reference. Choose `preflight_guard`, `pass1_prior_rule`, `shared_harness_unlock` or `targeted_paper_query`. Never derive these changes from validation or exam results.
+
+```bash
+PYTHONPATH=src python3 -B -m harness.phase1_frontier dispose \
+  --requirement "$ENTRY_HASH" --action "$ACTION" --evidence "$EVIDENCE"
+```
+
+Rank only fully verified Pass 1 designs. Choose one arm per design by highest unrounded mean of all 12 annual base gains over stock, then fewest excess-ruin cells, then ascending name. Use this same arm for all three family averages. The score is `3 × near_miss_rate + zero_base_ruin_rate + 1 − min(1, mean_excess_cells / 84)`. Break ties by fewer completed designs, then ascending family name. Reserve `max(1, ceil(0.20 × slots))` places for orthogonal paper ideas, new families or unranked families. Families without full verification can take only these places. Leave missing wildcard places `UNASSIGNED`.
+
+### Assess a version
+
+Bind `pipeline_version`, `design_id`, `mechanism_family` and `idea_source` at discovery. The launcher records elapsed seconds for each attempt, including refusals, duplicates, failures and timeouts. Supply `--token-count` only when measured. Count a completed design once across all arms, screening, freeze, validation and examination. Group completions by version into disjoint sets of 20 and charge failed attempts to the group active at dispatch. Rolling windows serve diagnostics and recurring failures only.
+
+Refresh `scorecard` after grades arrive. The host atomically publishes the two files above. Count each verified frozen candidate once after original grading, including its required batch decision. Separate pending and aborted exams and exclude ungraded individuals and reproductions. Retention is unique finalized passes divided by unique finalized examinations. Report survivors, admissions and passes per 100 completions, 100 measured worker-hours and ten million measured tokens. Missing historical time and token counts stay unknown. Check `measured_wall_coverage`, `measured_token_coverage` and `pending_exam_coverage`. Waste includes `blocked_missing_spec`, `blocked_infra`, `timeout_wallclock` and `duplicate_claim`. Inspect both the share of attempts and the share of elapsed time wasted.
+
+Compare `dev_admissions_per_100_worker_hours` for each complete group with the preceding instrumented version. The first fully measured group establishes the baseline.
+
+| Generator verdict | Conditions |
+|---|---|
+| `INSUFFICIENT_EVIDENCE` | No comparable group, any missing attempt time, zero measured hours or fewer than two unique finalized examinations in either group. Token coverage is diagnostic only. |
+| `KEEP` | With sufficient evidence, development admissions per 100 worker-hours strictly increase, retention holds or rises and wasted time share increases by less than five percentage points. |
+| `REVERT_RECOMMENDED` | A sufficiently measured comparison misses any of those three criteria. |
+
+Every 20 completions, the launcher refreshes the scorecard and runs one bounded review of the oldest outstanding group. Use the commands below to catch up after an interruption. The review reads only the private scorecard JSON, `registry/phase1_frontier.jsonl`, Pass 1 `reports/NEAR_MISS_AUTOPSY.json` files and the verified pre-2022 index. It leaves the evidence unchanged and writes a private `RETROSPECTIVE_<count>.json` receipt. The paper query targets the dominant discovery failure via `query_papers_ro.py --db "$HARNESS_STATE/inputs/academic_pre2022.db"`. Verify the exact query and citation provenance, including source, page, chunk and checksum when available. Propose at most one generator change per version through reviewed `dev-cycle` work. Bump the version for the next change.
+
+```bash
+PYTHONPATH=src python3 -B -m harness.phase1_frontier scorecard
+PYTHONPATH=src python3 -B -m harness.phase1_frontier retrospective --packs packs
+```
+
+### Roll back safely
+
+Stop new generator decisions. Preserve the frontier, trial ledgers, reservations, receipts, registered configurations, private grades and all private masks. Specify `--supported-execution-key` once per key the target reader supports. The previous reader accepts the following three fields.
+
+```bash
+PYTHONPATH=src python3 -B -m harness.phase1_frontier check-rollback --packs packs \
+  --supported-execution-key modify_native_events \
+  --supported-execution-key max_fills_per_day --supported-execution-key fill_sleeves
+```
+
+An unsupported `eval_risk_scale_bps` blocks rollback. Never remove a field to force compatibility. Verify the previous version can read all retained evidence and still enforces isolation before resuming compatible work. Route any code rollback through a reviewed revert pull request. No production operator action is required.
 
 ## Staging additional context
 
@@ -210,4 +304,4 @@ Bars, vendored sources and build output stay out of git, in the folder named by 
 | Parity gates | The C# and quote-replay tools are wired to the pinned MNQ incumbent (`FastEval50K v48` / `FastFunded50K v9`). Existing Gates A/B parity evidence applies only to that pinned incumbent; any changed strategy, fleet/funded policy, or decoupled funded candidate requires its own independent parity verification before promotion |
 | [Deployment costs](PLAYBOOK.md#deployment-cost-validation) | The daily telemetry sync publishes `execution_physics.v2` separately for broker simulation and real money. Each deployment needs 30 distinct qualified post-freeze signals and at least ten finite contributors per disclosed measurement. The fixed validation sweep verifies the original evidence and prices only measured simultaneous tiers. Historical `execution_physics.v1` remains inspection-only. No validation can increase calibration size or authorize a trade. |
 | Measured archive slippage & half-edge anchoring (`SPD-082`) | `studies.py` (`FRICTION_VERSION = 4`) and `lucid_bridge.py` resolve the same concealed archive lazily from `$HARNESS_STATE/inputs/post2023_archive_fixtures.json` after verifying its sibling `.json.sha256` receipt. Q1/Q2 policy studies run `measured_1` and `measured_6`; Q3 adds `measured_1_vorb_low` and `measured_1_vorb_high` (95% CI on VORB entry mean); `lucid_bridge.py` runs `measured_1` only (applying the VBreak2 intraday profile as a documented proxy for non-VORB generic sleeves). The lead must separately verify `measured_1` before examination. In registered policy studies archive scenarios remain diagnostic (never added to `stats.STRESSES` or `lucid_bridge.MANDATORY_STRESSES`, and never establish live Gate D calibration). Under `FRICTION_VERSION = 4`, `half_edge` keeps all stops and all fixed strategy targets (funded, direct brokerage, and finite strategy native targets on evaluations) anchored to the unshifted slip-adjusted opening price, while account-level dynamic evaluation pass-line / daily-cap ceilings (`$3,025` / `$3,035` / `$875`) anchor to the shifted fill clamped by any unshifted strategy native target (leaving all real execution-slippage stresses `track2_*`, `slippage_*`, and `measured_*` strictly fill-anchored). |
-| Sandbox admission & worker isolation | `scripts/sandbox.sh --mode=sweep` runs around the clock (`12h` wall cap, strictly `HARNESS_SWEEP_SLOTS=1`), gated on free disk (`>= 10 GiB`, exit `42`), `MemAvailable` (`>= 8 GiB`, exit `46`), code drift (`45`), and manual `load1 <= 16.0` (`44`, skipped by `--allow-high-load`, default in `run_phase1_worker.sh` with `--strict-load` override), and automatically pauses/resumes running sweeps in-place via `systemctl --user freeze`/`thaw` when memory or disk headroom tightens. General mode masks `/mnt/data/market-data/.env*`, `/mnt/data/market-data/bundles/*/year=2026/*`, `/mnt/data/market-data/local/derived/mnq-context/holdout/*`, `/mnt/data/market-data/local/derived/qqq-orderflow-1m/*2026*`, `/mnt/data/market-data/local/thetadata-gdrive/*/*/*/year=2026/*`, `/mnt/data/market-data/local/futures/cme-1s/*/*2026-08-01*`, `/mnt/data/market-data/local/futures/cme-1s/*/*20261028*`, `/mnt/data/market-data/local/futures/databento/*20261028*`, `/mnt/data/market-data/local/futures/databento/*/*20261028*`, and `GLBX-20261029-SPNFT74EBM/*` (two explicit depths plus that named bundle), legacy post-cutoff exchange and `{es,mes,mnq,nq}_session_volume_2010_20261028.parquet` files, raw drift files (replaced with `/dev/null` in general mode and hidden altogether in `--worker-pack` mode), and (in `--mode=sweep`) NinjaTrader 1m bars under `/mnt/data/market-data/local/futures/ninjatrader-1m/bars/` plus legacy per-future and `2026-11-24-replication/_data/*_1min.csv` raw files (including `MNQ_m1.parquet`). `--worker-pack` enforces a positive-allowlist worker-home boundary (`--tmpfs "$REAL_HOME"` concealing all host home credentials, persistent/temporary/backup/late-created `.claude.json*`, `~/.gemini`, and local telemetry/fleet directories while selectively RO-binding only verified runtime directories inside `$REAL_HOME` plus `PYTHONUSERBASE`), masks custom credential roots outside `$REAL_HOME` (including `CLAUDE_HOME`, `CLAUDE_DA_HOME`, `CLAUDE_DA3_HOME`, and `AGY_HOME`), mounts `--tmpfs "$STATE/.build/workers"` with cache-only binds (`tmp`, `dotnet`, `numba`), restricts `$HARNESS_STATE/data/phase3/` to Phase 3 sweeps, supports optional `HARNESS_AGENT_MIN_MEM_GIB` (`--min-mem-gib`) admission gating on `--mode=agent` (preserving confirmed sandbox refusals `2/42/46` without failover), and dispatches `run_phase1_worker.sh` across Slots `1..10` and auxiliary `12..111` (Slot `11` reserved for Forensic) via `--runner auto` (`claude-da3` Opus 5.6 max with isolated effective-`HOME` `multicodex` failover), `claude` (Opus 5.6 max with isolated `CLAUDE_HOME` staging and zero failover), `claude-da3`, `claude-da` (Opus 5.6 max with isolated `CLAUDE_DA_HOME` staging and zero failover), `multicodex`, or `agy-neon-xhigh` (embedded-server `agy --no-server` over native `stream-json` stdin). `lucid_bridge.verify_causality_suite` samples perturbation and truncated-future `NaN` probes across every distinct `(sleeve_id, side)` pair, and `research_lab.verify_candidate_full` enforces both `L=21` and `L=63` block lengths across all verification seeds. For generic sleeves in `fleet_sim.py`, a missing (`NaN`) bar at `exit_m < hard_cap` (`min(session_end, max_exit_m, news_flatten_m)`) rolls causally forward to the first finite bar in `(exit_m, hard_cap]` (matching `optimizer.py`), while missing bars at or across `hard_cap` fail closed. |
+| Sandbox admission & worker isolation | `scripts/sandbox.sh --mode=sweep` runs around the clock (`12h` wall cap, strictly `HARNESS_SWEEP_SLOTS=1`), gated on free disk (`>= 10 GiB`, exit `42`), `MemAvailable` (`>= 8 GiB`, exit `46`), code drift (`45`), and manual `load1 <= 16.0` (`44`, skipped by `--allow-high-load`, default in `run_phase1_worker.sh` with `--strict-load` override), and automatically pauses/resumes running sweeps in-place via `systemctl --user freeze`/`thaw` when memory or disk headroom tightens. General mode masks `/mnt/data/market-data/.env*`, `/mnt/data/market-data/bundles/*/year=2026/*`, `/mnt/data/market-data/local/derived/mnq-context/holdout/*`, `/mnt/data/market-data/local/derived/qqq-orderflow-1m/*2026*`, `/mnt/data/market-data/local/thetadata-gdrive/*/*/*/year=2026/*`, `/mnt/data/market-data/local/futures/cme-1s/*/*2026-08-01*`, `/mnt/data/market-data/local/futures/cme-1s/*/*20261028*`, `/mnt/data/market-data/local/futures/databento/*20261028*`, `/mnt/data/market-data/local/futures/databento/*/*20261028*`, and `GLBX-20261029-SPNFT74EBM/*` (two explicit depths plus that named bundle), legacy post-cutoff exchange and `{es,mes,mnq,nq}_session_volume_2010_20261028.parquet` files, raw drift files (replaced with `/dev/null` in general mode and hidden altogether in `--worker-pack` mode), and (in `--mode=sweep`) NinjaTrader 1m bars under `/mnt/data/market-data/local/futures/ninjatrader-1m/bars/` plus legacy per-future and `2026-11-24-replication/_data/*_1min.csv` raw files (including `MNQ_m1.parquet`). `--worker-pack` enforces a positive-allowlist worker-home boundary (`--tmpfs "$REAL_HOME"` concealing all host home credentials, persistent/temporary/backup/late-created `.claude.json*`, `~/.gemini`, and local telemetry/fleet directories while selectively RO-binding only verified runtime directories inside `$REAL_HOME` plus `PYTHONUSERBASE`), masks custom credential roots outside `$REAL_HOME` (including `CLAUDE_HOME`, `CLAUDE_DA_HOME`, `CLAUDE_DA3_HOME`, and `AGY_HOME`), mounts `--tmpfs "$STATE/.build/workers"` with cache-only binds (`tmp`, `dotnet`, `numba`), restricts `$HARNESS_STATE/data/phase3/` to Phase 3 sweeps, requires measured headroom before development launches (`--min-mem-gib`, `HARNESS_AGENT_MIN_MEM_GIB`, or 8 GiB by default) (preserving confirmed sandbox refusals `2/42/46` without failover), and dispatches `run_phase1_worker.sh` across Slots `1..10` and auxiliary `12..111` (Slot `11` reserved for Forensic) via `--runner auto` (`claude-da3` Opus 5.6 max with isolated effective-`HOME` `multicodex` failover), `claude` (Opus 5.6 max with isolated `CLAUDE_HOME` staging and zero failover), `claude-da3`, `claude-da` (Opus 5.6 max with isolated `CLAUDE_DA_HOME` staging and zero failover), `multicodex`, or `agy-neon-xhigh` (embedded-server `agy --no-server` over native `stream-json` stdin). `lucid_bridge.verify_causality_suite` samples perturbation and truncated-future `NaN` probes across every distinct `(sleeve_id, side)` pair, and `research_lab.verify_candidate_full` enforces both `L=21` and `L=63` block lengths across all verification seeds. For generic sleeves in `fleet_sim.py`, a missing (`NaN`) bar at `exit_m < hard_cap` (`min(session_end, max_exit_m, news_flatten_m)`) rolls causally forward to the first finite bar in `(exit_m, hard_cap]` (matching `optimizer.py`), while missing bars at or across `hard_cap` fail closed. |

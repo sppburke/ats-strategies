@@ -108,7 +108,8 @@ def load_strategy_bytes(pack_dir: Path, strategy_sha256: str) -> Any:
         strategy.modify_native_events = module.modify_native_events
     strategy.max_fills_per_day = getattr(module, "MAX_FILLS_PER_DAY", 0)
     strategy.fill_sleeves = getattr(module, "FILL_SLEEVES", ())
-    lucid_bridge.execution_config(strategy)
+    settings = lucid_bridge.execution_config(strategy, eval_risk_scale_bps=getattr(module, "EVAL_RISK_SCALE_BPS", None))
+    strategy.eval_risk_scale_bps = settings.get("eval_risk_scale_bps")
     return module
 
 
@@ -297,10 +298,60 @@ def verify_private_exam_chain(ledger_path: str | Path | None = None) -> str:
     return rows[-1]["entry_hash"] if rows else GENESIS_PREV
 
 
+def examination_outcomes() -> dict[str, dict]:
+    """Host view of original discoveries. Only a complete, reproducible batch grade is final."""
+    path = default_exam_ledger_path()
+    if path.is_symlink() or path.parent.is_symlink():
+        raise ValueError("Invalid private registry path")
+    if not path.exists():
+        return {}
+    with path.with_suffix(".lock").open("a+") as lock:
+        fcntl.flock(lock, fcntl.LOCK_SH)
+        rows = _read_ledger_rows(path)
+    batches, starts, discoveries, outcomes = {}, {}, {}, {}
+    for row in rows:
+        event = row["event"]
+        if event == "EXAM_BATCH_FROZEN":
+            batches[row["entry_hash"]] = row["members"]
+        elif event == "EXAM_BATCH_COMPLETE":
+            members = batches.pop(row["batch_id"], None)
+            if not members or row["discoveries"].keys() != members.keys():
+                raise ValueError("Invalid frozen exam grade")
+            originals = []
+            for pack, pin in sorted(members.items()):
+                original = discoveries.get(row["discoveries"][pack])
+                if not original or original["pack_id"] != pack or original["registration_sha256"] != pin:
+                    raise ValueError("Grade does not match frozen discovery")
+                originals.append(original)
+            grade = _batch_scores(originals)
+            if any(registry.params_digest(row[k]) != registry.params_digest(v) for k, v in grade.items()):
+                raise ValueError("Private batch grade failed reproduction")
+            passing = {arm["pack_id"] for arm in grade["passing"]}
+            for pack in members:
+                outcomes[pack]["status"] = "PASS" if pack in passing else "FAIL"
+        elif event in ("EXAM_START", "EXAM_COMPLETE", "EXAM_FAILED") and row["is_reproduction"] is False:
+            pack = row["pack_id"]
+            pins = {key: row[key] for key in ("registration_sha256", "receipt_sha256")}
+            if event == "EXAM_START":
+                if pack in outcomes or not any(members.get(pack) == pins["registration_sha256"]
+                                               for members in batches.values()):
+                    raise ValueError("Duplicate or unfrozen original exam")
+                starts[row["seq"]] = (pack, pins)
+                outcomes[pack] = dict(status="PENDING", **pins)
+            elif starts.pop(row["start_seq"], None) != (pack, pins):
+                raise ValueError("Unmatched exam terminal record")
+            elif event == "EXAM_FAILED":
+                outcomes[pack]["status"] = "ABORTED"
+            else:
+                discoveries[row["entry_hash"]] = row
+    return outcomes
+
+
 @contextmanager
 def _locked_exam_ledger():
     _require_private_exam()
     ledger_path = default_exam_ledger_path()
+    registry.record_private_state_root(ledger_path.parents[2])
     ledger_path.parent.mkdir(parents=True, exist_ok=True)
     with ledger_path.with_suffix(".lock").open("a+") as lock:
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
@@ -428,7 +479,7 @@ def run_private_exam(
             if row["event"] == "EXAM_START" and row["pack_id"] == pack.name:
                 if not allow_reproduce:
                     raise ValueError(f"Duplicate private exam refused for {pack.name}")
-                if any(row.get(key) != identity[key] for key in (*pins, "params_digest")):
+                if any(row.get(key) != identity[key] for key in (*pins, "params_digest", "execution_config")):
                     raise ValueError("Reproduction must use the original locked registration")
                 prior = True
         if allow_reproduce and not prior:

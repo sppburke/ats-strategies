@@ -398,6 +398,10 @@ def modify_native_events(grid, A, eo_inc, E_inc, params):
 | V01 | `incumbent_v48` | Stock | Challenger |
 | V11 | `same` | Challenger | Challenger |
 
+For a fixed challenger evaluation override, export `EVAL_RISK_SCALE_BPS = 5000` in `strategy.py` for half risk. The public `eval_risk_scale_bps` accepts an integer from 1 through 10000 or `None` to inherit event sizing. Zero is reserved for the compiled engine. V10 and V11 replace the event scale on all native and generic challenger evaluation trades before integer contract sizing, including cached first days and continuing evaluations. V00 and V01 preserve stock evaluations. Funded trades retain their own scale in every role. Check actual filled quantities and overlapping intervals after sizing. Measured replay uses the combined simultaneous total for the 1–5, 6–19 and 20–40 contract tiers.
+
+Carry the exact `execution_config` through plateau tests, freeze, receipt, registration, private exam, reservation, ledger, report and deployment cost replay. Omitting the override preserves all 23 single-path and batch outputs. An explicit 10000 requests full evaluation risk even when a trade's event scale is lower.
+
 Use `research_lab.role_attribution_report` only for diagnosis. Evaluation contributes V10 − V00, funded contributes V01 − V00 and interaction is V11 − V10 − V01 + V00. Score only the frozen role for admission. Inspect all 23 fleet means, passes divided by resolved evaluations (`None` if none resolved), passes per simulated slot-year, and joint ruin frequencies before and after first approval. Track bank settlement separately. Review the 21 paired starts with dates, cash, deltas and percentiles, plus rolling 252-session dispersion. Annual one-micro diagnostics use the complete challenger tape at base prices with its daily fill limits, even when only evaluations use the challenger. In `one_micro_report`, drawdown starts at zero and includes opening losses. Compare weighted returns to `unit_r_per_year`, `unit_sum_r` and `unit_mean_r`.
 
 **How the engine fills**
@@ -421,7 +425,7 @@ grid = load_instrument_bars("spy_1m_dev.parquet", spy, time_col="ts", timestamp_
 - A stamp without a time zone is read as the calendar's local time.
 - Filter extended hours out of equity files first. On a half-day, after-hours bars fall inside the regular 390 minutes and the loader refuses the file.
 
-**Test causality & Phase-1 verification.** For Phase-1 LucidPro MNQ strategies, run `harness.research_lab.verify_candidate_full` (which invokes `lucid_bridge.verify_causality_suite` across **both feeds**, probing every distinct `(sleeve_id, side)` pair at five chronological quantiles with BOTH future-bar perturbations and NaN future truncation, plus the two-part fair `+1`-bar delayed-entry check — `delay_base` and `delay_symmetric` — and 3-seed `L21`/`L63` solvency; always assert positive delayed `mean` and `delta` on both feeds separately from `solvency_all_ok`, which checks ruin and outlay only). For generic direct-account strategies, probe `assert_causal_strategy` across multiple days/minutes plus NaN future truncation:
+**Test causality & Phase-1 verification.** For Phase-1 LucidPro MNQ strategies, use `scout_pass1` in a claimed worker and request the complete grid for host verification. For single-arm host diagnostics, run `harness.research_lab.verify_candidate_full` (which invokes `lucid_bridge.verify_causality_suite` across **both feeds**, probing every distinct `(sleeve_id, side)` pair at five chronological quantiles with BOTH future-bar perturbations and NaN future truncation, plus the two-part fair `+1`-bar delayed-entry check — `delay_base` and `delay_symmetric` — and 3-seed `L21`/`L63` solvency; always assert positive delayed `mean` and `delta` on both feeds separately from `solvency_all_ok`, which checks ruin and outlay only). For generic direct-account strategies, probe `assert_causal_strategy` across multiple days/minutes plus NaN future truncation:
 
 ```python
 for day, m in probes:
@@ -847,13 +851,50 @@ Verify checksums for both feeds in `data/dev_train_pass1/`, every layer in `data
 
 Both passes hide the full library, raw market sources, live execution aggregates, published measurements, host phase ledgers and this harness's README. The lead exam writes `registry/private_exam/`. The dedicated deployment sweep verifies existing records read-only. A missing or mismatched paper checksum blocks dispatch. Query `../../scripts/query_papers_ro.py` before coding and record the source, page, document checksum and chunk index when available.
 
+### Pass 1 screening
+
+Use the audited functions in `harness.pass1_components` from the assigned pack. Record the exact settings in `HYPOTHESIS.md` and the tests in `RESULT.md`. Similar historical signals can have different conventions. Never reconstruct another pack from its name or mount sibling packs.
+
+| Function | Decision convention |
+|---|---|
+| `cap_reference_events` | Zero-friction occupancy through closed bar `m`. A stop counts on touch and a target requires trade-through. Allow retries after a loss, up to `max_fills=2` entries per session by default. Actual account fills are limited separately by `MAX_FILLS_PER_DAY`. |
+| `noise_band_events` | Use the cash open `O[d, 931]`, 15-minute slots and 14 prior valid observations per slot by default. Update history after deciding. Specify `stop_mode` (`skip_lt2` or `clamp_ge2`), `target_round` (`floor` or `nearest_even`), `short_target_r`, `sleeve`, `clock_offset`, `delay` and `allow_shortened_history`. |
+| `crabel_stretch_events` | Average the smaller of regular-session high minus cash open and cash open minus low over prior eligible completed sessions (default 10). Never use today's final range. Stops round down to whole ticks. Targets round half up. |
+| `rth_vwap_chop_masks` | H1 compares the last two completed cash ranges for an outside bar. H2 uses strict crossings of cumulative volume-weighted typical price from minute 931 through closed bar `m`, inclusive. By default the share of closes above it must lie strictly between 30% and 70%, with more than 10 crossings. Exclude pre-open column 930 and keep roll exclusions explicit. |
+
+For earlier NQ set `ignore_shortened_for_decisions=True` on both event generators. End-of-day inferred session length cannot inform an intraday decision. Check mask prefixes and perturb and truncate future bars for every sleeve and side.
+
+In the discovery sandbox, use the loaded strategy, both physical first-pass grids and the complete declared grid. The launcher supplies the claim and revision. Pass the earlier NQ grid as `nq_grid` for durability when applicable.
+
+```python
+from pathlib import Path
+from harness import research_lab
+
+results = research_lab.scout_pass1(
+    grid_u, grid_n, strategy.generate_events, strategy.PARAM_GRID,
+    pack_dir=Path.cwd(), mode=strategy.MODE, eval_mode=strategy.EVAL_MODE,
+)
+promoted = [arm for arm, row in results.items() if row["scout"]["promote_to_full"]]
+```
+
+1. Before callbacks or baseline pricing, enforce the physical 2021 cutoff. Seed the pack ledger explicitly with `registry.PRIOR_MNQ_TRIALS` (113,231) for incumbent descendants or `{}` for a verified independent family. Check the **returned** genesis count with `registry.check_prior_trials` before preregistering every arm. An incompatible genesis stops the run. Preserve failed and interrupted trials and close or reconcile them.
+2. Stage 1A uses 200 paired resamples for `base` and `list_223`. Check causality, earlier NQ durability (2011–2018, `rescaled_yard_pts=195.0`), shifted clocks, one-bar delay, 21 chronological starts and cross-account exposure. Promotion requires all causality probes, zero opposing minutes, positive chronological cash and improvement on both feeds, zero base ruin and at least $750 annual base improvement for both block lengths on each feed. Promotion grants no development admission.
+3. Host screening repeats the scout and fully verifies promoted arms with 2,000 resamples. Preserve every screened arm in the declared selection family, including applicable rejected arms in common-path Romano–Wolf comparisons. Keep the full grid when requesting a freeze. There are 84 historical cells per fully verified arm (7 scenarios × 2 feeds × 2 block lengths × 3 seeds), including 12 base cells. Count delay comparisons separately. Leave measured pricing to the lead.
+4. `near_miss_autopsy` preserves every arm with zero ruin in all 12 base cells, mean annual base improvement of at least $750 on each feed and 1–12 excess-ruin cells out of 84. Inspect `reports/NEAR_MISS_AUTOPSY.json` for exact feed, scenario, block, seed and candidate versus stock ruin counts, separate delay denominators, remaining room after the first stop (median and fraction below $300), resolved pass rate, failure streaks, clock shifts, plateau and the suggested paper query. Missing observations stay `null`. This report cannot qualify an arm.
+
 ### Claim, screen and validate
+
+The host binds an immutable version, design identifier, mechanism family and idea source. Let the host assign `design_id` or specify `--design-id` at discovery. Use `--idea-source` with `academic_paper`, `failure_autopsy`, `component_synthesis`, `orthogonal_exploration` or `prior_followup`. Repeat `--component` for each audited function used. List all structural components and inputs in the claim as well. Frozen validation inherits this identity.
+
+Before starting any runner, the host checks available memory (`--min-mem-gib`, then `HARNESS_AGENT_MIN_MEM_GIB`, then 8 GiB), at least 255 GiB free disk, component names, checksummed active data and context, finite features, eligibility and unresolved recurring failures. A refusal must record an attempt and exit nonzero in under two seconds without invoking a model. Resolve the cause on the host before retrying.
 
 ```bash
 KEY='morning continuation'
 CLAIM='{"components":["early range expansion"],"inputs":["close","volume"]}'
 scripts/run_phase1_worker.sh --phase phase1 --slot 1 --dev-train --pass1-only \
   --runner multicodex --concurrency 2 --min-mem-gib 10 --pack lucid_candidate \
+  --pipeline-version v3_recursive --mechanism-family morning_continuation \
+  --idea-source orthogonal_exploration \
   --mechanism "$KEY" --params-json "$CLAIM"
 
 # Only after a successful host freeze, for the same pack
@@ -863,9 +904,9 @@ scripts/run_phase1_worker.sh --phase phase1 --slot 1 --dev-train --validate-froz
 
 1. The launcher defaults new development scouts to Pass 1. Start with an empty pack or just a verified prior-trial genesis in `ledger/trials.jsonl`. The host checks mechanisms and components against permanently closed registry families before admission. Even a custom `--prompt-file` follows the pass contract. Name all structural components and inputs. Market fields, daily context columns and qualified minute columns need verified schemas and finite observations. An empty column such as `eod_vixtlt` fails. The host serializes claims. Only completed work outside permanently closed families may reopen. A lead verifies the changed premise and stages `inputs/phase1_reopen/<sha256>.json` with normalized `mechanism`, sorted unique `components` and `inputs`, `previous` mapping each overlapping pack to its ledger head, and nonempty `reason` and `evidence`. Include the file digest as `reopen_sha256` in the claim.
 2. Preregister trials in `ledger/trials.jsonl` with `HARNESS_CLAIM_ID` as the study identifier or its prefix followed by a hyphen. Use the exact arm name as `hypothesis_id` and its `param_grid` entry as `params`, including failed trials. Keep the same arm name on retries. Seed incumbent descendants with at least 113,231 historical trials. A scored dispatch must continue its starting chain, register and finish new trials, increase the terminal count and leave none open. Mark an explicitly non-scoring task `--unscored`. On interruption preserve the chain and reconcile open trials.
-3. Use `research_lab.screen_dev_train` and a self-contained `strategy.py`. Request a freeze in `reports/FREEZE.json` with `mode`, `eval_mode`, `param_grid`, `arms`, `settings` (empty object for fixed verification) and `kill_rule` (`all_dev_gates`). Use at most two monotonic free parameters and four tested arms. Freeze at most two arms, or three for a multi-pillar wave. The host replays screening on the physical first pass. Every selected arm needs positive 21-start chronological improvement on both feeds. A completed negative chronological or stability screen records `REJECTED` with the verified terminal ledger head and creates no freeze.
+3. Follow [Pass 1 screening](#pass-1-screening) with a self-contained `strategy.py`. Request a freeze in `reports/FREEZE.json` with `mode`, `eval_mode`, full `param_grid`, selected `arms`, `settings` and `kill_rule` (`all_dev_gates`). Use `settings: {}` by default. Match any exported evaluation scale exactly, for example `{"eval_risk_scale_bps":5000}`, and include `hypothesis_family` for verified independent ancestry. Use at most two monotonic free parameters and four tested arms. Freeze at most two arms, or three for a multi-pillar wave. The host replays screening on the physical first pass. Every selected arm needs positive 21-start chronological improvement on both feeds. A completed negative chronological or stability screen records `REJECTED` with the verified terminal ledger head and creates no freeze.
 4. The host records `FREEZE_TRANSITION.json` with the strategy checksum, exact evaluation request, claim, evidence and trial head. The revision comes from `git log -1 --format=%H -- src configs scripts` in `research-harness/`. Those paths must be clean and unchanged through registered scoring. The sandbox consumes it once, including on direct calls. Only the fixed workbench command runs. Strategy inputs remain read-only, with writes limited to evidence, reports and ledger. Do not retry a spent opening. If all arms fail, the host records `REJECTED` with `reports/DEV_REJECTED.json` and no valid receipt. An interrupted execution remains `INTERRUPTED`. Record null results in `RESULT.md` without a lock.
-5. Require annual gain of at least $1,500 and paired `p <= 0.04` on both feeds at both block lengths (21 and 63), positive candidate cash and positive improvement in each chronological half on each feed, stable ±15% neighbors and clock shifts (keep minute 1 fixed on both feeds for stock and challenger), per-sleeve and side causality, future truncation, deliberate lookahead rejection, six worked trades and Romano-Wolf correction across development arms. Test three seeds, both feeds and both blocks for `base`, `all_in_3.30`, `track2_2tick`, `track2_4tick`, `list_223`, `half_edge` and `target_first`. Require positive cash and nonnegative improvement everywhere, strictly positive improvement on each applicable one-bar delay including symmetric incumbent delays, and `solvency_all_ok == True`. Ruin cannot exceed the matching incumbent or 0.0002 on base, delays and target-first, or 0.001 on stresses. Worst-5% outlay cannot exceed $5,000.
+5. Require annual gain of at least $1,500 and paired `p <= 0.04` on both feeds at both block lengths (21 and 63), positive candidate cash and positive improvement in each chronological half on each feed, stable ±15% neighbors and clock shifts (keep minute 1 fixed on both feeds for stock and challenger), per-sleeve and side causality, future truncation, deliberate lookahead rejection, six worked trades and Romano-Wolf correction across development arms. Test three seeds, both feeds and both blocks for `base`, `all_in_3.30`, `track2_2tick`, `track2_4tick`, `list_223`, `half_edge` and `target_first`. Require positive cash and nonnegative improvement everywhere, strictly positive improvement on each applicable one-bar delay including symmetric incumbent delays, and `solvency_all_ok == True`. Require exactly zero base ruin and zero excess-ruin cells. Keep the absolute 0.0002 ceiling on delays and target-first and 0.001 on other stresses. Worst-5% outlay cannot exceed $5,000.
 
 ### Hand off to the lead
 

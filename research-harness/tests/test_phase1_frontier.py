@@ -345,7 +345,7 @@ class FrontierTests(unittest.TestCase):
                          HARNESS_FROZEN_VALIDATION_MANIFEST=str(manifest)),
               patch.object(research_lab, "_verified_inputs", return_value=({}, "digest")),
               patch.object(research_lab, "_train_grids", return_value=(None, None)),
-              patch.object(research_lab, "screen_pass1_chronological", return_value=negative),
+              patch.object(research_lab, "_screen_pass1_chronological", return_value=negative),
               patch("sys.argv", ["harness.research_lab", "--screen-pass1"]), patch("builtins.print") as diagnostic):
             research_lab.main()
             self.assertIn("REJECTED", diagnostic.call_args.args[0])

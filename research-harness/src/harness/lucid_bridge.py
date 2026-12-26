@@ -18,7 +18,7 @@ from typing import Any, Callable
 
 import numpy as np
 
-from . import stats, studies, tbbo
+from . import registry, stats, studies, tbbo
 from .data import RESEARCH, BarGrid, QuarantineError
 from .fleet_sim import (
     FLEET_COLUMNS,
@@ -26,6 +26,7 @@ from .fleet_sim import (
     OpposingExposureError,
     TierPricing,
     _generic_cache,
+    eval_scale_bps,
     load_firm_spec,
     precompute_generic_eval_outcomes,
     precompute_generic_funded_paths,
@@ -194,34 +195,46 @@ def _fill_limits(max_fills_per_day, fill_sleeves):
     return {"max_fills_per_day": cap, "fill_sleeves": scope}
 
 
-def execution_config(strategy_fn):
-    """The strategy checksum covers both callbacks and the fixed per-account limits."""
+def execution_config(strategy_fn, *, eval_risk_scale_bps: int | None = None):
+    """The strategy checksum covers both callbacks and the fixed per-account controls."""
     callback = getattr(strategy_fn, "modify_native_events", None)
     if callback is not None and not callable(callback):
         raise ValueError("modify_native_events must be callable")
     limits = _fill_limits(getattr(strategy_fn, "max_fills_per_day", 0), getattr(strategy_fn, "fill_sleeves", ()))
-    return {"modify_native_events": callback is not None, "max_fills_per_day": limits["max_fills_per_day"],
-            "fill_sleeves": list(limits["fill_sleeves"])}
+    config = {"modify_native_events": callback is not None, "max_fills_per_day": limits["max_fills_per_day"],
+              "fill_sleeves": list(limits["fill_sleeves"])}
+    bound = eval_scale_bps(getattr(strategy_fn, "eval_risk_scale_bps", None))
+    requested = eval_scale_bps(eval_risk_scale_bps)
+    if bound and requested and requested != bound:
+        raise ValueError("eval_risk_scale_bps differs from strategy")
+    if bound or requested:
+        config["eval_risk_scale_bps"] = bound or requested
+    return config
 
 
 def _priced_roles(eval_mode, stock, challenger):
     evaluation, funded = resolve_roles(eval_mode, stock, challenger)
+    if evaluation is stock and evaluation[3].eval_risk_scale_bps:
+        raise ValueError("Stock evaluations cannot have an eval_risk_scale_bps override")
     return funded[0], funded[1], funded[2], evaluation[3], funded[4]
 
 
 def price_roles(grid, A, stock, challenger, scenario, policy, *, eval_mode, strategy_fn,
-                warmup_end_date, max_exit_m=MAX_EXIT_M, priced_stock=None):
+                warmup_end_date, max_exit_m=MAX_EXIT_M, priced_stock=None,
+                eval_risk_scale_bps: int | None = None):
     """Price each source on its own history, then pair the two account replays."""
     if policy.max_fills_per_day or len(policy.fill_sleeves):
         raise ValueError("Role pricing needs an uncapped stock policy. Bind challenger limits to the strategy.")
+    config = execution_config(strategy_fn, eval_risk_scale_bps=eval_risk_scale_bps)
+    scale, _ = resolve_roles(eval_mode, None, config.get("eval_risk_scale_bps"))
     settings = dict(warmup_end_date=warmup_end_date, max_exit_m=max_exit_m)
     if eval_mode != "same" and priced_stock is None:
         P, ev, _ = price_phase1_tape(grid, A, *stock, scenario, **settings)
         priced_stock = (*stock[:2], P, ev, policy)
     candidate = None
     if eval_mode != "stock":
-        limits = _fill_limits(getattr(strategy_fn, "max_fills_per_day", 0), getattr(strategy_fn, "fill_sleeves", ()))
-        P, ev, _ = price_phase1_tape(grid, A, *challenger, scenario, **settings, **limits)
+        limits = dict(max_fills_per_day=config["max_fills_per_day"], fill_sleeves=tuple(config["fill_sleeves"]))
+        P, ev, _ = price_phase1_tape(grid, A, *challenger, scenario, **settings, **limits, eval_risk_scale_bps=scale)
         if limits["max_fills_per_day"]:
             policy = policy._replace(**limits)
         candidate = (*challenger[:2], P, ev, policy)
@@ -454,28 +467,30 @@ def resolve_roles(eval_mode: str, stock, challenger) -> tuple:
     raise ValueError(f"Unknown eval_mode {eval_mode!r}")
 
 
-def _call_strategy(callback, grid, params, *args):
-    """Keep shared market data and registered parameters unchanged across callbacks."""
+def _call_strategy(strategy_fn, grid, params, *args, native=False):
+    """Keep shared market data, registered parameters and sizing unchanged across callbacks."""
     # A view can expose a later session through its NumPy base even after slicing.
     inputs = deepcopy(grid)
     for name in ("O", "H", "L", "C", "V", "days", "ref", "session_end", "is_shortened"):
         getattr(inputs, name).flags.writeable = False
     controls = deepcopy(params)
+    config = execution_config(strategy_fn)
+    callback = strategy_fn.modify_native_events if native else strategy_fn
     result = callback(inputs, *args, controls)
     if params_digest(controls) != params_digest(params):
         raise ValueError("Strategy changed its registered parameters")
+    if execution_config(strategy_fn) != config:
+        raise ValueError("Strategy changed its registered execution settings")
     return result
 
 
-def _native_decisions(grid, A, modify, params, max_exit_m, *, source=None):
+def _native_decisions(grid, A, strategy_fn, params, max_exit_m, *, source=None):
     """Return pristine signals and a decision for every native key, including drops."""
-    if not callable(modify):
-        raise ValueError("modify_native_events must be callable")
     eo, E = build_events(grid, include_s6=False) if source is None else source
     yard, eo, E = A.copy(), eo.copy(), E.copy()
     for arr in (yard, eo, E):
         arr.flags.writeable = False
-    changes = _call_strategy(modify, grid, params, yard, eo, E)
+    changes = _call_strategy(strategy_fn, grid, params, yard, eo, E, native=True)
     if not isinstance(changes, Mapping):
         raise ValueError("modify_native_events must return a mapping keyed by (day, dec_m, sleeve, side)")
 
@@ -512,10 +527,9 @@ def _native_decisions(grid, A, modify, params, max_exit_m, *, source=None):
 
 def _causal_decisions(grid, instrument, strategy_fn, params, *, source=None):
     generic = normalize_generic_events(_call_strategy(strategy_fn, grid, params, instrument), pad_extended=True)
-    modify = getattr(strategy_fn, "modify_native_events", None)
-    if modify is None:
+    if getattr(strategy_fn, "modify_native_events", None) is None:
         return generic
-    _, native = _native_decisions(grid, compute_yardstick(grid), modify, params, MAX_EXIT_M, source=source)
+    _, native = _native_decisions(grid, compute_yardstick(grid), strategy_fn, params, MAX_EXIT_M, source=source)
     # Probe native and generic sleeve/side groups separately even when their codes coincide.
     native[:, 2] *= -1
     return np.vstack((generic, native))
@@ -719,7 +733,7 @@ def build_challenger_tape(
     if modify is None:
         native = build_events(grid, include_s6=False)[1] if mode == "composite" else None
         return _assemble_tape(len(grid.days), native, generic), preserved
-    native, decisions = _native_decisions(grid, A, modify, params, max_exit_m)
+    native, decisions = _native_decisions(grid, A, strategy_fn, params, max_exit_m)
     return _assemble_tape(len(grid.days), native, generic, decisions), int(decisions[:, 7].sum())
 
 
@@ -741,6 +755,7 @@ def price_phase1_tape(
     news_flatten_m: np.ndarray | None = None,
     max_fills_per_day: int = 0,
     fill_sleeves: tuple[int, ...] = (),
+    eval_risk_scale_bps: int | None = None,
 ) -> tuple[np.ndarray | TierPricing, Any, dict[str, Any]]:
     """Precompute funded paths and eval outcomes for one friction scenario."""
     max_code = max([3, *sleeve_names.keys()])
@@ -831,6 +846,7 @@ def price_phase1_tape(
             np.zeros_like(entry_vec), timed_vec, stop_vec, h_shift_eval, False, stop_first, max_exit_m,
             instrument, execution["max_micros"], None, real_rt_fee=rt_fee,
             max_fills_per_day=max_fills_per_day, fill_sleeves=fill_sleeves,
+            eval_risk_scale_bps=eval_risk_scale_bps,
         )
         ticks = np.asarray(scenario["tier_ticks"])
         if (ticks.shape != (4,) or ticks.dtype.kind not in "iu" or (ticks < -1).any() or ticks[3] < 0):
@@ -847,7 +863,7 @@ def price_phase1_tape(
         entry_vec, timed_vec, stop_vec, h_shift_eval, False, stop_first,
         real_rt_fee=rt_fee, internal_cost_per_micro=2.0, max_exit_m=max_exit_m,
         eval_incumbent_only=eval_incumbent_only, max_fills_per_day=max_fills_per_day,
-        fill_sleeves=fill_sleeves, **execution,
+        fill_sleeves=fill_sleeves, eval_risk_scale_bps=eval_risk_scale_bps, **execution,
     )
     return P, ev, {"n_events": len(E), "n_filled_funded": int((P[:, 0] > 0).sum())}
 
@@ -1000,7 +1016,7 @@ def _locked_phase1_design(
     param_grid, grid_layout, mode, *, pack_dir, registration_sha256, receipt_sha256, exam_sha256, harness_revision,
     mechanism_key, delta_min, max_ruin_prob, max_outlay, eval_mode="same", eras=None,
     warmup_end_date="2020-01-01", blocks=stats.BLOCKS, B=1000, seed=20261222,
-    horizon=stats.HORIZON, bootstrap_stride=None, outlay_budget=0.0,
+    horizon=stats.HORIZON, bootstrap_stride=None, outlay_budget=0.0, eval_risk_scale_bps: int | None = None,
 ):
     """Reconstruct the design without executing pack code or opening private exam records."""
     import hashlib
@@ -1016,6 +1032,9 @@ def _locked_phase1_design(
     if manifest["DEV_ADMISSION_RECEIPT.json"] != receipt_sha256 or hashlib.sha256(raw).hexdigest() != receipt_sha256:
         raise ValueError("Development receipt differs from pre-exam pin")
     receipt = json.loads(raw)
+    bound = eval_scale_bps(receipt["execution_config"].get("eval_risk_scale_bps"))
+    if eval_risk_scale_bps is not None and eval_scale_bps(eval_risk_scale_bps) != bound:
+        raise ValueError("eval_risk_scale_bps differs from frozen development admission")
     if receipt["code_version"] != harness_revision:
         raise ValueError("Harness revision differs from frozen development admission")
     if (receipt["pack"] != pack.name or receipt["strategy_sha256"] != manifest["strategy.py"]
@@ -1026,9 +1045,12 @@ def _locked_phase1_design(
         raise ValueError("Study differs from frozen development admission")
     rows = phase1_frontier._ledger(pack)
     frozen = receipt["ledger"]
-    if (phase1_frontier._snapshot(rows)["open"] or frozen["open"]
+    ledger = phase1_frontier._snapshot(rows)
+    if (ledger["open"] or frozen["open"]
             or phase1_frontier._snapshot(rows[:frozen["rows"]])["head"] != frozen["head"]):
         raise ValueError("Missing frozen development ledger or open trials")
+    family = registry.discovery_family(receipt.get("settings", {}).get("hypothesis_family", registry.MNQ_FAMILY))
+    registry.check_prior_trials(family, ledger["prior_trials"])
     if len(param_grid) == 1:
         stats.verify_dev_plateau_evidence(pack, receipt)
 
@@ -1045,6 +1067,10 @@ def _locked_phase1_design(
         bootstrap_stride=horizon if bootstrap_stride is None else bootstrap_stride, outlay_budget=outlay_budget,
         required_minutes=(1095, 1096, 1290, 1291),
     )
+    if family != registry.MNQ_FAMILY:
+        if mode != "standalone" or eval_mode != "same":
+            raise ValueError("Independent discovery requires a standalone strategy")
+        design["discovery_family"] = family
     design.update(
         cost_scenarios=deepcopy(SCENARIOS), warmup_end_date=warmup_end_date, pack_id=pack.name,
         registration_sha256=registration_sha256, receipt_sha256=receipt_sha256, exam_sha256=exam_sha256,
@@ -1270,7 +1296,7 @@ def _study_sessions(grids, eras, warmup_end_date, blocks, B, horizon, eff_stride
 
 def _score_phase1_cells(grids, era_sessions_by_series, mnq, strategy_fn, param_grid, mode, eval_mode,
                         arm_base_policies, warmup_end_date, blocks, B, horizon, eff_stride, seed, costs,
-                        *, design, params_hash):
+                        *, design, params_hash, eval_risk_scale_bps=None):
     cells: dict[tuple[str, str, str, int], dict[str, dict[str, Any]]] = {}
     yearly_diag: dict[str, dict[str, Any]] = {}
     overlap_diag: dict[str, dict[str, Any]] = {}
@@ -1303,7 +1329,7 @@ def _score_phase1_cells(grids, era_sessions_by_series, mnq, strategy_fn, param_g
                 priced[arm] = price_roles(
                     grid, A, stock, tape, scenario, arm_base_policies[arm]._replace(**fees),
                     eval_mode=eval_mode, strategy_fn=strategy_fn, warmup_end_date=warmup_end_date,
-                    priced_stock=incumbent,
+                    priced_stock=incumbent, eval_risk_scale_bps=eval_risk_scale_bps,
                 )
             if series == "primary" and name == "base" and "tier_ticks" not in scenario:
                 scored = np.isin(np.arange(len(dates)), np.concatenate(list(era_sessions.values())))
@@ -1404,6 +1430,7 @@ def run_phase1_lucid_study(
     max_outlay: float,
     mode: str = "composite",
     eval_mode: str = "same",
+    eval_risk_scale_bps: int | None = None,
     secondary_grid: BarGrid | None = None,
     blocks: tuple[int, ...] = (21, 63),
     B: int = 1000,
@@ -1505,10 +1532,13 @@ def run_phase1_lucid_study(
             mechanism_key=mechanism_key, eval_mode=eval_mode, eras=eras, warmup_end_date=warmup_end_date,
             delta_min=delta_min, max_ruin_prob=max_ruin_prob, max_outlay=max_outlay, B=B, seed=seed,
             horizon=horizon, blocks=blocks, bootstrap_stride=bs, outlay_budget=ob,
+            eval_risk_scale_bps=eval_risk_scale_bps,
         )
         info = prop_bridge._verify_reservation(design, study_s, resolved_sha, ledger_path)
+        registry.check_prior_trials(registry.MNQ_FAMILY, info["prior_trials_total"])
         strategy_fn = _registered_strategy(pack, design)
         provenance = dict(design=design, reservation_id=host_res_id, params_hash=info["params_hash"],
+                          prior_trials_total=info["prior_trials_total"],
                           dataset_hashes=info["dataset_hashes"], quote_hashes=info.get("quote_hashes", {}),
                           pack_ledger_path_sha256=hashlib.sha256(info["pack_ledger_path"].encode()).hexdigest())
         grids = _registered_grids(design)
@@ -1516,6 +1546,9 @@ def run_phase1_lucid_study(
         grids = {"primary": primary_grid}
         if secondary_grid is not None:
             grids["secondary"] = secondary_grid
+    config = execution_config(strategy_fn, eval_risk_scale_bps=eval_risk_scale_bps)
+    if not locked and "eval_risk_scale_bps" in config:
+        provenance["execution_config"] = config
     if host_res_id and not locked:
         if int(info["study_s"]) != int(study_s):
             raise ValueError(f"Reservation {host_res_id!r} requires study_s={info['study_s']}, got {study_s}")
@@ -1526,8 +1559,8 @@ def run_phase1_lucid_study(
         res_params = info.get("params")
         if isinstance(res_params, Mapping) and "phase" in res_params:
             raise ValueError("A host-bound reservation cannot use caller-supplied feeds or callbacks")
-        if eval_mode == "challenger_eval_only" or execution_config(strategy_fn) != execution_config(None):
-            raise ValueError("New roles, native callbacks and fill limits require a locked Phase-1 reservation")
+        if eval_mode == "challenger_eval_only" or config != execution_config(None):
+            raise ValueError("New roles and execution controls require a locked Phase-1 reservation")
         reserved_arms = res_params.get("arm_policies") if isinstance(res_params, Mapping) else None
         reserved_has_fleet = isinstance(reserved_arms, Mapping) and any(
             isinstance(v, Mapping) and bool(set(v.keys()) & FLEET_COORD_KEYS)
@@ -1609,13 +1642,12 @@ def run_phase1_lucid_study(
         raise ValueError("Refusing to register study containing private identifiers")
 
     ledger = stats.TrialLedger(path=ledger_path)
-    genesis = ledger.seed_prior_trials(prior_trials=PRIOR_MNQ_TRIALS if incumbent_descendant else {})
-    required_prior = sum(PRIOR_MNQ_TRIALS.values())
-    if incumbent_descendant and int(genesis.get("n_trials", 0)) < required_prior:
-        raise ValueError(
-            f"Existing ledger {ledger_path} has only {genesis.get('n_trials', 0)} prior trials; "
-            f"incumbent_descendant=True requires >= {required_prior}"
-        )
+    # Registered studies spend incumbent alpha even when the pinned discovery ledger started at zero.
+    family = (design or {}).get("discovery_family", registry.MNQ_FAMILY)
+    prior = PRIOR_MNQ_TRIALS if incumbent_descendant and family == registry.MNQ_FAMILY else {}
+    genesis = ledger.seed_prior_trials(prior_trials=prior)
+    if incumbent_descendant:
+        registry.check_prior_trials(family, genesis["n_trials"])
 
     trials: dict[str, str] = {}
     main_block = blocks[0]
@@ -1635,6 +1667,7 @@ def run_phase1_lucid_study(
             grids, era_sessions_by_series, mnq, strategy_fn, param_grid, mode, eval_mode, arm_base_policies,
             warmup_end_date, blocks, B, horizon, eff_stride, seed, SCENARIOS, design=design,
             params_hash=info["params_hash"] if locked else None,
+            eval_risk_scale_bps=config.get("eval_risk_scale_bps"),
         )
         era_names = tuple(eras.keys())
 
@@ -1730,6 +1763,10 @@ def _write_phase1_report(result: dict[str, Any], path: Path) -> None:
         reason_str = "; ".join(info["reasons"]) if info["reasons"] else "all gates passed"
         lines.append(f"- `{arm}`: **{info['verdict']}** ({reason_str})")
 
+    scale = result.get("design", result).get("execution_config", {}).get("eval_risk_scale_bps")
+    if scale is not None:
+        applied, _ = resolve_roles(result["eval_mode"], "stock sizing", f"{scale} basis points")
+        lines += ["", f"Registered `eval_risk_scale_bps={scale}`. Evaluation uses {applied}."]
     lines += [
         "",
         "## Effective Funded Policies",
@@ -1807,7 +1844,7 @@ def _write_phase1_report(result: dict[str, Any], path: Path) -> None:
         import json
 
         fields = ("design", "reservation_id", "params_hash", "dataset_hashes", "quote_hashes", "pack_ledger_path_sha256",
-                  "git_sha", "study_s", "alpha_s", "zero_cross_account_hedging", "primary_base")
+                  "git_sha", "study_s", "alpha_s", "prior_trials_total", "zero_cross_account_hedging", "primary_base")
         lines += [
             "", "## Registration and unrounded comparisons", "", "```json",
             json.dumps({k: result[k] for k in fields}, sort_keys=True, indent=2, allow_nan=False), "```",
