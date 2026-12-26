@@ -18,7 +18,7 @@ from typing import Any, Callable
 
 import numpy as np
 
-from . import stats, tbbo
+from . import stats, studies, tbbo
 from .data import RESEARCH, BarGrid, QuarantineError
 from .fleet_sim import (
     FleetPolicy,
@@ -40,7 +40,7 @@ from .optimizer import (
 from .registry import MAX_BOOTSTRAP_INDEX_BYTES, PRIOR_MNQ_TRIALS, Phase1Registry, alpha_for_study, min_bootstrap_for_study, params_digest
 from .signals import build_events, compute_yardstick
 from .sim_core import _V9
-from .studies import MEASURED_1, _leg_slip_arrays, one_micro_trades
+from .studies import _leg_slip_arrays, one_micro_trades
 
 LUCID = load_firm_spec("lucidpro_50k_dll_off.json")
 MAX_EXIT_M = 1365  # 15:45 CT flat on a 1380-minute CME session starting at 17:00 CT
@@ -89,6 +89,21 @@ SCENARIOS: dict[str, dict[str, Any]] = {
     "measured_1": {"eval_fee": LUCID_STANDARD_FEE, "rt_fee": 1.0, "slip_ticks": 0.0, "friction": "measured_1", "half_edge": False, "stop_first": True},
     "target_first": {"eval_fee": LUCID_STANDARD_FEE, "rt_fee": 1.0, "slip_ticks": 0.0, "half_edge": False, "stop_first": False},
 }
+
+
+def __getattr__(name):
+    if name == "MEASURED_1":
+        return studies.MEASURED_1
+    raise AttributeError(name)
+
+
+def phase1_ruin_ok(cell: Mapping, scenario: str) -> bool:
+    cap = 0.0002 if scenario in ("base", "target_first", "delay_base", "delay_symmetric") else 0.001
+    return 0 <= cell["p_ruin"] <= cap and cell["p_ruin"] <= cell["incumbent_p_ruin"] <= 1
+
+
+def phase1_outlay_ok(cell: Mapping) -> bool:
+    return 0 <= cell["worst5_outlay"] <= 5000.0
 
 
 def lucid_phase1_policy(
@@ -555,7 +570,7 @@ def price_phase1_tape(
         timed_vec = entry_vec
         stop_vec = entry_vec
     elif friction_mode == "measured_1":
-        e_arr, t_arr, s_arr = _leg_slip_arrays(MEASURED_1)
+        e_arr, t_arr, s_arr = _leg_slip_arrays(studies.MEASURED_1)
         entry_vec = np.zeros(max_code + 1, dtype=np.float64)
         timed_vec = np.zeros(max_code + 1, dtype=np.float64)
         stop_vec = np.zeros(max_code + 1, dtype=np.float64)
@@ -1239,7 +1254,7 @@ def _write_phase1_report(result: dict[str, Any], path: Path) -> None:
     ]
     measured_lines = _summary_rows("measured_1")
     if measured_lines:
-        e_arr, t_arr, s_arr = _leg_slip_arrays(MEASURED_1)
+        e_arr, t_arr, s_arr = _leg_slip_arrays(studies.MEASURED_1)
         lines += [
             "",
             "## Measured Archive Slippage Summary (`measured_1`, Jan–May 2026 pre-holdout archive; non-VORB generic sleeves use VBreak2 intraday proxy)",
@@ -1248,7 +1263,7 @@ def _write_phase1_report(result: dict[str, Any], path: Path) -> None:
                 f"Diagnostic 1-micro archive slippage at `main_block` "
                 f"(VORB `{e_arr[2]:.2f} / {t_arr[2]:.2f} / {s_arr[2]:.2f}`, "
                 f"VBreak2 & generic proxy `{e_arr[3]:.2f} / {t_arr[3]:.2f} / {s_arr[3]:.2f}` "
-                f"entry/timed/stop ticks, `${MEASURED_1.fee:.2f}` RT fee; 5-month quote window, constant means, "
+                f"entry/timed/stop ticks, `${studies.MEASURED_1.fee:.2f}` RT fee; 5-month quote window, constant means, "
                 "L1 depth extrapolation, does not establish live Gate D calibration)."
             ),
             "",

@@ -6,8 +6,8 @@ Treasury yields, dealer QQQ gamma/vanna/charm exposure, CME open interest, 1-min
 aligned 1-to-1 with `harness.data.BarGrid`.
 
 Causality guarantees:
-  1. Split firewall: refuses any date > 2023-12-31 when HARNESS_DEV_TRAIN=1, and refuses any date
-     > 2026-07-31 unconditionally (raising `QuarantineError`).
+  1. Split firewall: refuses data after 2021 in Pass 1, after 2023 in full development, and after
+     2026-07-31 unconditionally. Checks Parquet footers before loading rows.
   2. Daily causality guarantee: asserts every `prior_*_eod_date < date`, and enforces explicit
      `prior_*_pub_date < date` (with `prior_*_eod_date < prior_*_pub_date`) for next-morning
      publications (`rate_sofr`, `cme_*`) so bond holidays and exchange closures cannot leak.
@@ -18,8 +18,8 @@ Causality guarantees:
 """
 from __future__ import annotations
 
-from collections.abc import Sequence
-import os
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -54,30 +54,32 @@ MINUTE_CONTEXT_SPECS: dict[str, tuple[str, str, str, int, tuple[str, ...]]] = {
 }
 
 
-def context_root(*, dev_train: bool | None = None, context_dir: str | Path | None = None) -> Path:
-    """Resolve the active context directory, strictly refusing dev_train=False when HARNESS_DEV_TRAIN=1."""
-    env_train = os.environ.get("HARNESS_DEV_TRAIN") == "1"
-    if env_train and dev_train is False:
-        raise PermissionError("Cannot set dev_train=False while HARNESS_DEV_TRAIN=1")
+@contextmanager
+def development_only(*, pass1_only: bool | None = None) -> Iterator[None]:
+    """Pin callbacks to staged development data without changing archive-friction permissions."""
+    horizon = data.research_horizon(dev_train=True, pass1_only=pass1_only)
+    token = data._development_horizon.set(horizon)
+    try:
+        yield
+    finally:
+        data._development_horizon.reset(token)
+
+
+def context_root(*, dev_train: bool | None = None, dev_only: bool = False,
+                 context_dir: str | Path | None = None) -> Path:
+    horizon = data.research_horizon(dev_train=dev_train, dev_only=dev_only)
+    root = datasets.context_dir(dev_train=horizon != data.RESEARCH)
     if context_dir is not None:
+        if (dev_only or data._development_horizon.get() is not None) and Path(context_dir) != root:
+            raise PermissionError("Cannot override staged development context directory")
         return Path(context_dir)
-    use_train = env_train if dev_train is None else bool(dev_train)
-    return datasets.context_dir(dev_train=use_train)
+    return root
 
 
-def _max_allowed_date(*, dev_train: bool | None = None) -> str:
-    env_train = os.environ.get("HARNESS_DEV_TRAIN") == "1"
-    if env_train and dev_train is False:
-        raise PermissionError("Cannot set dev_train=False while HARNESS_DEV_TRAIN=1")
-    use_train = env_train if dev_train is None else bool(dev_train)
-    return data.TRAIN_CUTOFF[0] if use_train else data.RESEARCH[0]
-
-
-def _enforce_date_cutoff(dates: pd.Series, label: str, *, dev_train: bool | None = None) -> None:
+def _enforce_date_cutoff(dates: pd.Series, label: str, limit: str) -> None:
     if not len(dates):
         return
     max_d = str(dates.astype(str).str.slice(0, 10).max())
-    limit = _max_allowed_date(dev_train=dev_train)
     if max_d > limit:
         raise data.QuarantineError(f"{label}: newest date {max_d} exceeds allowed cutoff {limit}")
 
@@ -91,20 +93,7 @@ _PUB_DATE_GUARDS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
 )
 
 
-def load_daily_context(
-    grid: data.BarGrid,
-    *,
-    dev_train: bool | None = None,
-    context_dir: str | Path | None = None,
-) -> pd.DataFrame:
-    """Load `daily_context.parquet` aligned 1-to-1 with `grid.dates`, enforcing causality and truncation masking."""
-    root = context_root(dev_train=dev_train, context_dir=context_dir)
-    path = root / "daily_context.parquet"
-    if not path.is_file():
-        raise FileNotFoundError(f"Missing daily context file: {path}")
-    df = pd.read_parquet(path)
-    _enforce_date_cutoff(df["date"], str(path), dev_train=dev_train)
-
+def _check_daily_publication(df: pd.DataFrame, path: Path) -> None:
     for col in df.columns:
         if col.startswith("prior_") and (col.endswith("_eod_date") or col.endswith("_pub_date")):
             valid = df[col].notna()
@@ -132,6 +121,26 @@ def load_daily_context(
             if not (df.loc[both, eod_col].astype(str) < df.loc[both, pub_col].astype(str)).all():
                 raise ValueError(f"Invalid publication ordering in {path}: {eod_col} >= {pub_col}")
 
+
+def load_daily_context(
+    grid: data.BarGrid,
+    *,
+    dev_train: bool | None = None,
+    dev_only: bool = False,
+    context_dir: str | Path | None = None,
+) -> pd.DataFrame:
+    """Load `daily_context.parquet` aligned 1-to-1 with `grid.dates`, enforcing causality and truncation masking."""
+    root = context_root(dev_train=dev_train, dev_only=dev_only, context_dir=context_dir)
+    path = root / "daily_context.parquet"
+    if not path.is_file():
+        raise FileNotFoundError(f"Missing daily context file: {path}")
+    horizon = data.research_horizon(dev_train=dev_train, dev_only=dev_only)
+    check_context_bounds(path, horizon)
+    df = pd.read_parquet(path)
+    _enforce_date_cutoff(df["date"], str(path), horizon[0])
+
+    _check_daily_publication(df, path)
+    df["date"] = df["date"].astype(str).str.slice(0, 10)
     df = df.drop_duplicates("date", keep="last").set_index("date")
     aligned = df.reindex(grid.dates).reset_index().rename(columns={"index": "date"})
 
@@ -166,12 +175,70 @@ def _to_naive_ct_bar_close(ts: pd.Series, tz_name: str, shift_min: int) -> pd.Se
     return s
 
 
+_PRE2019_FILE = "nq_pre2019_ohlcv_1m.parquet"
+_PRE2019_LIMIT = ("2018-12-31", "2019-01-01T00:00:00Z")
+
+
+def _minute_spec(path: Path) -> tuple[str, str, int]:
+    if path.name == _PRE2019_FILE:
+        return "ts_ct", "CT", 1
+    spec = MINUTE_CONTEXT_SPECS.get(path.stem)
+    if spec is None or spec[0] != path.name:
+        raise ValueError(f"Unrecognized context file: {path.name}")
+    return spec[1:4]
+
+
+def check_context_bounds(path: Path, horizon: tuple[str, str]) -> None:
+    """Check both supplied dates and the session implied by the actual bar-close timestamp."""
+    if path.name == "daily_context.parquet":
+        data.check_parquet_bounds(path, horizon, date_col="date")
+        return
+    time_col, zone, shift = _minute_spec(path)
+    pre2019 = path.name == _PRE2019_FILE
+    data.check_parquet_bounds(
+        path, _PRE2019_LIMIT if pre2019 else horizon, date_col="trade_date" if pre2019 else "date",
+        time_col=time_col, source_zone=TZ_ET if zone == "ET" else TZ_CT, timestamp_mode="open" if shift else "close",
+    )
+
+
+def extract_pass1_context() -> dict[str, str]:
+    """Re-slice each verified layer by both its date and its actual session, retaining all warm-up rows."""
+    sources = datasets.verified_context_hashes(dev_train=True, pass1_only=False)
+    if not sources:
+        raise ValueError("Missing verified development context")
+    src = datasets.context_dir(dev_train=True, pass1_only=False)
+    dst = datasets.context_dir(dev_train=True, pass1_only=True)
+    limit = data.PASS1_CUTOFF[0]
+    entries = []
+    for name in sources:
+        path = src / name
+        df = pd.read_parquet(path)
+        date_col = "trade_date" if name == _PRE2019_FILE else "date"
+        keep = df[date_col].astype(str).str.slice(0, 10) <= limit
+        if name == "daily_context.parquet":
+            _check_daily_publication(df, path)
+        else:
+            column, zone, shift = _minute_spec(path)
+            closed = _to_naive_ct_bar_close(df[column], zone, shift)
+            days = data._closed_local_trading_days(closed, data.load_calendar("cme_equity_index"))
+            keep &= closed.notna() & (days <= np.datetime64(limit, "D").astype(np.int64))
+        out = df.loc[keep].copy()
+        # A sliced categorical column still carries the dictionary of discarded rows.
+        for column in out.select_dtypes(include="category"):
+            out[column] = out[column].cat.remove_unused_categories()
+        digest = data._write_parquet_atomic(out, dst / name)
+        entries.append(f"{digest}  {name}")
+    data._publish_manifest(dst / "MANIFEST.sha256", entries)
+    return datasets.verified_context_hashes(dev_train=True, pass1_only=True)
+
+
 def load_minute_context(
     grid: data.BarGrid,
     name: str,
     columns: Sequence[str] | None = None,
     *,
     dev_train: bool | None = None,
+    dev_only: bool = False,
     context_dir: str | Path | None = None,
 ) -> dict[str, np.ndarray]:
     """Load a 1-minute context feed aligned to `grid` (`[nd, 1381]`), masking non-finite `grid.C` cells."""
@@ -179,14 +246,16 @@ def load_minute_context(
         raise ValueError(f"Unknown minute context {name!r}; expected one of {sorted(MINUTE_CONTEXT_SPECS)}")
     fname, time_col, tz_name, shift_min, default_cols = MINUTE_CONTEXT_SPECS[name]
     cols = tuple(default_cols) if columns is None else tuple(columns)
-    root = context_root(dev_train=dev_train, context_dir=context_dir)
+    root = context_root(dev_train=dev_train, dev_only=dev_only, context_dir=context_dir)
     path = root / fname
     if not path.is_file():
         raise FileNotFoundError(f"Missing minute context file: {path}")
 
+    horizon = data.research_horizon(dev_train=dev_train, dev_only=dev_only)
+    check_context_bounds(path, horizon)
     read_cols = sorted({time_col, "date", *cols})
     df = pd.read_parquet(path, columns=read_cols)
-    _enforce_date_cutoff(df["date"], str(path), dev_train=dev_train)
+    _enforce_date_cutoff(df["date"], str(path), horizon[0])
 
     closed_ct = _to_naive_ct_bar_close(df[time_col], tz_name, shift_min)
     valid_ts = closed_ct.notna().to_numpy()
@@ -196,10 +265,10 @@ def load_minute_context(
     stamp = closed_ct[valid_ts].to_numpy().astype("datetime64[m]").astype(np.int64)
     day = (stamp - 1021) // 1440 + 1
     minute = stamp - 1020 - (day - 1) * 1440
-    limit_day = np.datetime64(_max_allowed_date(dev_train=dev_train), "D").astype(np.int64)
+    limit_day = np.datetime64(horizon[0], "D").astype(np.int64)
     if int(day.max()) > int(limit_day):
         bad_day = str(np.datetime64(int(day.max()), "D"))
-        raise data.QuarantineError(f"{path}: timestamp CME session {bad_day} exceeds cutoff {_max_allowed_date(dev_train=dev_train)}")
+        raise data.QuarantineError(f"{path}: timestamp CME session {bad_day} exceeds cutoff {horizon[0]}")
 
     day_idx = np.searchsorted(grid.days, day)
     in_bounds = (day_idx < len(grid.days)) & (minute >= 1) & (minute <= data.LAST_M)
@@ -221,12 +290,13 @@ def load_minute_context(
     return out
 
 
-def load_pre2019_nq_grid(*, context_dir: str | Path | None = None) -> data.BarGrid:
+def load_pre2019_nq_grid(*, dev_only: bool = False, context_dir: str | Path | None = None) -> data.BarGrid:
     """Load the 2010-2018 full-size NQ 1-minute BarGrid (strictly <= 2018-12-31) for extended validation."""
-    root = context_root(dev_train=None, context_dir=context_dir)
-    path = root / "nq_pre2019_ohlcv_1m.parquet"
+    root = context_root(dev_only=dev_only, context_dir=context_dir)
+    path = root / _PRE2019_FILE
     if not path.is_file():
         raise FileNotFoundError(f"Missing pre-2019 NQ file: {path}")
+    check_context_bounds(path, _PRE2019_LIMIT)
     df = pd.read_parquet(path, columns=["ts_ct", "open", "high", "low", "close", "volume", "trade_date"])
     max_d = str(pd.Series(df["trade_date"]).astype(str).max())
     if max_d > "2018-12-31":

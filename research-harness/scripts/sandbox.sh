@@ -3,7 +3,8 @@
 # Works from any research-harness checkout; keeps build/cache/data in HARNESS_STATE so the git repo stays clean.
 # Usage:
 #   scripts/sandbox.sh --mode=<quick|build|sweep|agent> [--phase phase1|phase2|phase3] [--allow-high-load] \
-#       [--worker-pack <pack>] [--dev-train] [--private-exam] [--agent-config-dir <dir>] [--agent-home <dir>] \
+#       [--worker-pack <pack>] [--dev-train [--pass1-only --mechanism <key> --params-json <design> [--unscored]]] \
+#       [--private-exam] [--agent-config-dir <dir>] [--agent-home <dir>] \
 #       [--hide-dir <dir>]... [--code-version <sha>] [--reserve-spec <json|path>] [--] <command...>
 set -euo pipefail
 
@@ -35,6 +36,10 @@ PHASE=phase1
 ALLOW_HIGH_LOAD=0
 WORKER_PACK=""
 DEV_TRAIN=0
+PASS1_ONLY=0
+FROZEN=0
+SCREEN=0
+CLAIM_ARGS=()
 PRIVATE_EXAM=0
 AGENT_CONFIG_DIR=""
 AGENT_HOME=""
@@ -72,6 +77,20 @@ while [[ $# -gt 0 ]]; do
             ;;
         --dev-train)
             DEV_TRAIN=1
+            shift
+            ;;
+        --pass1-only)
+            DEV_TRAIN=1
+            PASS1_ONLY=1
+            shift
+            ;;
+        --mechanism|--params-json)
+            [[ $# -ge 2 && -n "$2" && "$2" != --* ]] || { echo "ERROR: $1 requires a value" >&2; exit 2; }
+            CLAIM_ARGS+=("$1" "$2")
+            shift 2
+            ;;
+        --unscored)
+            CLAIM_ARGS+=("$1")
             shift
             ;;
         --private-exam)
@@ -165,6 +184,24 @@ if (( DEV_TRAIN == 1 )) && [[ "$MODE" != "agent" || "$PHASE" != "phase1" || -z "
     echo "ERROR: --dev-train requires --mode=agent --phase phase1 --worker-pack <pack>" >&2
     exit 2
 fi
+if (( DEV_TRAIN )); then
+    if (( ! PASS1_ONLY )); then
+        FROZEN=1
+    elif [[ "${5:-}" == "--screen-pass1" ]]; then
+        SCREEN=1
+    fi
+    if (( FROZEN || SCREEN )); then
+        if [[ $# != $((4 + SCREEN)) || "$1" != python3 || "$2" != -B || "$3" != -m || "$4" != harness.research_lab \
+            || -n "$AGENT_CONFIG_DIR" || -n "$AGENT_HOME" || -n "$CODE_VERSION" ]]; then
+            echo "ERROR: only the host-selected frozen evaluation is permitted" >&2
+            exit 2
+        fi
+    fi
+fi
+if (( ${#CLAIM_ARGS[@]} && (! PASS1_ONLY || SCREEN) )); then
+    echo "ERROR: claim arguments require --pass1-only discovery" >&2
+    exit 2
+fi
 if (( PRIVATE_EXAM == 1 )) && [[ "$MODE" != "sweep" || "$PHASE" != "phase1" ]]; then
     echo "ERROR: --private-exam requires --mode=sweep --phase phase1" >&2
     exit 2
@@ -176,6 +213,9 @@ fi
 
 if [[ -n "$WORKER_PACK" ]]; then
     PACK_DIR="$WS/packs/$WORKER_PACK"
+    for d in "$PACK_DIR" "$PACK_DIR/ledger" "$PACK_DIR/reports"; do
+        [[ ! -L "$d" ]] || { echo "ERROR: symlinked worker directory: $d" >&2; exit 2; }
+    done
     mkdir -p "$PACK_DIR" "$PACK_DIR/ledger" "$PACK_DIR/reports"
     WORKER_BUILD="$STATE/.build/workers/$WORKER_PACK"
     mkdir -p "$WORKER_BUILD/tmp" "$WORKER_BUILD/dotnet" "$WORKER_BUILD/numba" "$STATE/.locks"
@@ -291,7 +331,7 @@ if (( STATE_KB > 18 * 1024 * 1024 )); then
 fi
 
 # Revalidate clean committed code_version AFTER acquiring sweep lock so queue-wait edits cannot slip through.
-if [[ "$MODE" == "sweep" && -n "$CODE_VERSION" ]] && git -C "$WS" rev-parse --is-inside-work-tree </dev/null >/dev/null 2>&1; then
+if [[ "$MODE" == "sweep" && "$PRIVATE_EXAM" == 0 && -n "$CODE_VERSION" ]] && git -C "$WS" rev-parse --is-inside-work-tree </dev/null >/dev/null 2>&1; then
     LIVE_VER=$(PYTHONPATH="$WS/src" python3 -B -c 'from harness import studies; print(studies.code_version())' --phase "$PHASE" </dev/null)
     if [[ "$LIVE_VER" != "$CODE_VERSION" ]]; then
         echo "BLOCKED_CODE_DRIFT: code changed while awaiting sweep admission ($CODE_VERSION -> $LIVE_VER)" >&2
@@ -465,35 +505,99 @@ _add_mask() {
     fi
 }
 
+BACKTESTS_ROOTS=("/mnt/data/ats-strategies-backtests")
+if [[ -n "${HARNESS_BACKTESTS_DIR:-}" && "$HARNESS_BACKTESTS_DIR" != "/mnt/data/ats-strategies-backtests" ]]; then
+    BACKTESTS_ROOTS+=("$HARNESS_BACKTESTS_DIR")
+fi
+MARKET_DATA_ROOTS=("/mnt/data/market-data")
+if [[ -n "${MARKET_DATA_ROOT:-}" && "$MARKET_DATA_ROOT" != "/mnt/data/market-data" ]]; then
+    MARKET_DATA_ROOTS+=("$MARKET_DATA_ROOT")
+fi
+MARKET_DATA_HUBS=("/mnt/data/market-data/local")
+if [[ -n "${MARKET_DATA_HUB:-}" && "$MARKET_DATA_HUB" != "/mnt/data/market-data/local" ]]; then
+    MARKET_DATA_HUBS+=("$MARKET_DATA_HUB")
+fi
+if [[ -n "${MARKET_DATA_ROOT:-}" && "$MARKET_DATA_ROOT/local" != "/mnt/data/market-data/local" ]]; then
+    MARKET_DATA_HUBS+=("$MARKET_DATA_ROOT/local")
+fi
+
+# Resolve aliases before hiding the hub, including independently mounted external stores.
+RESOURCE_MASKS=()
+declare -A HIDDEN_DIRS=()
+_hide_directory() {
+    [[ -d "$1" ]] || return 0
+    local path
+    path=$(realpath -e "$1")
+    if [[ "$path" != / && -z "${HIDDEN_DIRS[$path]:-}" ]]; then
+        RESOURCE_MASKS+=(--tmpfs "$path")
+        HIDDEN_DIRS[$path]=1
+    fi
+}
+if (( ! PRIVATE_EXAM )); then
+    for root in "$STATE" "$DEFAULT_STATE"; do
+        # A read-only bind still sees records created after the sandbox starts.
+        if [[ -d "$root" && ! -d "$root/registry/private_exam" ]]; then
+            mkdir -p -m 700 "$root/registry/private_exam"
+        fi
+        _hide_directory "$root/registry/private_exam"
+    done
+    _hide_directory "$WS/registry/private_exam"
+fi
+if (( DEV_TRAIN )) || [[ "$MODE" == quick || ( "$MODE" == sweep && "$PRIVATE_EXAM" == 0 ) ]]; then
+    for hub in "${MARKET_DATA_HUBS[@]}"; do
+        _hide_directory "$hub/equities/alpaca"
+        _hide_directory "$hub/futures/cme-1s"
+        _hide_directory "$hub"
+    done
+    for root in "${MARKET_DATA_ROOTS[@]}"; do _hide_directory "$root"; done
+    for root in "${BACKTESTS_ROOTS[@]}"; do
+        _add_mask "$root/2026-12-08-per-future/data/bars/MNQ_m1.parquet"
+    done
+fi
+
+if (( FROZEN || SCREEN || PRIVATE_EXAM )); then
+    # Pack outputs change between passes. Pin the harness revision independently.
+    CODE_VERSION=$(git -C "$WS" log -1 --format=%H -- src configs scripts)
+    DIRTY=$(git -C "$WS" status --porcelain -uall -- src configs scripts)
+    if [[ -n "$DIRTY" || ! "$CODE_VERSION" =~ ^[0-9a-f]{40}$ ]]; then
+        echo "ERROR: frozen evaluations require clean committed harness code" >&2
+        exit 45
+    fi
+fi
+
 PHASE_BINDS=()
 if [[ -n "$WORKER_PACK" || "$MODE" == "sweep" ]]; then
     # Direct sandbox callers also need a verified registry, even without the worker launcher.
-    PHASE_INPUTS=$(PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B - --phase "$PHASE" "$MODE" "${RESERVE_SPEC:+reserved}" "$DEV_TRAIN" <<'PY'
+    PHASE_INPUTS=$(PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B - --phase "$PHASE" "$MODE" "${RESERVE_SPEC:+reserved}" "$DEV_TRAIN" "$PASS1_ONLY" "$PRIVATE_EXAM" <<'PY'
 import sys
 from harness.registry import PHASE_CONFIGS, Phase1Registry
 
-phase, mode, reserved, dev_train = sys.argv[2:]
+phase, mode, reserved, dev_train, pass1, private = sys.argv[2:]
+pass1 = pass1 == "1"
 Phase1Registry(phase=phase).init()
 for name in PHASE_CONFIGS:
     reg = Phase1Registry(phase=name)
     if reg.path.is_file():
         if name != phase:
             reg.verify_chain()
-        print(reg.path)
-if mode == "agent" and dev_train == "1":
+        if dev_train != "1":
+            print(reg.path)
+if dev_train == "1" or private == "1":
     from harness.datasets import train_data_paths, verified_context_hashes, verified_train_hashes
-    verified_train_hashes()
-    verified_context_hashes(dev_train=True)
-    for path in train_data_paths():
-        if path.is_file() and not path.is_symlink():
-            print(path)
-        else:
-            raise SystemExit(f"ERROR: missing or invalid dev_train dataset {path.name}")
-elif mode == "sweep" or (phase == "phase1" and mode in ("quick", "build")):
+    for first in ((True, False) if private == "1" else (pass1,)):
+        verified_train_hashes(pass1_only=first)
+        verified_context_hashes(dev_train=True, pass1_only=first)
+        for path in train_data_paths(pass1_only=first):
+            if path.is_file() and not path.is_symlink():
+                print(path)
+            else:
+                raise SystemExit(f"ERROR: missing or invalid dev_train dataset {path.name}")
+if mode == "sweep" or (phase == "phase1" and mode in ("quick", "build")):
     from harness.datasets import verified_context_hashes, verified_dataset_hashes, worker_data_paths
-    if mode == "sweep" and not reserved:
+    # The private owner verifies exam payloads only after development admission.
+    if mode == "sweep" and not reserved and private != "1":
         verified_dataset_hashes(phase)
-    if mode == "sweep" and phase != "phase3":
+    if mode == "sweep" and phase != "phase3" and private != "1":
         verified_context_hashes(dev_train=False)
     for path in worker_data_paths(phase):
         if path.is_file() and not path.is_symlink():
@@ -505,6 +609,11 @@ PY
     while IFS= read -r path; do
         PHASE_BINDS+=(--ro-bind "$path" "$path")
     done <<< "$PHASE_INPUTS"
+    if (( FROZEN || PRIVATE_EXAM )); then
+        FRONTIER="$STATE/registry/phase1_frontier.jsonl"
+        [[ -f "$FRONTIER" && ! -L "$FRONTIER" ]] || { echo "ERROR: missing phase1 frontier" >&2; exit 2; }
+        PHASE_BINDS+=(--ro-bind "$FRONTIER" "$FRONTIER")
+    fi
 fi
 
 if [[ -n "$WORKER_PACK" ]]; then
@@ -562,7 +671,7 @@ if [[ -n "$WORKER_PACK" ]]; then
 
     # Create parent dirs inside tmpfs /mnt/data and selectively RO-bind harness code & configs.
     # Exclude README.md in --dev-train mode so post-2023 pack summary tables stay strictly outside the sandbox.
-    BWRAP_ARGS+=(--dir "$WS" --dir "$WS/packs")
+    BWRAP_ARGS+=(--tmpfs "$WS" --dir "$WS/packs")
     _RO_SUBS=(src configs scripts PLAYBOOK.md)
     (( DEV_TRAIN == 0 )) && _RO_SUBS+=(README.md)
     for sub in "${_RO_SUBS[@]}"; do
@@ -575,14 +684,15 @@ if [[ -n "$WORKER_PACK" ]]; then
         BWRAP_ARGS+=(--ro-bind "$WS/packs/example_orb" "$WS/packs/example_orb")
         _record_exposed_dir "$WS/packs/example_orb"
     fi
-    if [[ -f "$WS/packs/DEV_TRAIN_PRIORS.md" ]]; then
-        BWRAP_ARGS+=(--ro-bind "$WS/packs/DEV_TRAIN_PRIORS.md" "$WS/packs/DEV_TRAIN_PRIORS.md")
+    PRIORS="$WS/packs/DEV_TRAIN_PRIORS.md"
+    (( PASS1_ONLY )) && PRIORS="$WS/packs/DEV_TRAIN_PASS1_PRIORS.md"
+    if (( DEV_TRAIN )); then
+        _add_mask "$WS/src/harness/_post2023_archive_fixtures.json"
+        _hide_directory "$WS/src/harness/__pycache__"
+        [[ -f "$PRIORS" && ! -L "$PRIORS" ]] || { echo "ERROR: missing pass-specific priors" >&2; exit 2; }
     fi
-
-    # Read-only academic papers DB (queried via query_papers_ro.py using immutable=1).
-    ACAD_DB="${ACADEMIC_PAPERS_DB:-$REAL_HOME/git/academic-papers/rag/academic.db}"
-    if [[ -f "$ACAD_DB" ]]; then
-        BWRAP_ARGS+=(--ro-bind "$ACAD_DB" "$ACAD_DB")
+    if [[ -f "$PRIORS" ]]; then
+        BWRAP_ARGS+=(--ro-bind "$PRIORS" "$PRIORS")
     fi
 
     # State allowlist: fresh tmpfs over $STATE (or its data/inputs/registry subdirs if $STATE == $WS)
@@ -602,14 +712,37 @@ if [[ -n "$WORKER_PACK" ]]; then
         --dir "$STATE/.build"
         --tmpfs "$STATE/.build/workers"
         --dir "$WORKER_BUILD"
-        --bind "$TMP_BIND" "$TMP_BIND"
-        --bind "$DOTNET_HOME_BIND" "$DOTNET_HOME_BIND"
-        --bind "$NUMBA_BIND" "$NUMBA_BIND"
     )
-    _record_exposed_dir "$TMP_BIND"
-    _record_exposed_dir "$DOTNET_HOME_BIND"
-    _record_exposed_dir "$NUMBA_BIND"
-    if [[ -f "$STATE/inputs/execution_physics.json" ]]; then
+    if (( FROZEN || SCREEN )); then
+        BWRAP_ARGS+=(--dir "$TMP_BIND" --dir "$DOTNET_HOME_BIND" --dir "$NUMBA_BIND")
+    else
+        BWRAP_ARGS+=(
+            --bind "$TMP_BIND" "$TMP_BIND"
+            --bind "$DOTNET_HOME_BIND" "$DOTNET_HOME_BIND"
+            --bind "$NUMBA_BIND" "$NUMBA_BIND"
+        )
+        _record_exposed_dir "$TMP_BIND"
+        _record_exposed_dir "$DOTNET_HOME_BIND"
+        _record_exposed_dir "$NUMBA_BIND"
+    fi
+    if (( DEV_TRAIN )); then
+        ACAD_DB="$STATE/inputs/academic_pre2024.db"
+        (( PASS1_ONLY )) && ACAD_DB="$STATE/inputs/academic_pre2022.db"
+        if [[ -n "${ACADEMIC_PAPERS_DB:-}" && "$ACADEMIC_PAPERS_DB" != "$ACAD_DB" ]]; then
+            _add_mask "$ACADEMIC_PAPERS_DB"
+        fi
+        if [[ ! -f "$ACAD_DB" || -L "$ACAD_DB" || ! -f "$ACAD_DB.sha256" || -L "$ACAD_DB.sha256" ]] \
+            || [[ "$(cd "$STATE/inputs" && sha256sum "${ACAD_DB##*/}")" != "$(<"$ACAD_DB.sha256")" ]]; then
+            echo "ERROR: missing or mismatched literature snapshot $ACAD_DB" >&2
+            exit 2
+        fi
+    else
+        ACAD_DB="${ACADEMIC_PAPERS_DB:-$REAL_HOME/git/academic-papers/rag/academic.db}"
+    fi
+    if [[ -f "$ACAD_DB" ]]; then
+        BWRAP_ARGS+=(--ro-bind "$ACAD_DB" "$ACAD_DB")
+    fi
+    if (( ! DEV_TRAIN )) && [[ -f "$STATE/inputs/execution_physics.json" ]]; then
         BWRAP_ARGS+=(--ro-bind "$STATE/inputs/execution_physics.json" "$STATE/inputs/execution_physics.json")
     fi
     BWRAP_ARGS+=("${PHASE_BINDS[@]}")
@@ -618,8 +751,7 @@ if [[ -n "$WORKER_PACK" ]]; then
         BWRAP_ARGS+=(--bind "$STATE/registry/private_exam" "$STATE/registry/private_exam")
     fi
 
-    if [[ "$MODE" == "agent" ]]; then
-        # Stage 1 (agent): pack directory is RW; zero real bars unless explicit Phase-1 --dev-train (2019-2023 only).
+    if [[ "$MODE" == "agent" && "$FROZEN" == 0 && "$SCREEN" == 0 ]]; then
         RESOLV_TARGET=$(readlink -f /etc/resolv.conf 2>/dev/null || true)
         if [[ -n "$RESOLV_TARGET" && -f "$RESOLV_TARGET" && "$RESOLV_TARGET" == /run/* ]]; then
             BWRAP_ARGS+=(--ro-bind "$RESOLV_TARGET" "$RESOLV_TARGET")
@@ -628,13 +760,17 @@ if [[ -n "$WORKER_PACK" ]]; then
         _record_exposed_dir "$PACK_DIR"
         NET_FLAGS=(--unshare-pid --die-with-parent)
     else
-        # Stage 2 (quick/build/sweep): network isolated; approved dev slices ONLY (RO); strategy RO during sweep!
-        if [[ "$MODE" == "sweep" ]]; then
+        if [[ "$MODE" == "sweep" ]] || (( SCREEN || FROZEN )); then
             BWRAP_ARGS+=(
                 --ro-bind "$PACK_DIR" "$PACK_DIR"
                 --bind "$PACK_DIR/ledger" "$PACK_DIR/ledger"
                 --bind "$PACK_DIR/reports" "$PACK_DIR/reports"
             )
+            if (( FROZEN )); then
+                RECEIPT="$PACK_DIR/DEV_ADMISSION_RECEIPT.json"
+                [[ ! -e "$RECEIPT" && ! -L "$RECEIPT" ]] || { echo "ERROR: existing development receipt" >&2; exit 2; }
+                BWRAP_ARGS+=(--bind "$RECEIPT" "$RECEIPT")
+            fi
         else
             BWRAP_ARGS+=(--bind "$PACK_DIR" "$PACK_DIR")
         fi
@@ -648,6 +784,14 @@ if [[ -n "$WORKER_PACK" ]]; then
     ACTIVE_AH_CANON=""
     [[ -n "$AGENT_CONFIG_DIR" ]] && ACTIVE_AC_CANON=$(realpath -m "$AGENT_CONFIG_DIR" 2>/dev/null || printf '%s' "$AGENT_CONFIG_DIR")
     [[ -n "$AGENT_HOME" ]] && ACTIVE_AH_CANON=$(realpath -m "$AGENT_HOME" 2>/dev/null || printf '%s' "$AGENT_HOME")
+    if (( DEV_TRAIN )); then
+        for d in "$ACTIVE_AC_CANON" "$ACTIVE_AH_CANON"; do
+            if [[ -n "$d" && "$d" != "$WORKER_BUILD"/auth.*/* ]]; then
+                echo "ERROR: --dev-train only admits launcher-staged credentials" >&2
+                exit 2
+            fi
+        done
+    fi
 
     _WORKER_HIDE_CANDIDATES=()
     for d in "${INCOMING_CRED_ROOTS[@]}" "${HIDE_DIRS[@]}"; do
@@ -757,7 +901,6 @@ if [[ -n "$WORKER_PACK" ]]; then
             CLAUDE_CODE_DISABLE_AUTO_MEMORY=1
             HARNESS_AGENT_CONCURRENCY="$AGENT_CONCURRENCY"
         )
-        (( DEV_TRAIN == 1 )) && CLEAN_ENV+=(HARNESS_DEV_TRAIN=1)
         if [[ -n "$AGENT_CONFIG_DIR" ]]; then
             CLEAN_ENV+=(
                 CLAUDE_CONFIG_DIR="$AGENT_CONFIG_DIR"
@@ -768,20 +911,67 @@ if [[ -n "$WORKER_PACK" ]]; then
         fi
     fi
 
+    (( PRIVATE_EXAM )) && CLEAN_ENV+=(HARNESS_PRIVATE_EXAM=1)
     if [[ "$MODE" == "agent" ]]; then
-        exec systemd-run --user --scope --quiet \
-            -p "CPUQuota=${AGENT_CPU_QUOTA:-400%}" \
-            -p CPUWeight=10 \
-            -p "RuntimeMaxSec=${LIMIT}" \
-            -p "MemoryHigh=${AGENT_MEM_HIGH:-6G}" \
-            -p "MemoryMax=${AGENT_MEM_MAX:-8G}" \
-            -p MemorySwapMax=0 \
-            nice -n 16 ionice -c 3 \
-            bwrap "${BWRAP_ARGS[@]}" "${QUARANTINE_MASKS[@]}" \
-                --chdir "$PACK_DIR" \
-                "${NET_FLAGS[@]}" \
-                -- \
-            "${CLEAN_ENV[@]}" "$@"
+        AGENT_CWD="$PACK_DIR"
+        AGENT_SCOPE=(systemd-run --user --scope --quiet
+            -p "CPUQuota=$AGENT_CPU_QUOTA" -p CPUWeight=10 -p "RuntimeMaxSec=$LIMIT"
+            -p "MemoryHigh=$AGENT_MEM_HIGH" -p "MemoryMax=$AGENT_MEM_MAX" -p MemorySwapMax=0
+            nice -n 16 ionice -c 3)
+        if (( DEV_TRAIN )); then
+            _frontier() {
+                # Host-side claim checks load the active grids and share the agent's resource tier.
+                "${AGENT_SCOPE[@]}" env PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" HARNESS_PASS1_ONLY="$PASS1_ONLY" \
+                    HARNESS_CODE_VERSION="$CODE_VERSION" OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
+                    NUMBA_NUM_THREADS="$AGENT_NUMBA_THREADS" python3 -B -P -m harness.phase1_frontier "$@" </dev/null
+            }
+            ACTION=claim
+            if (( FROZEN || SCREEN )); then
+                ACTION=screen
+                (( FROZEN )) && ACTION=consume
+                AGENT_CWD="$WS"
+                CLEAN_ENV+=(PYTHONSAFEPATH=1 PATH=/usr/local/bin:/usr/bin:/bin
+                    HARNESS_FROZEN_VALIDATION_MANIFEST="$PACK_DIR/FREEZE_TRANSITION.json")
+            fi
+            PENDING_SIG=0
+            trap 'PENDING_SIG=130' INT
+            trap 'PENDING_SIG=143' TERM
+            CLAIM_ID=$(trap '' INT TERM; _frontier "$ACTION" "$PACK_DIR" "${CLAIM_ARGS[@]}")
+            _finish_dispatch() {
+                local rc="$1"
+                trap '' INT TERM
+                if (( SCREEN && rc == 0 )); then
+                    _frontier freeze "$PACK_DIR"
+                else
+                    _frontier finish "$PACK_DIR" --claim-id "$CLAIM_ID" --exit-code "$rc"
+                fi
+            }
+            trap '_finish_dispatch "$?"' EXIT
+            if (( FROZEN )); then
+                (set -o noclobber; : > "$RECEIPT")
+            fi
+            CLEAN_ENV+=(HARNESS_DEV_TRAIN=1 HARNESS_PASS1_ONLY="$PASS1_ONLY"
+                HARNESS_CLAIM_ID="$CLAIM_ID" PYTHONPATH="$WS/src")
+        fi
+        AGENT_CMD=("${AGENT_SCOPE[@]}" bwrap "${BWRAP_ARGS[@]}" "${QUARANTINE_MASKS[@]}" "${RESOURCE_MASKS[@]}"
+            --chdir "$AGENT_CWD" "${NET_FLAGS[@]}" -- "${CLEAN_ENV[@]}" "$@")
+        if (( ! DEV_TRAIN )); then
+            exec "${AGENT_CMD[@]}"
+        fi
+        (( PENDING_SIG == 0 )) || exit "$PENDING_SIG"
+        "${AGENT_CMD[@]}" <&0 &
+        AGENT_PID=$!
+        _interrupt_dispatch() {
+            trap '' INT TERM
+            kill -TERM "$AGENT_PID" 2>/dev/null || true
+            wait "$AGENT_PID" || true
+            exit "$1"
+        }
+        trap '_interrupt_dispatch 130' INT
+        trap '_interrupt_dispatch 143' TERM
+        (( PENDING_SIG == 0 )) || _interrupt_dispatch "$PENDING_SIG"
+        wait "$AGENT_PID"
+        exit $?
     elif [[ "$MODE" == "sweep" && -n "$RESERVE_SPEC" ]]; then
         # Capture INT/TERM before reservation creation so any handoff-window signal still reconciles RES_ID.
         PENDING_SIG=0
@@ -880,7 +1070,7 @@ PY
         done
 
         _run_supervised_sweep finalize_reserved_sweep \
-            bwrap "${BWRAP_ARGS[@]}" "${QUARANTINE_MASKS[@]}" \
+            bwrap "${BWRAP_ARGS[@]}" "${QUARANTINE_MASKS[@]}" "${RESOURCE_MASKS[@]}" \
                 --chdir "$WS" \
                 "${NET_FLAGS[@]}" \
                 -- \
@@ -888,7 +1078,7 @@ PY
         exit $?
     elif [[ "$MODE" == "sweep" ]]; then
         _run_supervised_sweep "" \
-            bwrap "${BWRAP_ARGS[@]}" "${QUARANTINE_MASKS[@]}" \
+            bwrap "${BWRAP_ARGS[@]}" "${QUARANTINE_MASKS[@]}" "${RESOURCE_MASKS[@]}" \
                 --chdir "$WS" \
                 "${NET_FLAGS[@]}" \
                 -- \
@@ -903,7 +1093,7 @@ PY
             -p MemoryMax=8G \
             -p MemorySwapMax=0 \
             nice -n 19 ionice -c 3 \
-            bwrap "${BWRAP_ARGS[@]}" "${QUARANTINE_MASKS[@]}" \
+            bwrap "${BWRAP_ARGS[@]}" "${QUARANTINE_MASKS[@]}" "${RESOURCE_MASKS[@]}" \
                 --chdir "$WS" \
                 "${NET_FLAGS[@]}" \
                 -- \
@@ -912,20 +1102,6 @@ PY
 fi
 
 # Default (non-worker-pack) mode: backward-compatible kernel quarantine + resource caps.
-BACKTESTS_ROOTS=("/mnt/data/ats-strategies-backtests")
-if [[ -n "${HARNESS_BACKTESTS_DIR:-}" && "$HARNESS_BACKTESTS_DIR" != "/mnt/data/ats-strategies-backtests" ]]; then
-    BACKTESTS_ROOTS+=("$HARNESS_BACKTESTS_DIR")
-fi
-MARKET_DATA_ROOTS=("/mnt/data/market-data")
-if [[ -n "${MARKET_DATA_ROOT:-}" && "$MARKET_DATA_ROOT" != "/mnt/data/market-data" ]]; then
-    MARKET_DATA_ROOTS+=("$MARKET_DATA_ROOT")
-fi
-MARKET_DATA_HUBS=("/mnt/data/market-data/local")
-if [[ -n "${MARKET_DATA_HUB:-}" && "$MARKET_DATA_HUB" != "/mnt/data/market-data/local" ]]; then
-    MARKET_DATA_HUBS+=("$MARKET_DATA_HUB")
-elif [[ -n "${MARKET_DATA_ROOT:-}" && "$MARKET_DATA_ROOT/local" != "/mnt/data/market-data/local" ]]; then
-    MARKET_DATA_HUBS+=("$MARKET_DATA_ROOT/local")
-fi
 shopt -s nullglob
 for md_root in "${MARKET_DATA_ROOTS[@]}"; do
     for f in \
@@ -953,7 +1129,7 @@ for md_hub in "${MARKET_DATA_HUBS[@]}"; do
             "$md_hub"/futures/ninjatrader-1m/bars/*_m1.parquet \
             "$md_hub"/futures/ninjatrader-1m/bars/*_Minute1_*.csv
         do
-            if [[ -f "$f" && "$(basename "$f")" != "MNQ_m1.parquet" ]]; then
+            if [[ -f "$f" ]]; then
                 _add_mask "$f"
             fi
         done
@@ -970,13 +1146,13 @@ do
 done
 for root in "${BACKTESTS_ROOTS[@]}"; do
     _add_mask "$root/2026-12-03-regime-research/data/bars2/NQ_m1.parquet"
-    if [[ "$MODE" == "sweep" ]]; then
+    if [[ "$MODE" == "sweep" || "$MODE" == "quick" ]]; then
         for f in \
             "$root"/2026-12-08-per-future/data/bars/*_m1.parquet \
             "$root"/2026-12-08-per-future/data/bars/*_Minute1_*.csv \
             "$root"/2026-11-24-replication/_data/*_1min.csv
         do
-            if [[ -f "$f" && "$(basename "$f")" != "MNQ_m1.parquet" ]]; then
+            if [[ -f "$f" ]]; then
                 _add_mask "$f"
             fi
         done
@@ -1042,7 +1218,7 @@ for wroot in "$DEFAULT_STATE" "$WS"; do
     fi
 done
 GEN_BWRAP_ARGS+=(
-    "${QUARANTINE_MASKS[@]}"
+    "${QUARANTINE_MASKS[@]}" "${RESOURCE_MASKS[@]}"
     --chdir "$WS"
     --unshare-net
     --unshare-pid
@@ -1051,7 +1227,7 @@ GEN_BWRAP_ARGS+=(
 )
 
 GEN_ENV=(
-    env
+    env -u HARNESS_PRIVATE_EXAM -u HARNESS_PASS1_ONLY -u HARNESS_DEV_TRAIN
     HARNESS_STATE="$STATE"
     HARNESS_PHASE="$PHASE"
     HARNESS_CODE_VERSION="$CODE_VERSION"
@@ -1070,6 +1246,7 @@ GEN_ENV=(
     TMPDIR="$TMP_BIND"
 )
 
+(( PRIVATE_EXAM )) && GEN_ENV+=(HARNESS_PRIVATE_EXAM=1)
 if [[ "$MODE" == "sweep" ]]; then
     _run_supervised_sweep "" bwrap "${GEN_BWRAP_ARGS[@]}" "${GEN_ENV[@]}" "$@"
     exit $?

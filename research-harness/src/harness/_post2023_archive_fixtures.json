@@ -1,0 +1,56 @@
+{
+  "SPD032_PUBLISHED": {
+    "fixed_clock": {
+      "N": 96,
+      "future_entry_k": 95,
+      "future_cover_k": 96,
+      "p95_abs_round_trip_ticks": 13.25
+    },
+    "vorb_l1_coverage": [
+      {
+        "basis": "raw",
+        "size": 5,
+        "k_671ms": 31,
+        "k_529_5ms": 23,
+        "k_paired": 11,
+        "N": 87
+      },
+      {
+        "basis": "last_print",
+        "size": 5,
+        "k_671ms": 16,
+        "k_529_5ms": 16,
+        "k_paired": 4,
+        "N": 87
+      }
+    ]
+  },
+  "SPD011_PUBLISHED": {
+    "N": 90,
+    "filled_k": 48,
+    "filled_market_pnl_ticks": 19.67,
+    "missed_market_pnl_ticks": 112.88,
+    "missed_to_filled_ratio": 5.74
+  },
+  "MEASURED_1": {
+    "fee": 1.0,
+    "vorb_ticks": 6.85,
+    "vbreak2_ticks": 1.71,
+    "vorb_timed_ticks": 0.57,
+    "vbreak2_timed_ticks": 2.73,
+    "vorb_stop_ticks": 0.0,
+    "vbreak2_stop_ticks": 0.22
+  },
+  "MEASURED_6": {
+    "fee": 1.0,
+    "vorb_ticks": 7.52,
+    "vbreak2_ticks": 2.18,
+    "vorb_timed_ticks": 0.89,
+    "vbreak2_timed_ticks": 3.02,
+    "vorb_stop_ticks": 0.39,
+    "vbreak2_stop_ticks": 0.55
+  },
+  "VORB_P90": 26,
+  "MEASURED_1_VORB_LOW": 1.8,
+  "MEASURED_1_VORB_HIGH": 11.8
+}

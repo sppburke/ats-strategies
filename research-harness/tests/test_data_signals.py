@@ -4,18 +4,20 @@ Run from the workspace root: scripts/sandbox.sh --mode=build -- python3 tests/te
 """
 import calendar
 import datetime as dt
+import os
 import sys
 import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 
-from harness import data, signals
+from harness import context, data, datasets, signals
 
 # (session, minute) bars missing from random_grid: an S6 stamp, a cash bar, a 17:01 bar that is also VORB's reference.
 GAPS = ((126, 118), (128, 1000), (130, 1))
@@ -168,7 +170,72 @@ class LoaderTest(unittest.TestCase):
     def test_nt_modes(self):
         closes = ['2025-08-29 10:00', '2026-07-31 10:00', '2026-08-03 10:00', '2026-12-08 16:00', '2026-12-08 17:01']
         self.assertEqual(self.nt('parity', closes).dates, ['2025-08-29', '2026-07-31', '2026-08-03', '2026-12-08'])
-        self.assertEqual(self.nt('research', closes).dates, ['2026-07-31'])
+        with self.assertRaises(data.QuarantineError):
+            self.nt('research', closes)
+        self.assertEqual(self.nt('research', closes[:2]).dates, ['2026-07-31'])
+
+    def test_research_never_falls_back_to_raw_or_reads_unbounded_payload(self):
+        stamps = pd.to_datetime(['2026-07-31 08:30', '2026-07-31 17:01'])
+        path = self.write('time', stamps)
+        with mock.patch.object(data, 'NT_BACKADJ', path), mock.patch.object(
+                data, 'NT_BACKADJ_DEV', self.folder / 'missing.parquet'):
+            self.assertEqual(data.load_nt_backadj('parity').dates, ['2026-07-31'])
+            with self.assertRaises(FileNotFoundError):
+                data.load_nt_backadj('research')
+        with mock.patch.object(pd, 'read_parquet', side_effect=AssertionError('payload read')), \
+                mock.patch.object(data.pq, 'read_table', side_effect=AssertionError('payload read')):
+            with self.assertRaises(data.QuarantineError):
+                data.load_nt_backadj('research', path)
+            with self.assertRaises(data.QuarantineError):
+                data.load_instrument_bars(path, data.load_instrument('MNQ'), time_col='time', timestamp_mode='close')
+            pd.DataFrame({'time': stamps[:1]}).to_parquet(path, write_statistics=False)
+            with self.assertRaisesRegex(ValueError, 'min/max statistics'):
+                data.load_nt_backadj('research', path)
+            path = self.write('ts', pd.to_datetime(['2021-12-31 23:00Z']))
+            with self.assertRaises(data.QuarantineError):
+                data.load_unadj_train(path, pass1_only=True)
+
+    def test_pass1_stages_both_feeds_without_losing_grid_metadata(self):
+        closes = pd.to_datetime(['2021-03-15 08:31', '2021-11-26 10:31', '2021-12-31 08:31',
+                                '2021-12-31 17:01', '2022-01-03 08:31', '2024-01-03 08:31'])
+        opens = closes.tz_localize(data.CHICAGO).tz_convert('UTC') - pd.Timedelta(minutes=1)
+        u = self.write('ts', opens).rename(self.folder / 'unadj.parquet')
+        n = self.write('time', closes)
+        with mock.patch.object(data, 'STATE_ROOT', self.folder):
+            data.extract_mnq_dev_train(u, n)
+            full = data.load_unadj_train(), data.load_nt_backadj_train()
+            self.assertEqual(full[0].dates[-1], '2022-01-03')
+            result = data.extract_mnq_pass1()
+            digests = datasets.verified_train_hashes(pass1_only=True)
+            self.assertEqual(set(digests), set(datasets.PASS1_BARS))
+            for label, expected in [('unadj', opens[:3]), ('nt_backadj', closes[:3])]:
+                info = result[label]
+                path = Path(info['path'])
+                self.assertEqual(path.parent, self.folder / 'data' / 'dev_train_pass1')
+                self.assertEqual(info['sha256'], digests[path.name])
+                self.assertEqual(info['last_date'], '2021-12-31')
+                np.testing.assert_array_equal(pd.read_parquet(path).iloc[:, 0], expected)
+            with mock.patch.dict(os.environ, HARNESS_PASS1_ONLY='1'):
+                for first, source in zip((data.load_unadj_train(), data.load_nt_backadj_train()), full):
+                    self.assertEqual(first.dates, source.dates[:3])
+                    for field in ('days', 'ref', 'session_end', 'is_shortened', *'OHLCV'):
+                        np.testing.assert_array_equal(getattr(first, field), getattr(source, field)[:3])
+                    self.assertEqual(first.price_adjustment, source.price_adjustment)
+                    self.assertEqual(first.cutoff_utc, data.PASS1_CUTOFF[1])
+                with self.assertRaises(PermissionError):
+                    data.load_unadj_train(pass1_only=False)
+                with self.assertRaises(PermissionError):
+                    data.load_nt_backadj('parity')
+
+            with context.development_only():
+                self.assertEqual(data.load_unadj_dev().dates, full[0].dates)
+                self.assertEqual(data.load_nt_backadj('research').dates, full[1].dates)
+                with self.assertRaises(PermissionError):
+                    data.load_unadj_dev(u)
+            train_path = data.train_dir() / data.UNADJ_TRAIN.name
+            pd.read_parquet(train_path).assign(volume=0.).to_parquet(train_path)
+            with self.assertRaisesRegex(ValueError, 'SHA-256 mismatch'):
+                data.extract_mnq_pass1()
 
     def test_a_bar_after_the_pinned_close_is_refused(self):
         with self.assertRaisesRegex(ValueError, '2020-11-27'):

@@ -1,5 +1,6 @@
 """Verify exactly the pre-cutoff inputs admitted to a phase, before reservation and scoring."""
 import hashlib
+from collections.abc import Callable
 from pathlib import Path
 
 from . import data, tbbo
@@ -11,17 +12,21 @@ PHASE3_BARS = (
     "mgc_nt_backadj_dev_2023_20260731.parquet",
 )
 TRAIN_BARS = (data.UNADJ_TRAIN.name, data.NT_BACKADJ_TRAIN.name)
+PASS1_BARS = (data.UNADJ_PASS1.name, data.NT_BACKADJ_PASS1.name)
 MNQ_QUOTES = (tbbo.WINDOWS.name, tbbo.BOUNDARIES.name)
 CONTEXT_SUBDIR = "context"
 
 
-def context_dir(*, dev_train: bool) -> Path:
-    base = data.STATE_ROOT / "data" / "dev_train" if dev_train else data.STATE_ROOT / "data"
-    return base / CONTEXT_SUBDIR
+def context_dir(*, dev_train: bool, pass1_only: bool | None = None) -> Path:
+    horizon = data.research_horizon(dev_train=dev_train, pass1_only=pass1_only)
+    root = data.STATE_ROOT / "data"
+    if horizon == data.PASS1_CUTOFF:
+        return root / CONTEXT_SUBDIR / data.PASS1_DIR.name
+    return (data.train_dir() if dev_train else root) / CONTEXT_SUBDIR
 
 
 def _parse_context_manifest(folder: Path) -> tuple[Path, list[list[str]], tuple[str, ...]]:
-    if folder.is_symlink():
+    if folder.is_symlink() or folder.parent.is_symlink():
         raise ValueError(f"Invalid symlinked context directory: {folder}")
     manifest = folder / "MANIFEST.sha256"
     if manifest.is_symlink() or not manifest.is_file():
@@ -40,19 +45,32 @@ def _parse_context_manifest(folder: Path) -> tuple[Path, list[list[str]], tuple[
     return manifest, entries, tuple(names)
 
 
-def verified_context_hashes(*, dev_train: bool) -> dict[str, str]:
-    """Verify optional context/MANIFEST.sha256 fail-closed whenever the context directory exists."""
-    folder = context_dir(dev_train=dev_train)
-    if not folder.exists() and not folder.is_symlink():
+def _context_absent(folder: Path) -> bool:
+    if folder.is_symlink() or folder.name == data.PASS1_DIR.name:
+        return False
+    if not folder.exists():
+        return True
+    # The Pass 1 directory can be the sole child of an otherwise unstaged examination context.
+    first = folder / data.PASS1_DIR.name
+    return folder == data.STATE_ROOT / "data" / CONTEXT_SUBDIR and first.is_dir() and list(folder.iterdir()) == [first]
+
+
+def verified_context_hashes(*, dev_train: bool, pass1_only: bool | None = None) -> dict[str, str]:
+    """Verify each layer's date and actual session before hashing or mounting it."""
+    from . import context
+
+    folder = context_dir(dev_train=dev_train, pass1_only=pass1_only)
+    horizon = data.research_horizon(dev_train=dev_train, pass1_only=pass1_only)
+    if _context_absent(folder):
         return {}
     _, entries, names = _parse_context_manifest(folder)
-    return _verify(folder, entries, names)
+    return _verify(folder, entries, names, lambda path: context.check_context_bounds(path, horizon))
 
 
-def context_data_paths(*, dev_train: bool):
+def context_data_paths(*, dev_train: bool, pass1_only: bool | None = None):
     """Yield manifest-verified context files plus MANIFEST.sha256 when context/ exists."""
-    folder = context_dir(dev_train=dev_train)
-    if not folder.exists() and not folder.is_symlink():
+    folder = context_dir(dev_train=dev_train, pass1_only=pass1_only)
+    if _context_absent(folder):
         return
     manifest, _, names = _parse_context_manifest(folder)
     for name in names:
@@ -79,7 +97,8 @@ def worker_data_paths(phase: str):
         yield from context_data_paths(dev_train=False)
 
 
-def _verify(root: Path, entries: list[list[str]], names: tuple[str, ...]) -> dict[str, str]:
+def _verify(root: Path, entries: list[list[str]], names: tuple[str, ...],
+            preflight: Callable[[Path], None] | None = None) -> dict[str, str]:
     if len(entries) != len(names) or any(len(row) != 2 for row in entries) or {row[1] for row in entries} != set(names):
         raise ValueError(f"Expected exactly one digest per file: {names}")
     hashes = {}
@@ -87,6 +106,8 @@ def _verify(root: Path, entries: list[list[str]], names: tuple[str, ...]) -> dic
         path = root / name
         if path.is_symlink() or not path.is_file():
             raise ValueError(f"Missing or invalid dataset: {name}")
+        if preflight is not None:
+            preflight(path)
         with path.open("rb") as stream:
             actual = hashlib.file_digest(stream, "sha256").hexdigest()
         if actual != expected:
@@ -95,8 +116,14 @@ def _verify(root: Path, entries: list[list[str]], names: tuple[str, ...]) -> dic
     return hashes
 
 
+def _check_bar_bounds(path: Path, horizon: tuple[str, str]) -> None:
+    nt = "backadj" in path.name
+    data.check_parquet_bounds(path, horizon, time_col="time" if nt else "ts", timestamp_mode="close" if nt else "open")
+
+
 def verified_dataset_hashes(phase: str) -> dict[str, str]:
     """Keep the two historical MNQ keys intact and namespace the additional Phase 3 bars."""
+    horizon = data.research_horizon(dev_train=False)
     root = data.STATE_ROOT / "data"
     hashes = {}
     for folder, names in _bar_groups(phase).items():
@@ -104,27 +131,30 @@ def verified_dataset_hashes(phase: str) -> dict[str, str]:
         if folder.is_symlink() or manifest.is_symlink():
             raise ValueError(f"Invalid manifest path: {manifest}")
         entries = [line.split() for line in manifest.read_text(encoding="utf-8").splitlines() if line.strip()]
-        for name, digest in _verify(folder, entries, names).items():
+        for name, digest in _verify(folder, entries, names, lambda path: _check_bar_bounds(path, horizon)).items():
             hashes[str((folder / name).relative_to(root))] = digest
     return hashes
 
 
-def train_data_paths():
-    """Only these 2019-2023 development files may be visible inside a --dev-train research worker."""
-    root = data.STATE_ROOT / "data" / "dev_train"
-    for name in (*TRAIN_BARS, "MANIFEST.sha256"):
+def train_data_paths(*, pass1_only: bool | None = None):
+    """Only this pass's bounded bars, context and manifests may be exposed to development workers."""
+    root = data.train_dir(pass1_only=pass1_only)
+    names = PASS1_BARS if root.name == data.PASS1_DIR.name else TRAIN_BARS
+    for name in (*names, "MANIFEST.sha256"):
         yield root / name
-    yield from context_data_paths(dev_train=True)
+    yield from context_data_paths(dev_train=True, pass1_only=pass1_only)
 
 
-def verified_train_hashes() -> dict[str, str]:
-    """Verify the physically separated 2019-2023 MNQ training slice before admitting a --dev-train worker."""
-    folder = data.STATE_ROOT / "data" / "dev_train"
+def verified_train_hashes(*, pass1_only: bool | None = None) -> dict[str, str]:
+    """Verify the physically separated MNQ training slice before admitting a development worker."""
+    folder = data.train_dir(pass1_only=pass1_only)
+    horizon = data.research_horizon(dev_train=True, pass1_only=pass1_only)
     manifest = folder / "MANIFEST.sha256"
     if folder.is_symlink() or manifest.is_symlink() or not manifest.is_file():
         raise ValueError(f"Missing or invalid dev_train manifest: {manifest}")
     entries = [line.split() for line in manifest.read_text(encoding="utf-8").splitlines() if line.strip()]
-    return _verify(folder, entries, TRAIN_BARS)
+    names = PASS1_BARS if horizon == data.PASS1_CUTOFF else TRAIN_BARS
+    return _verify(folder, entries, names, lambda path: _check_bar_bounds(path, horizon))
 
 
 def verified_quote_hashes(phase: str) -> dict[str, str]:

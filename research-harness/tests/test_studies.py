@@ -3,6 +3,7 @@
 Run from the workspace root: scripts/sandbox.sh --mode=build -- python3 tests/test_studies.py -v
 """
 import json
+import os
 import re
 import sys
 import tempfile
@@ -76,6 +77,22 @@ GATE_AC = {
 
 
 class GridTests(unittest.TestCase):
+    def test_development_denies_archive_even_after_authorized_use(self):
+        from harness import lucid_bridge
+        self.assertIs(lucid_bridge.MEASURED_1, studies.SCENARIOS["measured_1"])
+        self.assertIs(studies.MEASURED_1, studies.q3_rungs()["measured_1"])
+        for flag in ("HARNESS_DEV_TRAIN", "HARNESS_PASS1_ONLY"):
+            with mock.patch.dict(os.environ, {flag: "1"}):
+                for name in ("MEASURED_1", "MEASURED_6", "MEASURED_1_VORB_LOW", "MEASURED_1_VORB_HIGH",
+                             "MEASURED_RUNGS", "VORB_P90", "SCENARIOS"):
+                    with self.assertRaises(PermissionError):
+                        getattr(studies, name)
+                with self.assertRaises(PermissionError):
+                    _ = lucid_bridge.MEASURED_1
+                with self.assertRaises(PermissionError):
+                    studies.q3_rungs()
+                self.assertEqual(studies.first_rung(3), 3)
+
     def test_q1_has_21_policies_around_the_production_baseline(self):
         policies = studies.q1_policies()
         self.assertEqual(len(policies), 21)
@@ -521,7 +538,7 @@ class StudyTests(unittest.TestCase):
                 # Adding diagnostic measured_1/measured_6 to SCENARIOS must leave Q1/Q2 verdicts identical to the original 7-scenario set.
                 orig_scenarios = {k: v for k, v in studies.SCENARIOS.items() if not k.startswith("measured_")}
                 self.assertEqual(len(orig_scenarios), 7)
-                with mock.patch.object(studies, "SCENARIOS", orig_scenarios):
+                with mock.patch.object(studies, "_scenarios", return_value=orig_scenarios):
                     l_orig = TrialLedger(reports / "trials_orig.jsonl")
                     q1_orig = studies.run_q1_study(self.inputs, l_orig, SHA)
                     q2_orig = studies.run_q2_study(self.inputs, l_orig, SHA)

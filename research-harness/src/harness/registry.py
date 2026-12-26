@@ -50,7 +50,7 @@ CLOSED_FAMILIES: dict[str, str] = {
         "(momentum, range, impulse, PressureFlow), last-half-hour rule, overnight sweep fades, gap fades"
     ),
     "v1_q2_stuck_relaxation": "V1 Q2 returned KEEP in committed ledger",
-    "spd011_passive_breakout_limits": "Real CME TBBO study proved -$18 to -$227/yr EV (missed winners earn 5.74x filled)",
+    "spd011_passive_breakout_limits": "Passive breakout entries closed for adverse selection",
     "phase1_cross_instrument_es_rty": "Phase 1 locked strictly to single-instrument MNQ on LucidPro $50K",
 }
 

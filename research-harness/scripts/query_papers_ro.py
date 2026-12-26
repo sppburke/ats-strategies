@@ -40,10 +40,22 @@ def _fts_queries(raw: str) -> list[str]:
 def connect_ro(db_path: Path) -> sqlite3.Connection:
     if not db_path.is_file():
         raise FileNotFoundError(f"Academic database not found: {db_path}")
-    uri = f"file:{db_path.resolve()}?mode=ro&immutable=1"
+    uri = db_path.resolve().as_uri() + "?mode=ro&immutable=1"
     conn = sqlite3.connect(uri, uri=True)
     conn.execute("PRAGMA temp_store = MEMORY")
     return conn
+
+
+def citation_columns(conn: sqlite3.Connection) -> tuple[str, str]:
+    def column(table, names):
+        available = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+        return next((f"{table[0]}.{name}" for name in names if name in available), "NULL")
+
+    return column("documents", ("sha256", "content_sha256")), column("chunks", ("chunk_idx", "chunk_index"))
+
+
+def _citation(hit: dict) -> str:
+    return "".join(f", {key}={hit[key]}" for key in ("sha256", "chunk_index") if key in hit)
 
 
 def search_db(db_path: Path, query: str, *, category: str | None = None, top_k: int = 8) -> list[dict]:
@@ -52,10 +64,12 @@ def search_db(db_path: Path, query: str, *, category: str | None = None, top_k: 
     rows: list[tuple] = []
     seen: set[tuple[str, int]] = set()
     try:
+        checksum, index = citation_columns(conn)
         for expr in _fts_queries(query):
-            sql = """
+            sql = f"""
                 SELECT d.title, d.category, d.path, c.page_start, c.page_end, c.heading,
-                       bm25(chunks_fts) AS rank, substr(c.text, 1, 420) AS snippet
+                       bm25(chunks_fts) AS rank, substr(c.text, 1, 420) AS snippet,
+                       {checksum}, {index}
                 FROM chunks_fts
                 JOIN chunks c ON c.id = chunks_fts.rowid
                 JOIN documents d ON d.id = c.doc_id
@@ -88,6 +102,8 @@ def search_db(db_path: Path, query: str, *, category: str | None = None, top_k: 
             "heading": r[5] or "",
             "bm25": float(r[6]),
             "snippet": " ".join(str(r[7]).split()),
+            **({"sha256": r[8]} if r[8] else {}),
+            **({"chunk_index": int(r[9])} if r[9] is not None else {}),
         }
         for r in rows
     ]
@@ -139,7 +155,7 @@ def main(argv: list[str] | None = None) -> int:
         for cat, items in by_cat.items():
             print(f"## Category: {cat} ({len(items)} hits)")
             for idx, h in enumerate(items, 1):
-                print(f"{idx}. **{h['title']}** (`{h['path']}`, p.{h['page_start']}-{h['page_end']})")
+                print(f"{idx}. **{h['title']}** (`{h['path']}`, p.{h['page_start']}-{h['page_end']}{_citation(h)})")
                 print(f"   > {h['snippet']}")
             print()
         return 0
@@ -148,7 +164,7 @@ def main(argv: list[str] | None = None) -> int:
         print("No matching documents found.")
         return 0
     for idx, h in enumerate(hits, 1):
-        print(f"[{idx}] {h['title']} | {h['category']} | {h['path']} | p.{h['page_start']}-{h['page_end']}")
+        print(f"[{idx}] {h['title']} | {h['category']} | {h['path']} | p.{h['page_start']}-{h['page_end']}{_citation(h)}")
         print(f"    {h['snippet']}")
     return 0
 

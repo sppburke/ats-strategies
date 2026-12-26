@@ -18,6 +18,7 @@ import os
 import re
 import statistics
 from datetime import date, datetime, time, timedelta, timezone
+from functools import cache
 from pathlib import Path
 from typing import NamedTuple
 
@@ -102,18 +103,6 @@ SCHEMA = pa.schema([
 DBN_NAMES = {"ts_event": "ts_event_ns", "ts_recv": "ts_recv_ns", "bid_px_00": "bid_px",
              "ask_px_00": "ask_px", "bid_sz_00": "bid_sz", "ask_sz_00": "ask_sz"}
 
-# Forensic results the fixtures are read against, in the fixtures' own shape. Both studies used the VORB
-# signals of `nt_backadj`. Burst depletion postdates them, so it has no published count.
-SPD032_PUBLISHED = {
-    "fixed_clock": {"N": 96, "future_entry_k": 95, "future_cover_k": 96, "p95_abs_round_trip_ticks": 13.25},
-    "vorb_l1_coverage": [
-        {"basis": "raw", "size": 5, "k_671ms": 31, "k_529_5ms": 23, "k_paired": 11, "N": 87},
-        {"basis": "last_print", "size": 5, "k_671ms": 16, "k_529_5ms": 16, "k_paired": 4, "N": 87},
-    ],
-}
-SPD011_PUBLISHED = {"N": 90, "filled_k": 48, "filled_market_pnl_ticks": 19.67,
-                    "missed_market_pnl_ticks": 112.88, "missed_to_filled_ratio": 5.74}
-
 LAST_PRE_V48_DATE = "2026-12-22"  # DISCOVERY.md section 3: v46, then v47, traded through this session
 BOOKED = ("MATCHED", "PHANTOM_SIGNAL", "PENDING", "DRILL")  # the drift report's own booked statuses
 FORWARD_OVERALL_RT_BANDS = (
@@ -140,8 +129,25 @@ def ct_ns(date, minute):
     return int(wall.replace(tzinfo=CHICAGO).timestamp()) * NS
 
 
+@cache
+def _load_archive():
+    return json.loads(Path(__file__).with_name("_post2023_archive_fixtures.json").read_text())
+
+
+def archive_fixtures():
+    if os.getenv("HARNESS_DEV_TRAIN") == "1" or os.getenv("HARNESS_PASS1_ONLY") == "1":
+        raise PermissionError("Measured archive unavailable during development")
+    return _load_archive()
+
+
+def __getattr__(name):
+    if name in ("SPD032_PUBLISHED", "SPD011_PUBLISHED"):
+        return archive_fixtures()[name]
+    raise AttributeError(name)
+
+
 def fixed_clock_dates():
-    """Sessions still trading at 11:15 CT: 99 of them, the pinned 96 once `ROLL_DATES` are out."""
+    """Sessions still trading at 11:15 CT before roll exclusions."""
     days = pd.bdate_range(FIRST_DATE, LAST_DATE).strftime("%Y-%m-%d")
     return [day for day in days if cme_session_end(day) > COVER_CLOCK]
 
@@ -419,6 +425,7 @@ def run_spd032_fixture(windows_df, bbo1s_path, vorb_boundaries):
     VORB entries whose touch holds the whole order at 671 ms, at 529.5 ms, and at both (`k_paired`). Basis `raw`
     is the displayed size, `last_print` the published single-record depletion and `burst` the causal one.
     """
+    published = archive_fixtures()["SPD032_PUBLISHED"]
     tape = _tape(windows_df)
     bbo = pq.read_table(bbo1s_path, columns=["ts_sec", "bid_px", "ask_px"]).to_pandas()
     seconds = bbo["ts_sec"].to_numpy()
@@ -452,7 +459,7 @@ def run_spd032_fixture(windows_df, bbo1s_path, vorb_boundaries):
         "fixed_clock": {"N": len(round_trip), "future_entry_k": future_entry_k, "future_cover_k": future_cover_k,
                         "p95_abs_round_trip_ticks": float(np.percentile(np.abs(round_trip), 95))},
         "vorb_l1_coverage": coverage,
-        "published": SPD032_PUBLISHED,
+        "published": published,
     }
 
 
@@ -463,6 +470,7 @@ def run_spd011_fixture(windows_df, vorb_boundaries, arrival_ms=500, chase_sec=1,
     Market P&L runs from the touch at arrival to the touch at the scheduled exit. When `bracket_pnl_ticks_by_date`
     is supplied (e.g. from 1-minute bar bracket walks), also computes the bracket-replayed missed/filled ratio.
     """
+    published = archive_fixtures()["SPD011_PUBLISHED"]
     tape = _tape(windows_df)
     delay_ns, chase_ns = int(arrival_ms * MS), int(chase_sec * NS)
     filled, missed, f_brk, m_brk = [], [], [], []
@@ -487,7 +495,7 @@ def run_spd011_fixture(windows_df, vorb_boundaries, arrival_ms=500, chase_sec=1,
         "filled_market_pnl_ticks": filled_mean, "missed_market_pnl_ticks": missed_mean,
         "missed_to_filled_ratio": missed_mean / filled_mean if filled_mean > 0 else None,
         "adverse_selection_confirmed": missed_mean > filled_mean,
-        "published": SPD011_PUBLISHED,
+        "published": published,
     }
     if bracket_pnl_ticks_by_date is not None:
         fm = float(np.mean(f_brk)) if f_brk else float("nan")

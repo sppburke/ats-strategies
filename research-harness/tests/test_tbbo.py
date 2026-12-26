@@ -1,5 +1,6 @@
 """Gate D: burst depletion, clock causality, window extraction, pinned fixtures and the live-calibration seam."""
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -190,6 +191,16 @@ class CalibrationTests(unittest.TestCase):
 
 
 class PinnedFixtureTests(unittest.TestCase):
+    def test_published_fixtures_hidden_before_input_access(self):
+        from harness import tbbo
+        self.assertEqual(tbbo.SPD011_PUBLISHED["missed_to_filled_ratio"], 5.74)
+        self.assertEqual(tbbo.SPD032_PUBLISHED["fixed_clock"]["p95_abs_round_trip_ticks"], 13.25)
+        with mock.patch.dict(os.environ, {"HARNESS_DEV_TRAIN": "1"}):
+            with self.assertRaises(PermissionError):
+                run_spd011_fixture(None, None)
+            with self.assertRaises(PermissionError):
+                run_spd032_fixture(None, None, None)
+
     def test_spd032_future_buckets_and_coverage(self):
         prints, buckets = [], []
         for date in fixed_clock_dates():

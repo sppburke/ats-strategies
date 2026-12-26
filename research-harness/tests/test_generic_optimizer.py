@@ -334,12 +334,13 @@ class ExtractInstrumentDevTests(unittest.TestCase):
         self.addCleanup(td.cleanup)
         self.root = Path(td.name)
 
-    def _track_opens(self):
+    def _track_opens(self, src: Path):
         opens: list[list[tuple[int, int]]] = []
 
         def opener(path: Path):
             log: list[tuple[int, int]] = []
-            opens.append(log)
+            if Path(path) == src:  # The research loader also verifies the newly written output footer.
+                opens.append(log)
             return _TrackingRawFile(Path(path), log)
 
         return opens, opener
@@ -377,7 +378,7 @@ class ExtractInstrumentDevTests(unittest.TestCase):
         rg1_start = min(rg1_offsets)
         self.assertLess(rg1_start, footer_start)
 
-        opens, opener = self._track_opens()
+        opens, opener = self._track_opens(src)
         with patch.object(data, "_open_raw", side_effect=opener):
             res = data.extract_instrument_dev(
                 src, "MES", dst, time_col="ts_sec", timestamp_mode="open",
@@ -407,7 +408,7 @@ class ExtractInstrumentDevTests(unittest.TestCase):
         mixed_raw = mixed.read_bytes()
         m_flen, _ = struct.unpack("<I4s", mixed_raw[-8:])
         m_fstart = len(mixed_raw) - m_flen - 8
-        opens_m, opener_m = self._track_opens()
+        opens_m, opener_m = self._track_opens(mixed)
         with patch.object(data, "_open_raw", side_effect=opener_m):
             with self.assertRaisesRegex(ValueError, "mixes pre- and post-cutoff"):
                 data.extract_instrument_dev(mixed, "MES", self.root / "bad_mixed.parquet",
@@ -442,7 +443,7 @@ class ExtractInstrumentDevTests(unittest.TestCase):
         n_raw = nested_pq.read_bytes()
         n_flen, _ = struct.unpack("<I4s", n_raw[-8:])
         n_fstart = len(n_raw) - n_flen - 8
-        opens_n, opener_n = self._track_opens()
+        opens_n, opener_n = self._track_opens(nested_pq)
         with patch.object(data, "_open_raw", side_effect=opener_n):
             with self.assertRaisesRegex(ValueError, "mixes pre- and post-cutoff"):
                 data.extract_instrument_dev(nested_pq, "MES", self.root / "bad_nested.parquet",
@@ -510,7 +511,7 @@ class ExtractInstrumentDevTests(unittest.TestCase):
                 src.write_bytes(body.encode("utf-8"))
                 sentinel_offset = body.encode("utf-8").index(b"999999")
                 dst = self.root / "csv_phase3" / f"{label}.parquet"
-                opens, opener = self._track_opens()
+                opens, opener = self._track_opens(src)
                 with patch.object(data, "_open_raw", side_effect=opener):
                     res = data.extract_instrument_dev(
                         src, sym, dst, time_col=tcol, timestamp_mode=tmode,
@@ -556,7 +557,7 @@ class ExtractInstrumentDevTests(unittest.TestCase):
         ).encode("utf-8")
         quoted_hdr.write_bytes(qhdr_body)
         qhdr_sentinel = qhdr_body.index(b"999999")
-        opens_q, opener_q = self._track_opens()
+        opens_q, opener_q = self._track_opens(quoted_hdr)
         with patch.object(data, "_open_raw", side_effect=opener_q):
             with self.assertRaisesRegex(ValueError, "quoted CSV"):
                 data.extract_instrument_dev(quoted_hdr, "MES", self.root / "qhdr.parquet")
@@ -569,7 +570,7 @@ class ExtractInstrumentDevTests(unittest.TestCase):
         ).encode("utf-8")
         quoted_row.write_bytes(qrow_body)
         qrow_sentinel = qrow_body.index(b"999999")
-        opens_qr, opener_qr = self._track_opens()
+        opens_qr, opener_qr = self._track_opens(quoted_row)
         with patch.object(data, "_open_raw", side_effect=opener_qr):
             with self.assertRaisesRegex(ValueError, "quoted CSV"):
                 data.extract_instrument_dev(quoted_row, "MES", self.root / "qrow.parquet")

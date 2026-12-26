@@ -1,4 +1,4 @@
-"""Clean-checkout portable tests for harness.shadow_forward and tbbo.summarize_qualified_forward_drift."""
+"""Synthetic tests for harness.shadow_forward and tbbo.summarize_qualified_forward_drift."""
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
@@ -34,6 +34,7 @@ STUDY13_RES = (
 )
 START_DATE = "2027-01-04"
 PRE_OPEN_UTC = datetime(2027, 1, 3, 22, 59, 0, tzinfo=timezone.utc)
+TEST_REVISION = "a" * 40
 
 
 def _tmp_dir_base() -> str | None:
@@ -288,6 +289,7 @@ def _make_qualified_sessions(
 
 class ShadowForwardTest(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch.object(studies, "code_version", return_value=TEST_REVISION))
         self.tmp = tempfile.TemporaryDirectory(prefix="ats_shadow_fwd_test_", dir=_tmp_dir_base())
         self.addCleanup(self.tmp.cleanup)
         self.state_root = Path(self.tmp.name)
@@ -308,7 +310,9 @@ class ShadowForwardTest(unittest.TestCase):
         env = dict(os.environ)
         env["PYTHONPATH"] = str(SRC_DIR)
         return subprocess.run(
-            [sys.executable, "-B", "-m", "harness.shadow_forward", *args],
+            [sys.executable, "-B", "-c",
+             f"from harness import shadow_forward, studies; studies.code_version = lambda: {TEST_REVISION!r}; "
+             "raise SystemExit(shadow_forward.main())", *args],
             cwd=str(HARNESS_ROOT),
             env=env,
             capture_output=True,

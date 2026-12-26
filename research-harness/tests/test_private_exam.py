@@ -2,17 +2,57 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
 
 from harness import data, datasets, lucid_bridge, private_exam
+
+
+HOST_STRATEGY = """
+import numpy as np
+from harness import context
+MODE = "standalone"
+EVAL_MODE = "same"
+PARAM_GRID = {"a": {"stop": 40}}
+def generate_events(grid, inst, params):
+    if grid.dataset_id.endswith("train"):
+        daily = context.load_daily_context(grid)
+        assert np.array_equal(daily.synthetic.notna(), np.isfinite(grid.C).any(axis=1))
+    rows = [(d, 930, 1, 1, params["stop"], 80, 975)
+            for d in range(len(grid.dates)) if np.isfinite(grid.C[d, 930])]
+    return np.array(rows, dtype=np.int64).reshape(-1, 7)
+"""
+
+
+def make_synthetic_feeds(root: Path) -> tuple[Path, Path]:
+    """Small positive, causal synthetic fixture spanning warm-up, both passes and both exam halves."""
+    root.mkdir(parents=True, exist_ok=True)
+    sessions = []
+    for year in range(2019, 2027):
+        dates = pd.bdate_range(max(data.FIRST_SESSION, f"{year}-01-01"), min(data.RESEARCH[0], f"{year}-12-31"))
+        dates = dates[~dates.strftime("%Y-%m-%d").isin([*data.CME_HALF_DAYS, *data.UNADJ_DEFECTS, *data.NT_CORRUPT])]
+        count = 25 if year == 2019 else 55 if year <= 2023 else 90
+        sessions.extend(dates[np.linspace(0, len(dates) - 1, count, dtype=int)])
+    m = np.arange(925, 980)
+    closed = pd.DatetimeIndex(sessions).repeat(len(m)) + pd.to_timedelta(np.tile(m - 420, len(sessions)), unit="m")
+    opened = closed.tz_localize(data.CHICAGO).tz_convert("UTC") - pd.Timedelta(minutes=1)
+    price = 16000.0 + np.tile(np.clip(m - 936, 0, 30), len(sessions))
+    bars = pd.DataFrame(dict(open=price, high=price + 1, low=price - 1, close=price, volume=100.0))
+    u_src, n_src = root / data.UNADJ_DEV.name, root / data.NT_BACKADJ_DEV.name
+    bars.assign(ts=opened).to_parquet(u_src, index=False)
+    bars.assign(time=closed).to_parquet(n_src, index=False)
+    for src in (u_src, n_src):
+        data._write_manifest_entry(root / "MANIFEST.sha256", src.name, hashlib.sha256(src.read_bytes()).hexdigest())
+    return u_src, n_src
 
 
 def _make_synthetic_parquets(root: Path) -> tuple[Path, Path]:
@@ -86,16 +126,93 @@ def _synthetic_exam_grid(
     )
 
 
-def _write_locked_pack(pack_dir: Path, strategy_code: str) -> None:
+def _digest(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def write_registration(pack: Path) -> None:
+    (pack / "REGISTRATION.md").write_text("# Locked Candidate\n", encoding="utf-8")
+    files = ("REGISTRATION.md", "strategy.py", "DEV_ADMISSION_RECEIPT.json")
+    (pack / "REGISTRATION.sha256").write_text("".join(f"{_digest(pack / f)}  {f}\n" for f in files))
+
+
+def _write_locked_pack(pack_dir: Path, strategy_code: str) -> dict[str, str]:
     pack_dir.mkdir(parents=True, exist_ok=True)
-    reg = pack_dir / "REGISTRATION.md"
-    strat = pack_dir / "strategy.py"
-    reg.write_text("# Locked Candidate\n", encoding="utf-8")
-    strat.write_text(strategy_code, encoding="utf-8")
-    (pack_dir / "REGISTRATION.sha256").write_text(
-        f"{hashlib.sha256(reg.read_bytes()).hexdigest()}  REGISTRATION.md\n"
-        f"{hashlib.sha256(strat.read_bytes()).hexdigest()}  strategy.py\n",
-        encoding="utf-8",
+    (pack_dir / "strategy.py").write_text(strategy_code, encoding="utf-8")
+    (pack_dir / "DEV_ADMISSION_RECEIPT.json").write_text("{}")
+    write_registration(pack_dir)
+    return _pins(pack_dir)
+
+
+def _pins(pack: Path) -> dict[str, str]:
+    return {"registration_sha256": _digest(pack / "REGISTRATION.sha256"),
+            "receipt_sha256": _digest(pack / "DEV_ADMISSION_RECEIPT.json")}
+
+
+def exercise_admitted_exam(pack: Path) -> None:
+    """Host proof, after the real frozen validation and registration in an isolated synthetic checkout."""
+    from harness import research_lab
+
+    pins = _pins(pack)
+    tc = unittest.TestCase()
+    ledger = private_exam.default_exam_ledger_path()
+    tc.assertFalse(ledger.exists())
+    receipt = json.loads((pack / "DEV_ADMISSION_RECEIPT.json").read_bytes())
+    delay = receipt["selection"]["a"]["delay_base"]["feeds"]["nt"]["arms"]["cand"]["base"]["21"]
+    tc.assertTrue(research_lab._cell_ok(delay, "delay_base"))
+    tc.assertFalse(research_lab._cell_ok({**delay, "p_ruin": 0.0003}, "delay_base"))
+    screen = research_lab._screen_dev_train
+
+    def negative_measured(*args, **kwargs):
+        scored = screen(*args, **kwargs)
+        cell = scored["feeds"]["nt"]["arms"]["a"]["measured_1"][63]
+        cell.update(mean=cell["incumbent_mean"] - 1, delta=-1.0)
+        return scored
+
+    with (patch.object(data, "load_unadj_dev") as primary, patch.object(data, "load_nt_backadj") as secondary,
+          patch.object(datasets, "verified_dataset_hashes") as exam_hashes):
+        for name in pins:
+            with tc.assertRaises(ValueError):
+                private_exam.run_private_exam(pack, **{**pins, name: "0" * 64})
+        with tc.assertRaises(TypeError):
+            private_exam.run_private_exam(pack, primary_grid=data.load_unadj_train(), secondary_grid=data.load_nt_backadj_train())
+        with tc.assertRaises(TypeError):
+            private_exam.run_private_exam(pack)
+        with (patch.object(research_lab, "verify_dev_admission_receipt", return_value=receipt),
+              patch.object(research_lab, "_screen_dev_train", negative_measured),
+              tc.assertRaisesRegex(ValueError, "measured-cost")):
+            private_exam.run_private_exam(pack, **pins)
+        for loader in (primary, secondary, exam_hashes):
+            loader.assert_not_called()
+    tc.assertFalse(ledger.exists())
+
+    batch = private_exam.freeze_exam_batch({pack.name: pins["registration_sha256"]})
+    result = private_exam.run_private_exam(pack, **pins)
+    grade = private_exam.grade_exam_batch(batch)
+    rows = private_exam._read_ledger_rows(ledger)
+    tc.assertEqual([r["event"] for r in rows],
+                   ["EXAM_BATCH_FROZEN", "EXAM_START", "EXAM_COMPLETE", "EXAM_BATCH_COMPLETE"])
+    tc.assertEqual(rows[1]["receipt_sha256"], pins["receipt_sha256"])
+    tc.assertEqual(len(rows[1]["measured_cost_sha256"]), 64)
+    tc.assertEqual(rows[2]["arms"], result["arms"])
+    tc.assertEqual(rows[2]["arms"]["a"]["verdict"], "EXAM_PASS")
+    tc.assertTrue(rows[2]["arms"]["a"]["bh_fdr_passed"])
+    tc.assertEqual(rows[3]["discoveries"], {pack.name: result["ledger_entry_hash"]})
+    tc.assertEqual(grade["total_arms"], 1)
+    tc.assertEqual(grade["passing"], grade["arms"])
+    tc.assertEqual(grade["ledger_entry_hash"], private_exam.verify_private_exam_chain())
+    print("PRIVATE_EXAM_OK")
+
+
+def _score_synthetic(pack: Path, grid: data.BarGrid, **overrides):
+    """No admission, data loading, or private registry access."""
+    _, mod = private_exam.load_verified_strategy(pack)
+    settings = dict(exam_window=(grid.dates[130], grid.dates[-1]), warmup_end_date=grid.dates[130],
+                    exam_halves={"H1": (grid.dates[130], grid.dates[280]), "H2": (grid.dates[281], grid.dates[-1])},
+                    B=64, seed=42)
+    return private_exam._score_grids(
+        strategy_fn=mod.generate_events, param_grid=mod.PARAM_GRID, mode=mod.MODE, eval_mode=mod.EVAL_MODE,
+        p_grid=grid, s_grid=grid, **{**settings, **overrides},
     )
 
 
@@ -152,7 +269,8 @@ class DevTrainAndPrivateExamTests(unittest.TestCase):
                 data.STATE_ROOT = root
                 hashes = datasets.verified_train_hashes()
                 self.assertEqual(set(hashes), set(datasets.TRAIN_BARS))
-                (out_dir / data.UNADJ_TRAIN.name).write_bytes(b"corrupted")
+                changed = out_dir / data.UNADJ_TRAIN.name
+                pd.read_parquet(changed).assign(volume=999).to_parquet(changed, index=False)
                 with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
                     datasets.verified_train_hashes()
             finally:
@@ -163,7 +281,12 @@ class DevTrainAndPrivateExamTests(unittest.TestCase):
             pack = Path(td) / "pack_a"
             _write_locked_pack(pack, _CAUSAL_STRATEGY_SRC)
             verified = private_exam.verify_registration_manifest(pack)
-            self.assertEqual(set(verified), {"REGISTRATION.md", "strategy.py"})
+            self.assertEqual(set(verified), {"REGISTRATION.md", "strategy.py", "DEV_ADMISSION_RECEIPT.json"})
+            manifest = pack / "REGISTRATION.sha256"
+            manifest.write_text("\n".join(manifest.read_text().splitlines()[:-1]))
+            with self.assertRaisesRegex(ValueError, "must cover DEV_ADMISSION_RECEIPT.json"):
+                private_exam.verify_registration_manifest(pack)
+            write_registration(pack)
 
             (pack / "strategy.py").write_text("X = 2\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
@@ -213,129 +336,125 @@ class DevTrainAndPrivateExamTests(unittest.TestCase):
         self.assertAlmostEqual(bh[1]["p_bh"], 0.02)
         self.assertAlmostEqual(bh[3]["p_bh"], 0.03)
 
-    def test_private_exam_loads_verified_pack_guards_duplicates_aborts_and_decoupled_mode(self):
-        with tempfile.TemporaryDirectory() as td:
+    def test_failed_admission_precedes_exam_inputs_and_start(self):
+        with (tempfile.TemporaryDirectory() as td,
+              patch.dict(os.environ, HARNESS_STATE=td, HARNESS_PRIVATE_EXAM="1"),
+              patch.object(data, "load_unadj_dev") as primary,
+              patch.object(data, "load_nt_backadj") as secondary,
+              patch.object(datasets, "verified_dataset_hashes") as exam_hashes):
+            pack = Path(td) / "candidate"
+            pins = _write_locked_pack(pack, _CAUSAL_STRATEGY_SRC)
+            with patch.dict(os.environ, HARNESS_DEV_TRAIN="1"), self.assertRaisesRegex(RuntimeError, "dev-train"):
+                private_exam.run_private_exam(pack, **pins)
+            with patch.dict(os.environ, HARNESS_PASS1_ONLY="1"), self.assertRaisesRegex(RuntimeError, "dev-train"):
+                private_exam.run_private_exam(pack, **pins)
+            with patch.dict(os.environ, HARNESS_PRIVATE_EXAM="0"), self.assertRaisesRegex(RuntimeError, "private-exam"):
+                private_exam.run_private_exam(pack, **pins)
+            grid = _synthetic_exam_grid("real_grid_type", n_days=1)
+            for kw in ({"primary_grid": grid, "secondary_grid": grid}, {"require_manifest": False},
+                       {"param_grid": {}}, {"mode": "composite"}, {"eval_mode": "same"},
+                       {"strategy_fn": lambda *_: None}, {"max_base_ruin": 1.0}, {"exam_ledger_path": "untrusted"}):
+                with self.subTest(kw=kw.keys()), self.assertRaises(TypeError):
+                    private_exam.run_private_exam(pack, **pins, **kw)
+            with self.assertRaises(TypeError):
+                private_exam.run_private_exam(pack)
+            with self.assertRaisesRegex(ValueError, "boolean"):
+                private_exam.run_private_exam(pack, **pins, allow_reproduce="false")
+            with self.assertRaises(ValueError):
+                private_exam.run_private_exam(pack, **pins)
+            with (patch("harness.research_lab.verify_post_freeze_measured_cost", side_effect=ValueError("measured")),
+                  self.assertRaisesRegex(ValueError, "measured")):
+                private_exam.run_private_exam(pack, **pins)
+            original = _digest(pack / "strategy.py")
+            _write_locked_pack(pack, 'raise AssertionError("Changed executable loaded")')
+            with (patch("harness.research_lab.verify_post_freeze_measured_cost",
+                        return_value={"strategy_sha256": original}),
+                  self.assertRaisesRegex(ValueError, "lock changed")):
+                private_exam.run_private_exam(pack, **pins)
+            for loader in (primary, secondary, exam_hashes):
+                loader.assert_not_called()
+            self.assertFalse(private_exam.default_exam_ledger_path().exists())
+
+    def test_synthetic_scoring_two_arms_peeker_and_decoupled_mode(self):
+        with (tempfile.TemporaryDirectory() as td, patch.dict(os.environ, HARNESS_STATE=td),
+              patch.object(data, "load_unadj_dev", side_effect=AssertionError("market loader")),
+              patch.object(data, "load_nt_backadj", side_effect=AssertionError("market loader"))):
             pack = Path(td) / "alpha_winner"
             _write_locked_pack(pack, _CAUSAL_STRATEGY_SRC)
-            ledger = Path(td) / "private_exam.jsonl"
-            grid = _synthetic_exam_grid("unadj_fixture", start="2023-07-03", n_days=440, drift_pts=45.0)
-            common = dict(
-                primary_grid=grid,
-                secondary_grid=grid,
-                exam_window=(grid.dates[130], grid.dates[-1]),
-                exam_halves={"H1": (grid.dates[130], grid.dates[280]), "H2": (grid.dates[281], grid.dates[-1])},
-                warmup_end_date=grid.dates[130],
-                horizon=252,
-                bootstrap_stride=21,
-                blocks=(21, 63),
-                B=64,
-                seed=42,
-                q_fdr=0.05,
-                exam_ledger_path=ledger,
-                git_sha="synthetic_exam_fixture",
-            )
-
-            # Cannot override strategy_fn, param_grid, mode, or eval_mode when require_manifest=True.
-            for kw in (
-                {"strategy_fn": lambda g, i, p: np.empty((0, 7), np.int64)},
-                {"param_grid": {"other": {"active": True}}},
-                {"mode": "composite"},
-                {"eval_mode": "incumbent_v48"},
-            ):
-                with self.assertRaisesRegex(ValueError, "Cannot override"):
-                    private_exam.run_private_exam(pack, **kw, **common)
-
-            # Missing MODE / EVAL_MODE / PARAM_GRID in verified strategy.py fails closed BEFORE writing EXAM_START.
-            incomplete_pack = Path(td) / "alpha_missing_mode"
-            _write_locked_pack(incomplete_pack, _CAUSAL_STRATEGY_SRC.replace('MODE = "standalone"\n', ""))
-            with self.assertRaisesRegex(ValueError, "missing required constants"):
-                private_exam.run_private_exam(incomplete_pack, **common)
-            self.assertFalse(ledger.exists())
-
-            # Refusal inside --dev-train worker environment.
-            prev_env = os.environ.get("HARNESS_DEV_TRAIN")
-            os.environ["HARNESS_DEV_TRAIN"] = "1"
-            try:
-                with self.assertRaisesRegex(RuntimeError, "dev-train"):
-                    private_exam.run_private_exam(pack, **common)
-            finally:
-                if prev_env is None:
-                    os.environ.pop("HARNESS_DEV_TRAIN", None)
-                else:
-                    os.environ["HARNESS_DEV_TRAIN"] = prev_env
-
-            # End-to-end verified run loads generate_events & PARAM_GRID directly from verified strategy.py.
-            res = private_exam.run_private_exam(pack, **common)
+            grid = _synthetic_exam_grid("unadj_fixture", drift_pts=45.0)
+            res = _score_synthetic(pack, grid)
             self.assertEqual(res["overall_verdict"], "EXAM_PASS")
             self.assertEqual(res["passing_arms"], ["win"])
             self.assertEqual(res["arms"]["flat"]["verdict"], "EXAM_FAIL")
-            self.assertEqual(private_exam.verify_private_exam_chain(ledger), res["ledger_entry_hash"])
+            self.assertTrue(res["arms"]["win"]["bh_fdr_passed"])
+            self.assertFalse(res["arms"]["flat"]["bh_fdr_passed"])
 
-            # Duplicate run on the exact same locked pack is refused unless allow_reproduce=True.
-            with self.assertRaisesRegex(ValueError, "Duplicate private exam refused"):
-                private_exam.run_private_exam(pack, **common)
-            repro = private_exam.run_private_exam(pack, allow_reproduce=True, **common)
-            self.assertEqual(repro["overall_verdict"], res["overall_verdict"])
-            self.assertEqual(repro["arms"]["win"]["primary_base_mean"], res["arms"]["win"]["primary_base_mean"])
-
-            # Cross-pack batch BH grading across multiple packs.
-            batch = private_exam.grade_exam_batch([res, repro], q_fdr=0.05)
-            self.assertEqual(batch["total_arms"], 4)
-            self.assertEqual(len(batch["passing"]), 2)
-
-            # Batch grading must never promote an arm that failed its own individual BH-FDR mark.
-            all_non_bh = {k: True for k in res["arms"]["win"]["marks"] if k != "bh_fdr_passed"}
-            weak_pack = {
-                "pack_id": "weak_pack",
-                "arms": {
-                    "borderline": {
-                        "marks": {**all_non_bh, "bh_fdr_passed": False},
-                        "bh_vs_inc": {"p_raw": 0.03},
-                        "bh_vs_zero": {"p_raw": 0.001},
-                    },
-                    "null_arm": {
-                        "marks": {**all_non_bh, "bh_fdr_passed": False},
-                        "bh_vs_inc": {"p_raw": 0.90},
-                        "bh_vs_zero": {"p_raw": 0.90},
-                    },
-                },
-            }
-            strong_pack = {
-                "pack_id": "strong_pack",
-                "arms": {
-                    "winner": {
-                        "marks": {**all_non_bh, "bh_fdr_passed": True},
-                        "bh_vs_inc": {"p_raw": 0.001},
-                        "bh_vs_zero": {"p_raw": 0.001},
-                    },
-                },
-            }
-            strict_batch = private_exam.grade_exam_batch([weak_pack, strong_pack], q_fdr=0.05)
-            by_arm = {(r["pack_id"], r["arm"]): r["batch_verdict"] for r in strict_batch["arms"]}
-            self.assertEqual(by_arm[("strong_pack", "winner")], "EXAM_PASS")
-            self.assertEqual(by_arm[("weak_pack", "borderline")], "EXAM_FAIL")
-            self.assertEqual(by_arm[("weak_pack", "null_arm")], "EXAM_FAIL")
-
-            # Peeking pack aborts causality AND records EXAM_START + EXAM_FAILED in hash-chained ledger.
-            bad_pack = Path(td) / "alpha_peeker"
-            _write_locked_pack(bad_pack, _PEEKING_STRATEGY_SRC)
+            _write_locked_pack(pack, _PEEKING_STRATEGY_SRC)
             with self.assertRaises(AssertionError):
-                private_exam.run_private_exam(bad_pack, **common)
-            rows = private_exam._read_ledger_rows(ledger)
-            self.assertEqual(rows[-2]["event"], "EXAM_START")
-            self.assertEqual(rows[-1]["event"], "EXAM_FAILED")
-            private_exam.verify_private_exam_chain(ledger)
+                _score_synthetic(pack, grid)
 
-            # mode="standalone" + eval_mode="incumbent_v48" uses composite tape with eval_incumbent_only + funded_generic_only.
-            dec_pack = Path(td) / "alpha_decoupled"
-            _write_locked_pack(dec_pack, _CAUSAL_STRATEGY_SRC.replace('EVAL_MODE = "same"', 'EVAL_MODE = "incumbent_v48"'))
-            inc_grid = _synthetic_exam_grid("inc_fixture", start="2023-07-03", n_days=440, drift_pts=45.0, incumbent_trend=True)
-            dec_res = private_exam.run_private_exam(
-                dec_pack,
-                **{**common, "primary_grid": inc_grid, "secondary_grid": inc_grid},
-            )
+            _write_locked_pack(pack, _CAUSAL_STRATEGY_SRC.replace('EVAL_MODE = "same"', 'EVAL_MODE = "incumbent_v48"'))
+            inc_grid = _synthetic_exam_grid("inc_fixture", drift_pts=45.0, incumbent_trend=True)
+            dec_res = _score_synthetic(pack, inc_grid)
             self.assertGreater(dec_res["arms"]["win"]["primary_base_mean"], 0.0)
             self.assertLess(dec_res["arms"]["flat"]["primary_base_mean"], 0.0)
+            self.assertFalse(private_exam.default_exam_ledger_path().exists())
+
+    def test_private_ledger_duplicate_reproduction_abort_and_frozen_batch(self):
+        def arm(p, passed):
+            return {"verdict": "EXAM_PASS" if passed else "EXAM_FAIL", "marks": {"bh_fdr_passed": passed},
+                    "bh_fdr_passed": passed, "bh_vs_inc": {"p_raw": p}, "bh_vs_zero": {"p_raw": p}}
+
+        def admitted(pack, **pins):
+            manifest, mod = private_exam.load_verified_strategy(pack)
+            return dict(mode=mod.MODE, eval_mode=mod.EVAL_MODE, param_grid=mod.PARAM_GRID,
+                        strategy_sha256=manifest["strategy.py"], measured_cost="a" * 64)
+
+        with (tempfile.TemporaryDirectory() as td,
+              patch.dict(os.environ, HARNESS_STATE=td, HARNESS_PRIVATE_EXAM="1", HARNESS_CODE_VERSION="a" * 40),
+              patch("harness.research_lab.verify_post_freeze_measured_cost", side_effect=admitted),
+              patch.object(data, "load_unadj_dev"), patch.object(data, "load_nt_backadj"),
+              patch.object(datasets, "verified_dataset_hashes", return_value={}),
+              patch.object(datasets, "verified_context_hashes", return_value={}),
+              patch.object(private_exam, "_score_grids") as score):
+            ledger = private_exam.default_exam_ledger_path()
+            one, two = Path(td) / "strong", Path(td) / "weak"
+            first = _write_locked_pack(one, HOST_STRATEGY)
+            second = _write_locked_pack(two, _CAUSAL_STRATEGY_SRC)
+            batch = private_exam.freeze_exam_batch({one.name: first["registration_sha256"], two.name: second["registration_sha256"]})
+            with self.assertRaisesRegex(ValueError, "unexamined"):
+                private_exam.freeze_exam_batch({one.name: first["registration_sha256"]})
+            with self.assertRaisesRegex(ValueError, "prior"):
+                private_exam.run_private_exam(one, **first, allow_reproduce=True)
+            score.return_value = {"arms": {"a": arm(0.001, True)}}
+            strong = private_exam.run_private_exam(one, **first)
+            with self.assertRaisesRegex(ValueError, "Duplicate"):
+                private_exam.run_private_exam(one, **first)
+            repro = private_exam.run_private_exam(one, **first, allow_reproduce=True)
+            self.assertTrue(repro["is_reproduction"])
+            with self.assertRaisesRegex(ValueError, "incomplete"):
+                private_exam.grade_exam_batch(batch)
+            score.return_value = {"arms": {"win": arm(0.03, False), "flat": arm(0.90, False)}}
+            weak = private_exam.run_private_exam(two, **second)
+            grade = private_exam.grade_exam_batch(batch)
+            self.assertEqual(grade["total_arms"], 3)
+            self.assertEqual([g["arm"] for g in grade["passing"]], ["a"])
+            rows = private_exam._read_ledger_rows(ledger)
+            self.assertEqual(rows[-1]["discoveries"], {one.name: strong["ledger_entry_hash"], two.name: weak["ledger_entry_hash"]})
+            self.assertEqual(rows[-2]["arms"], weak["arms"])
+            self.assertEqual(private_exam.verify_private_exam_chain(), grade["ledger_entry_hash"])
+            with self.assertRaisesRegex(ValueError, "already"):
+                private_exam.grade_exam_batch(batch)
+
+            score.side_effect = AssertionError("peeking")
+            with self.assertRaisesRegex(AssertionError, "peeking"):
+                private_exam.run_private_exam(one, **first, allow_reproduce=True)
+            self.assertEqual([r["event"] for r in private_exam._read_ledger_rows(ledger)[-2:]], ["EXAM_START", "EXAM_FAILED"])
+            ledger.write_text(ledger.read_text().replace("EXAM_PASS", "EXAM_FAIL", 1))
+            with self.assertRaisesRegex(ValueError, "digest mismatch"):
+                private_exam.verify_private_exam_chain()
+            with self.assertRaisesRegex(ValueError, "digest mismatch"):
+                private_exam.grade_exam_batch(batch)
 
     def test_causality_suite_catches_partial_window_peeker_and_solvency_marks_enforce_bounds(self):
         grid = _synthetic_exam_grid("peek_q1", start="2023-07-03", n_days=120, drift_pts=10.0)
@@ -391,31 +510,18 @@ class DevTrainAndPrivateExamTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             pack = Path(td) / "alpha_solvency"
             _write_locked_pack(pack, _CAUSAL_STRATEGY_SRC)
-            ledger = Path(td) / "solvency.jsonl"
-            g2 = _synthetic_exam_grid("solv_fixture", start="2023-07-03", n_days=440, drift_pts=45.0)
-            res = private_exam.run_private_exam(
-                pack,
-                primary_grid=g2,
-                secondary_grid=g2,
-                exam_window=(g2.dates[130], g2.dates[-1]),
-                exam_halves={"H1": (g2.dates[130], g2.dates[280]), "H2": (g2.dates[281], g2.dates[-1])},
-                warmup_end_date=g2.dates[130],
-                horizon=252,
-                bootstrap_stride=21,
-                blocks=(21, 63),
-                B=32,
-                seed=42,
-                q_fdr=0.05,
-                exam_ledger_path=ledger,
-                git_sha="synthetic_solv_fixture",
-            )
+            g2 = _synthetic_exam_grid("solv_fixture", drift_pts=45.0)
+            res = _score_synthetic(pack, g2, B=32)
             marks = res["arms"]["win"]["marks"]
             self.assertTrue(marks["base_ruin_le_incumbent"])
             self.assertTrue(marks["stress_ruin_le_incumbent"])
             self.assertEqual(res["arms"]["win"]["primary_base_p_ruin"], 0.0)
             self.assertIn("incumbent_p_ruin", res["arms"]["win"]["stresses"]["list_223"])
-            with self.assertRaisesRegex(ValueError, "max_stress_ruin"):
-                private_exam.run_private_exam(pack, max_stress_ruin=-0.1, exam_ledger_path=ledger, git_sha="bad")
+            cells = res["arms"]["win"]["base_and_delay"]
+            self.assertEqual(set(cells), {"primary_L21", "primary_L63", "secondary", "delay_base"})
+            for cell in cells.values():
+                self.assertEqual(cell["p_ruin"], 0.0)
+                self.assertLessEqual(cell["worst5_outlay"], 5000.0)
 
             # Verify failing case: non-zero candidate ruin on measured_1 above stock fails stress_ruin_le_incumbent.
             orig_price = lucid_bridge.price_phase1_tape
@@ -437,29 +543,9 @@ class DevTrainAndPrivateExamTests(unittest.TestCase):
                         row = {**row, "p_ruin": 0.0005}
                 return cash, row
 
-            lucid_bridge.price_phase1_tape = _track_price
-            lucid_bridge._simulate_fleet_matrix = _inject_measured_ruin
-            try:
-                fail_res = private_exam.run_private_exam(
-                    pack,
-                    primary_grid=g2,
-                    secondary_grid=g2,
-                    exam_window=(g2.dates[130], g2.dates[-1]),
-                    exam_halves={"H1": (g2.dates[130], g2.dates[280]), "H2": (g2.dates[281], g2.dates[-1])},
-                    warmup_end_date=g2.dates[130],
-                    horizon=252,
-                    bootstrap_stride=21,
-                    blocks=(21, 63),
-                    B=32,
-                    seed=42,
-                    q_fdr=0.05,
-                    allow_reproduce=True,
-                    exam_ledger_path=ledger,
-                    git_sha="synthetic_solv_fail_fixture",
-                )
-            finally:
-                lucid_bridge.price_phase1_tape = orig_price
-                lucid_bridge._simulate_fleet_matrix = orig_sim
+            with (patch.object(lucid_bridge, "price_phase1_tape", _track_price),
+                  patch.object(lucid_bridge, "_simulate_fleet_matrix", _inject_measured_ruin)):
+                fail_res = _score_synthetic(pack, g2, B=32)
             self.assertEqual(fail_res["arms"]["win"]["verdict"], "EXAM_FAIL")
             self.assertFalse(fail_res["arms"]["win"]["marks"]["stress_ruin_le_incumbent"])
 
@@ -486,29 +572,17 @@ def generate_events(g, inst, params):
         with tempfile.TemporaryDirectory() as td:
             pack = Path(td) / "alpha_surgical"
             _write_locked_pack(pack, surgical_src)
-            ledger = Path(td) / "private_exam_surg.jsonl"
-            grid = _synthetic_exam_grid("unadj_surg", start="2023-07-03", n_days=440, drift_pts=45.0, incumbent_trend=True)
-            res = private_exam.run_private_exam(
-                pack,
-                primary_grid=grid,
-                secondary_grid=grid,
-                exam_window=(grid.dates[130], grid.dates[-1]),
-                exam_halves={"H1": (grid.dates[130], grid.dates[280]), "H2": (grid.dates[281], grid.dates[-1])},
-                warmup_end_date=grid.dates[130],
-                horizon=252,
-                bootstrap_stride=21,
-                blocks=(21, 63),
-                B=32,
-                seed=42,
-                q_fdr=0.05,
-                exam_ledger_path=ledger,
-                git_sha="synthetic_surgical_fixture",
-            )
+            grid = _synthetic_exam_grid("unadj_surg", drift_pts=45.0, incumbent_trend=True)
+            res = _score_synthetic(pack, grid, B=32)
             arm = res["arms"]["surgical"]
             self.assertGreater(arm["preserved_incumbent_entries"], 100)
             self.assertIn("symmetric_delayed_base_mean", arm)
             self.assertIn("symmetric_delayed_delta_vs_inc", arm)
             self.assertTrue(arm["marks"]["delayed_entry_positive"])
+            symmetric = arm["base_and_delay"]["delay_symmetric"]
+            self.assertEqual(symmetric["mean"], arm["symmetric_delayed_base_mean"])
+            self.assertIn("incumbent_p_ruin", symmetric)
+            self.assertIn("worst5_outlay", symmetric)
 
             # Also verify symmetric delay path under decoupled EVAL_MODE = "incumbent_v48"
             # (allow +1-bar delayed native VORB fill on bar 962 so delayed v48 evaluations can pass).
@@ -519,22 +593,7 @@ def generate_events(g, inst, params):
             grid_v48.C[:, 962] = grid_v48.C[:, 961]
             pack_v48 = Path(td) / "alpha_surgical_v48"
             _write_locked_pack(pack_v48, surgical_src.replace('EVAL_MODE = "same"', 'EVAL_MODE = "incumbent_v48"'))
-            res_v48 = private_exam.run_private_exam(
-                pack_v48,
-                primary_grid=grid_v48,
-                secondary_grid=grid_v48,
-                exam_window=(grid_v48.dates[130], grid_v48.dates[-1]),
-                exam_halves={"H1": (grid_v48.dates[130], grid_v48.dates[280]), "H2": (grid_v48.dates[281], grid_v48.dates[-1])},
-                warmup_end_date=grid_v48.dates[130],
-                horizon=252,
-                bootstrap_stride=21,
-                blocks=(21, 63),
-                B=32,
-                seed=42,
-                q_fdr=0.05,
-                exam_ledger_path=ledger,
-                git_sha="synthetic_surgical_v48_fixture",
-            )
+            res_v48 = _score_synthetic(pack_v48, grid_v48, B=32)
             arm_v48 = res_v48["arms"]["surgical"]
             self.assertGreater(arm_v48["preserved_incumbent_entries"], 100)
             self.assertIn("symmetric_delayed_base_mean", arm_v48)
@@ -542,73 +601,121 @@ def generate_events(g, inst, params):
 
     @unittest.skipUnless(os.environ.get("PHASE1_HOST_TEST") == "1", "Set PHASE1_HOST_TEST=1 for host bwrap isolation proof")
     def test_dev_train_and_private_exam_sandbox_boundaries(self):
-        ws = Path(__file__).resolve().parents[1]
-        pack = f"tmp_dev_train_iso_{os.getpid()}"
-        pack_dir = ws / "packs" / pack
-        try:
-            with tempfile.TemporaryDirectory() as td:
-                state = Path(td) / "state"
-                (state / "data").mkdir(parents=True)
-                u_src, n_src = _make_synthetic_parquets(state / "data")
-                (state / "data" / "mnq_tbbo_windows_202601_05.parquet").write_bytes(b"SECRET_2026_QUOTES")
-                (state / "data" / "mnq_tbbo_boundaries_202601_05.parquet").write_bytes(b"SECRET_2026_BOUNDS")
-                (state / "data" / "MANIFEST.sha256").write_text(
-                    f"{hashlib.sha256(u_src.read_bytes()).hexdigest()}  {u_src.name}\n"
-                    f"{hashlib.sha256(n_src.read_bytes()).hexdigest()}  {n_src.name}\n",
-                    encoding="utf-8",
-                )
-                data.extract_mnq_dev_train(u_src, n_src, state / "data" / "dev_train")
-                clean_env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
-                clean_env["HARNESS_STATE"] = str(state)
+        from harness import context
+        from test_papers import stage_synthetic_papers
+        from test_phase1_frontier import seed_synthetic
+        from test_phase1_orchestration import HostFlow
 
-                # Two consecutive --mode=sweep --private-exam runs persist seq 1 -> seq 2 on the host.
-                write_probe = (
-                    "from harness import private_exam\n"
-                    "p = private_exam.default_exam_ledger_path()\n"
-                    "rec = private_exam._append_private_exam_record(p, {'event': 'TEST_PERSIST'})\n"
-                    "print('SEQ', rec['seq'])\n"
-                )
-                for expected_seq in (1, 2):
-                    r_sw = subprocess.run(
-                        [
-                            str(ws / "scripts" / "sandbox.sh"),
-                            "--mode=sweep", "--allow-high-load", "--phase", "phase1", "--private-exam", "--",
-                            "env", f"PYTHONPATH={ws / 'src'}", "python3", "-B", "-c", write_probe,
-                        ],
-                        env=clean_env, capture_output=True, text=True, check=True,
-                    )
-                    self.assertIn(f"SEQ {expected_seq}", r_sw.stdout)
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            ws, state = root / "checkout", root / "state"
+            default = state / "synthetic_default"
+            raw = state / "market_data"
+            hub = state / "external_hub"
+            legacy = state / "backtests"
+            u_src, n_src = make_synthetic_feeds(state / "data")
+            for name in datasets.MNQ_QUOTES:
+                (state / "data" / name).write_bytes(b"synthetic quotes")
+            HostFlow()._prepare_checkout(ws, state)
+            priors = "DEV_TRAIN_PASS1_PRIORS.md"
+            shutil.copyfile(data.ROOT / "packs" / priors, ws / "packs" / priors)
+            sandbox = ws / "scripts/sandbox.sh"
+            sandbox.write_text(sandbox.read_text().replace(f'DEFAULT_STATE="{data._DEFAULT_STATE}"',
+                                                          f'DEFAULT_STATE="{default}"'))
+            git = root / "git"
+            git.write_text('#!/bin/sh\ncase "$3" in log) echo ' + 'a' * 40 + ';; status) ;; *) exit 2;; esac\n')
+            git.chmod(0o700)
+            env = {**os.environ, "HARNESS_STATE": str(state), "HARNESS_BACKTESTS_DIR": str(legacy),
+                   "MARKET_DATA_ROOT": str(raw), "MARKET_DATA_HUB": str(hub), "PATH": f"{root}:{os.environ['PATH']}",
+                   "PYTHONPATH": str(ws / "src"), "HARNESS_CODE_VERSION": ""}
+            with patch.dict(os.environ, env), patch.object(data, "STATE_ROOT", state):
+                seed_synthetic(root)
+                stage_synthetic_papers(root / "library", state / "inputs")
+                data.extract_mnq_dev_train(u_src, n_src)
+                data.extract_mnq_pass1()
+                folder = datasets.context_dir(dev_train=True)
+                folder.mkdir()
+                layer = folder / "daily_context.parquet"
+                pd.DataFrame({"date": ["2020-01-02", "2022-01-03"], "eod_vix": [20.0, 21.0]}).to_parquet(layer)
+                data._write_manifest_entry(folder / "MANIFEST.sha256", layer.name, _digest(layer))
+                context.extract_pass1_context()
 
-                host_ledger = state / "registry" / "private_exam" / "phase1_private_exam.jsonl"
-                self.assertTrue(host_ledger.is_file())
-                self.assertEqual(len(private_exam._read_ledger_rows(host_ledger)), 2)
-                private_exam.verify_private_exam_chain(host_ledger)
+            private = Path("registry/private_exam/phase1_private_exam.jsonl")
+            default.mkdir()
+            late = [base / private.parent / "late" for base in (state, default)]
+            script = f"""
+from pathlib import Path
+print("ready", flush=True)
+input()
+assert not any(Path(p).exists() for p in {[str(p) for p in late]!r})
+"""
+            with subprocess.Popen([sandbox, "--mode=build", "--", "python3", "-B", "-c", script],
+                                  cwd=ws, env=env, text=True, stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
+                self.assertEqual(proc.stdout.readline().strip(), "ready")
+                for marker in late:
+                    marker.parent.mkdir(parents=True, exist_ok=True)
+                    marker.write_text("first private record")
+                _, error = proc.communicate("\n", timeout=30)
+                self.assertEqual(proc.returncode, 0, error)
+            (default / private).write_text("synthetic default marker")
+            raw.mkdir()
+            markers = [raw / "raw_marker", hub / "hub_marker"]
+            for alias in ("equities/alpaca", "futures/cme-1s"):
+                target = state / Path(alias).name
+                target.mkdir()
+                markers.append(target / "alias_marker")
+                dest = hub / alias
+                dest.parent.mkdir(parents=True)
+                dest.symlink_to(target, target_is_directory=True)
+            for marker in markers:
+                marker.write_text("synthetic")
+            legacy_bar = legacy / "2026-12-08-per-future/data/bars/MNQ_m1.parquet"
+            legacy_bar.parent.mkdir(parents=True)
+            shutil.copyfile(n_src, legacy_bar)
 
-                # --dev-train agent reads 2019-2023 train slice ONLY; 2024+ dev bars, 2026 quotes, and host private exam ledger are invisible.
-                iso_probe = (
-                    "import os, sys\n"
-                    "from harness import data\n"
-                    "assert os.environ.get('HARNESS_DEV_TRAIN') == '1'\n"
-                    "assert data.load_unadj_train().dates == ['2023-12-28', '2023-12-29']\n"
-                    "assert data.load_nt_backadj_train().dates == ['2023-12-28', '2023-12-29']\n"
-                    "for forbidden in sys.argv[1:]:\n"
-                    "    assert not os.path.exists(forbidden), f'LEAKED: {forbidden}'\n"
-                    "print('DEV_TRAIN_ISOLATION_OK')\n"
-                )
-                r = subprocess.run(
-                    [
-                        str(ws / "scripts" / "sandbox.sh"),
-                        "--mode=agent", "--phase", "phase1", "--worker-pack", pack, "--dev-train", "--",
-                        "python3", "-B", "-c", iso_probe,
-                        str(u_src), str(n_src),
-                        str(state / "data" / "mnq_tbbo_windows_202601_05.parquet"),
-                        str(host_ledger),
-                    ],
-                    env=clean_env, capture_output=True, text=True, check=True,
-                )
-                self.assertIn("DEV_TRAIN_ISOLATION_OK", r.stdout)
-        finally:
-            shutil.rmtree(pack_dir, ignore_errors=True)
+            def probe(mode, script, *options):
+                cmd = [sandbox, f"--mode={mode}", "--phase", "phase1", "--allow-high-load", *options,
+                       "--", "python3", "-B", "-c", script]
+                proc = subprocess.run(cmd, cwd=ws, env=env, text=True, capture_output=True)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+
+            for seq in (1, 2):
+                probe("sweep", f"""
+from harness import private_exam
+private_exam.freeze_exam_batch({{"synthetic_{seq}": "a" * 64}})
+""", "--private-exam")
+                self.assertEqual(len(private_exam._read_ledger_rows(state / private)), seq)
+            private_exam.verify_private_exam_chain(state / private)
+
+            masked = f"""
+import os
+from pathlib import Path
+from harness import data
+assert os.environ.get("HARNESS_PRIVATE_EXAM") != "1"
+assert not Path("{state / private}").exists()
+assert not Path("{default / private}").exists()
+"""
+            raw_hidden = f"""
+assert not any(Path(p).exists() for p in {[str(p) for p in markers]!r})
+assert not Path("{legacy_bar}").is_file()
+"""
+            for mode in ("quick", "sweep"):
+                probe(mode, masked + raw_hidden)
+            probe("build", masked + f"""
+assert all(Path(p).is_file() for p in {[str(p) for p in markers]!r})
+assert data.load_nt_backadj("parity").dates[-1] == "2026-07-31"
+""")
+            probe("agent", masked + raw_hidden + f"""
+assert os.environ.get("HARNESS_DEV_TRAIN") == "1"
+assert os.environ.get("HARNESS_PASS1_ONLY") == "1"
+assert data.load_unadj_train().dates[-1] == "2021-12-31"
+assert data.load_nt_backadj_train().dates[-1] == "2021-12-31"
+assert not data.UNADJ_DEV.exists() and not data.NT_BACKADJ_DEV.exists()
+assert not data.UNADJ_TRAIN.exists() and not data.NT_BACKADJ_TRAIN.exists()
+assert not Path("{state / "data" / datasets.MNQ_QUOTES[0]}").exists()
+""", "--worker-pack", "probe", "--dev-train", "--pass1-only", "--unscored",
+                  "--mechanism", "isolation probe", "--params-json", '{"inputs":["close"],"components":["trend"]}')
 
 
 if __name__ == "__main__":

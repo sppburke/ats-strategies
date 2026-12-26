@@ -310,12 +310,18 @@ def validate() -> list[str]:
         if res.returncode != 0:
             fail(errors, p, f"bash -n failed: {res.stderr.strip()}")
 
-    priors_path = ROOT / "research-harness" / "packs" / "DEV_TRAIN_PRIORS.md"
-    if priors_path.is_file():
-        priors_txt = priors_path.read_text(encoding="utf-8")
-        for tok in ("EXAM_PASS", "EXAM_FAIL", "2024-01-01", "2026-07-31", "2024-2026", "2024–2026", "sr_r2_s02"):
-            if tok in priors_txt:
-                fail(errors, priors_path, f"forbidden post-2023/private-exam token {tok!r} in dev_train priors")
+    for name, cutoff in (("DEV_TRAIN_PASS1_PRIORS.md", 2021), ("DEV_TRAIN_PRIORS.md", 2023)):
+        path = ROOT / "research-harness" / "packs" / name
+        if not path.is_file():
+            fail(errors, path, "missing pass-specific priors")
+            continue
+        text = path.read_text(encoding="utf-8")
+        for token in ("EXAM_PASS", "EXAM_FAIL", "sr_r2_s02"):
+            if token in text:
+                fail(errors, path, f"private-exam token {token!r} in development priors")
+        for year in set(re.findall(r"(?<!seed )(?<!\d)20[2-9]\d(?!\d)", text)):
+            if int(year) > cutoff:
+                fail(errors, path, f"year {year} outside the development cutoff {cutoff}")
 
     check_workflows(errors)
     return errors

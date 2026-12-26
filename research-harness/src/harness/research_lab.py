@@ -6,19 +6,28 @@ Eliminates repetitive boilerplate across research packs by providing:
   - `screen_dev_train(...)`: cached unmodified `incumbent_v9` baseline + paired dual-feed
     LucidPro $50K scoring (`L=21`, `L=63`, Romano-Wolf stepdown FWER, ruin/outlay).
   - `verify_candidate_full(...)`: one-call pre-registration verification battery (per-sleeve
-    causality on both feeds, `+1`-bar delay, all mandatory stresses + `target_first` +
-    `measured_1`, 21-start chronological halves, and multi-seed solvency `p_ruin <= incumbent`).
+    causality on both feeds, `+1`-bar delay, all mandatory stresses including `target_first`,
+    21-start chronological halves, and multi-seed solvency `p_ruin <= incumbent`).
+  - Frozen development admission and lead-only independent reproduction plus measured costs.
 """
 from __future__ import annotations
 
+import argparse
 from collections import OrderedDict
 from collections.abc import Callable, Mapping, Sequence
+from contextlib import contextmanager
+from dataclasses import replace
+from functools import wraps
 import hashlib
+import json
+import math
+import os
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 
-from . import data, lucid_bridge, optimizer, private_exam, signals, stats
+from . import context, data, datasets, lucid_bridge, optimizer, phase1_frontier, private_exam, registry, signals, stats
 from .instruments import InstrumentSpec, load_instrument
 
 DEV_SPLITS: dict[str, tuple[str, str]] = {
@@ -34,11 +43,51 @@ MANDATORY_STRESSES: tuple[str, ...] = (
     "list_223",
     "half_edge",
     "target_first",
-    "measured_1",
 )
+_FEEDS = ("unadj", "nt")
+_SEEDS = (42, 1042, 2042)
+_B = 2000
+_RECEIPT = "DEV_ADMISSION_RECEIPT.json"
+_FREEZE = "FREEZE_TRANSITION.json"
 
 _BASELINE_CACHE: OrderedDict[tuple[Any, ...], dict[str, Any]] = OrderedDict()
 _MAX_BASELINE_CACHE = 4
+
+
+def _discovery_only(fn):
+    @wraps(fn)
+    def run(*args, **kwargs):
+        if os.environ.get("HARNESS_FROZEN_VALIDATION_MANIFEST") and not _pass1():
+            raise PermissionError("Only the frozen validation command can score Pass 2")
+        split = kwargs.get("split", "2020-2021" if fn is _screen_dev_train else None)
+        first = (kwargs.get("pass1_only") or split == "2020-2021"
+                 or (isinstance(split, tuple) and len(split) == 2 and str(split[1]) <= data.PASS1_CUTOFF[0])
+                 or (kwargs.get("cutoff") or data.TRAIN_CUTOFF[0]) <= data.PASS1_CUTOFF[0])
+        with context.development_only(pass1_only=True if first else None):
+            return fn(*args, **kwargs)
+    return run
+
+
+def _pass1() -> bool:
+    return data.research_horizon() == data.PASS1_CUTOFF
+
+
+def _cutoff(cutoff, pass1_only):
+    horizon = data.research_horizon(dev_train=True, pass1_only=pass1_only or None)
+    return min(cutoff or horizon[0], horizon[0])
+
+
+def _bounded_grid(grid: data.BarGrid, cutoff: str) -> data.BarGrid:
+    """Boolean indexing copies the warm-up and active rows without retaining a future array base."""
+    keep = (np.asarray(grid.dates) <= cutoff) & (grid.days <= np.datetime64(cutoff, "D").astype(np.int64))
+    if not keep.any():
+        raise ValueError(f"No grid sessions through {cutoff}")
+    if keep.all():
+        return grid
+    arrays = {name: getattr(grid, name)[keep] for name in
+              ("days", "O", "H", "L", "C", "V", "ref", "session_end", "is_shortened")}
+    until = str(np.datetime64(cutoff, "D") + 1) + "T00:00:00Z"
+    return replace(grid, dates=np.asarray(grid.dates)[keep].tolist(), cutoff_utc=until, **arrays)
 
 
 def _grid_fingerprint(grid: data.BarGrid) -> str:
@@ -161,7 +210,7 @@ def _price_one_micro(
     }
 
 
-def one_micro_report(
+def _one_micro_report(
     grid: data.BarGrid,
     events: np.ndarray,
     *,
@@ -180,6 +229,10 @@ def one_micro_report(
         raise ValueError(f"slip_ticks must be finite and nonnegative (got {slip_ticks!r})")
     if not np.isfinite(rt_fee) or rt_fee < 0:
         raise ValueError(f"rt_fee must be finite and nonnegative (got {rt_fee!r})")
+    if _pass1():
+        grid = _bounded_grid(grid, data.PASS1_CUTOFF[0])
+        events = optimizer.normalize_generic_events(events)
+        events = events[events[:, 0] < len(grid.days)]
     inst = instrument or load_instrument("MNQ")
     dates = np.asarray(grid.dates)
     mask = np.ones(len(dates), dtype=bool)
@@ -251,6 +304,9 @@ def one_micro_report(
     return out
 
 
+one_micro_report = _discovery_only(_one_micro_report)
+
+
 def _get_baseline(
     grid: data.BarGrid,
     window: tuple[str, str],
@@ -299,7 +355,24 @@ def _get_baseline(
     return entry
 
 
-def screen_dev_train(
+def _solvent(cell: Mapping[str, Any], scenario: str) -> bool:
+    return lucid_bridge.phase1_ruin_ok(cell, scenario) and lucid_bridge.phase1_outlay_ok(cell)
+
+
+def _comparison(cash, row, inc_cash, inc_row, scenario: str) -> dict[str, Any]:
+    cell = {
+        "mean": float(row["mean"]),
+        "incumbent_mean": float(inc_row["mean"]),
+        "delta": float(row["mean"] - inc_row["mean"]),
+        "p": private_exam.one_sided_paired_p(cash, inc_cash),
+        "p_ruin": float(row["p_ruin"]),
+        "incumbent_p_ruin": float(inc_row["p_ruin"]),
+        "worst5_outlay": float(row["worst5_outlay"]),
+    }
+    return {**cell, "ruin_ok": _solvent(cell, scenario)}
+
+
+def _screen_dev_train(
     grid_u: data.BarGrid,
     grid_n: data.BarGrid,
     strategy_fn: Callable[[data.BarGrid, InstrumentSpec, dict[str, Any]], np.ndarray],
@@ -315,6 +388,10 @@ def screen_dev_train(
     seed: int = 42,
     horizon: int = 252,
     bootstrap_stride: int = 21,
+    pass1_only: bool = False,
+    cutoff: str | None = None,
+    delay: bool = False,
+    chronological: bool = False,
 ) -> dict[str, Any]:
     """Screen param_grid on both real dev_train feeds against cached unmodified incumbent_v9."""
     if mode not in ("standalone", "composite"):
@@ -329,6 +406,12 @@ def screen_dev_train(
         window = split
     else:
         raise ValueError(f"Unknown split {split!r}; expected one of {sorted(DEV_SPLITS)} or a (start, end) tuple")
+    last = min(window[1], _cutoff(cutoff, pass1_only))
+    window = window[0], last
+    if window[0] > last:
+        raise ValueError("Split starts after the development cutoff")
+    if "measured_1" in scenarios and (_pass1() or pass1_only or os.environ.get("HARNESS_DEV_TRAIN") == "1"):
+        raise PermissionError("Measured archive is concealed during discovery")
     inst = load_instrument("MNQ")
     eval_inc_only = eval_mode == "incumbent_v48"
     funded_gen_only = mode == "standalone" and eval_inc_only
@@ -337,13 +420,20 @@ def screen_dev_train(
     out_feeds: dict[str, Any] = {}
     arm_names = list(param_grid.keys())
     for label, grid in (("unadj", grid_u), ("nt", grid_n)):
+        grid = _bounded_grid(grid, last)
         base = _get_baseline(grid, window, warmup_end_date, scenarios, blocks, B, seed, horizon, bootstrap_stride)
         A = base["A"]
+        preserved = {}
         arms_out: dict[str, dict[str, Any]] = {}
         delta_mats: dict[int, list[np.ndarray]] = {int(L): [] for L in blocks}
 
         for arm in arm_names:
             ev_raw = strategy_fn(grid, inst, dict(param_grid[arm]))
+            if delay and mode == "standalone":
+                _, stock = signals.build_events(grid, include_s6=False)
+                ev_raw, preserved[arm] = private_exam.shift_new_events_entry_delay(ev_raw, stock, 1)
+            elif delay:
+                ev_raw = private_exam.shift_events_entry_delay(ev_raw, 1)
             eo, E, fl, sn = lucid_bridge.build_phase1_tape(grid, A, ev_raw, mode=tape_mode)
             sc_out: dict[str, Any] = {}
             for sc_name in scenarios:
@@ -361,27 +451,17 @@ def screen_dev_train(
                     b_cash = base["scenarios"][sc_name]["per_L"][int(L)]["cash"]
                     b_row = base["scenarios"][sc_name]["per_L"][int(L)]["row"]
                     c_cash, c_row = lucid_bridge._simulate_fleet_matrix(yrs, A, eo, E, P, ev, pol)
-                    delta = float(c_row["mean"] - b_row["mean"])
-                    p_val = private_exam.one_sided_paired_p(c_cash, b_cash)
-                    ruin_cap = 0.0002 if sc_name in ("base", "target_first") else 0.001
-                    ruin_ok = (
-                        float(c_row["p_ruin"]) <= float(b_row["p_ruin"]) + 1e-12
-                        and float(c_row["p_ruin"]) <= ruin_cap + 1e-12
-                        and float(c_row["worst5_outlay"]) <= 5000.0 + 1e-9
-                    )
-                    per_L[int(L)] = {
-                        "mean": float(c_row["mean"]),
-                        "incumbent_mean": float(b_row["mean"]),
-                        "delta": delta,
-                        "p": p_val,
-                        "p_ruin": float(c_row["p_ruin"]),
-                        "incumbent_p_ruin": float(b_row["p_ruin"]),
-                        "ruin_ok": ruin_ok,
-                        "worst5_outlay": float(c_row["worst5_outlay"]),
-                    }
+                    per_L[int(L)] = _comparison(c_cash, c_row, b_cash, b_row, sc_name)
                     if sc_name == "base":
                         delta_mats[int(L)].append((c_cash - b_cash).mean(axis=1))
                 sc_out[sc_name] = per_L
+                if chronological and sc_name == "base":
+                    stock = base["scenarios"][sc_name]
+                    sc_out["chronological_delta"] = (
+                        private_exam._chronological_cash(grid, A, eo, E, P, ev, pol, *window)
+                        - private_exam._chronological_cash(
+                            grid, A, stock["eo"], stock["E"], stock["P"], stock["ev"], pol, *window)
+                    )
             arms_out[arm] = sc_out
 
         rw_fwer = {}
@@ -391,9 +471,15 @@ def screen_dev_train(
                 rw = stats.romano_wolf_max_t(mat)
                 rw_fwer[int(L)] = {arm: float(rw["p_adj"][i]) for i, arm in enumerate(arm_names)}
         out_feeds[label] = {"window": window, "arms": arms_out, "romano_wolf_base": rw_fwer}
+        if delay:
+            out_feeds[label]["preserved_incumbent_entries"] = preserved
     return {"split": split, "mode": mode, "eval_mode": eval_mode, "B": B, "feeds": out_feeds}
 
 
+screen_dev_train = _discovery_only(_screen_dev_train)
+
+
+@_discovery_only
 def verify_candidate_full(
     grid_u: data.BarGrid,
     grid_n: data.BarGrid,
@@ -403,65 +489,71 @@ def verify_candidate_full(
     mode: str = "standalone",
     eval_mode: str = "same",
     warmup_end_date: str = "2019-12-31",
-    B: int = 2000,
-    seeds: Sequence[int] = (42, 1042, 2042),
+    B: int = _B,
+    seeds: Sequence[int] = _SEEDS,
     horizon: int = 252,
     bootstrap_stride: int = 21,
     stresses: Sequence[str] = MANDATORY_STRESSES,
+    pass1_only: bool = False,
+    cutoff: str | None = None,
 ) -> dict[str, Any]:
     """One-call pre-registration check: per-(sleeve, side) causality, +1-bar delay, stresses, halves, 3-seed L21/L63 ruin."""
+    last = _cutoff(cutoff, pass1_only)
+    return _verify_grid(
+        _bounded_grid(grid_u, last), _bounded_grid(grid_n, last), strategy_fn, {"cand": dict(params)},
+        mode=mode, eval_mode=eval_mode, warmup_end_date=warmup_end_date, B=B, seeds=seeds, horizon=horizon,
+        bootstrap_stride=bootstrap_stride, stresses=stresses, cutoff=last,
+    )["cand"]
+
+
+def _verify_grid(grid_u, grid_n, strategy_fn, param_grid, *, mode, eval_mode, warmup_end_date="2019-12-31",
+                 B=_B, seeds=_SEEDS, horizon=252, bootstrap_stride=21, stresses=MANDATORY_STRESSES,
+                 cutoff="2023-12-31"):
+    settings = dict(mode=mode, eval_mode=eval_mode, split="2020-2023", warmup_end_date=warmup_end_date,
+                    B=B, horizon=horizon, bootstrap_stride=bootstrap_stride, cutoff=cutoff)
+    screens = {
+        int(s): _screen_dev_train(grid_u, grid_n, strategy_fn, param_grid, scenarios=stresses,
+                                  seed=int(s), **settings)
+        for s in seeds
+    }
+    return {
+        arm: _verify_arm(grid_u, grid_n, strategy_fn, dict(params), arm, screens, **settings)
+        for arm, params in param_grid.items()
+    }
+
+
+def _verify_arm(grid_u, grid_n, strategy_fn, pdict, arm, screens, *, mode, eval_mode, warmup_end_date,
+                B, horizon, bootstrap_stride, split, cutoff):
     inst = load_instrument("MNQ")
-    pdict = dict(params)
     causality = {
         "unadj": lucid_bridge.verify_causality_suite(grid_u, inst, strategy_fn, pdict),
         "nt": lucid_bridge.verify_causality_suite(grid_n, inst, strategy_fn, pdict),
     }
 
-    preserved_counts: dict[int, int] = {}
-
-    def delayed_fn(g: data.BarGrid, ins: InstrumentSpec, prm: dict[str, Any]) -> np.ndarray:
-        raw = strategy_fn(g, ins, prm)
-        if mode == "standalone":
-            _, inc_ev = signals.build_events(g, include_s6=False)
-            shifted, n_pres = private_exam.shift_new_events_entry_delay(raw, inc_ev, 1)
-            preserved_counts[id(g)] = n_pres
-            return shifted
-        return private_exam.shift_events_entry_delay(raw, 1)
-
-    delay_screen = screen_dev_train(
-        grid_u, grid_n, delayed_fn, {"cand": pdict},
-        mode=mode, eval_mode=eval_mode, split="2020-2023", warmup_end_date=warmup_end_date,
-        scenarios=("base",), blocks=(21,), B=B, seed=int(seeds[0]),
+    seed = next(iter(screens))
+    delay_screen = _screen_dev_train(
+        grid_u, grid_n, strategy_fn, {"cand": pdict}, delay=True, cutoff=cutoff,
+        mode=mode, eval_mode=eval_mode, split=split, warmup_end_date=warmup_end_date,
+        scenarios=("base",), blocks=(21,), B=B, seed=seed,
         horizon=horizon, bootstrap_stride=bootstrap_stride,
     )
-
-    seed_results = {}
+    preserved_counts = {
+        label: feed["preserved_incumbent_entries"].get("cand", 0)
+        for label, feed in delay_screen["feeds"].items()
+    }
     ruin_violations: list[dict[str, Any]] = []
-    for feed_name, fdata in delay_screen["feeds"].items():
-        m = fdata["arms"]["cand"]["base"][21]
-        if not m["ruin_ok"]:
-            ruin_violations.append({
-                "seed": int(seeds[0]), "feed": feed_name, "scenario": "delay_base", "L": 21,
-                "p_ruin": m["p_ruin"], "incumbent_p_ruin": m["incumbent_p_ruin"],
-                "worst5_outlay": m["worst5_outlay"],
-            })
-    for s in seeds:
-        res = screen_dev_train(
-            grid_u, grid_n, strategy_fn, {"cand": pdict},
-            mode=mode, eval_mode=eval_mode, split="2020-2023", warmup_end_date=warmup_end_date,
-            scenarios=stresses, blocks=(21, 63),
-            B=B, seed=int(s), horizon=horizon, bootstrap_stride=bootstrap_stride,
-        )
-        seed_results[int(s)] = res
-        for feed_name, fdata in res["feeds"].items():
-            for sc_name, per_L in fdata["arms"]["cand"].items():
-                for L, m in per_L.items():
-                    if not m["ruin_ok"]:
-                        ruin_violations.append({
-                            "seed": int(s), "feed": feed_name, "scenario": sc_name, "L": L,
-                            "p_ruin": m["p_ruin"], "incumbent_p_ruin": m["incumbent_p_ruin"],
-                            "worst5_outlay": m["worst5_outlay"],
-                        })
+
+    def check_ruin(s, feed, scenario, block, cell):
+        if not cell["ruin_ok"]:
+            ruin_violations.append({"seed": s, "feed": feed, "scenario": scenario, "L": block, **cell})
+
+    for label, feed in delay_screen["feeds"].items():
+        check_ruin(seed, label, "delay_base", 21, feed["arms"]["cand"]["base"][21])
+    for s, screen in screens.items():
+        for label, feed in screen["feeds"].items():
+            for scenario, per_L in feed["arms"][arm].items():
+                for block, cell in per_L.items():
+                    check_ruin(s, label, scenario, block, cell)
 
     # 21-start chronological halves across 2020-2021 and 2022-2023 on both feeds (plus symmetric
     # +1-bar latency comparison when a standalone arm surgically preserves exact incumbent entry keys).
@@ -470,6 +562,7 @@ def verify_candidate_full(
     tape_mode = "composite" if funded_gen_only else mode
     halves_out: dict[str, dict[str, Any]] = {}
     delay_symmetric: dict[str, dict[str, Any]] = {}
+    annual = {}
     sc_base = lucid_bridge.SCENARIOS["base"]
     pol_base = lucid_bridge.lucid_phase1_policy(eval_fee=sc_base["eval_fee"], real_rt_fee=sc_base["rt_fee"])
     for label, grid in (("unadj", grid_u), ("nt", grid_n)):
@@ -482,8 +575,9 @@ def verify_candidate_full(
             grid, A, eo_c, E_c, fl_c, sn_c, sc_base,
             warmup_end_date=warmup_end_date, eval_incumbent_only=eval_inc_only, funded_generic_only=funded_gen_only,
         )
-        if mode == "standalone" and preserved_counts.get(id(grid), 0) > 0:
-            base = _get_baseline(grid, DEV_SPLITS["2020-2023"], warmup_end_date, ("base",), (21,), B, int(seeds[0]), horizon, bootstrap_stride)
+        if mode == "standalone" and preserved_counts[label] > 0:
+            window = delay_screen["feeds"][label]["window"]
+            base = _get_baseline(grid, window, warmup_end_date, ("base",), (21,), B, seed, horizon, bootstrap_stride)
             yrs = base["years_by_L"][21]
             inc_del = private_exam.shift_tape_entry_delay((eo_i, E_i, fl_i, sn_i), len(grid.days), 1)
             P_id, ev_id, _ = lucid_bridge.price_phase1_tape(grid, A, *inc_del, sc_base, warmup_end_date=warmup_end_date)
@@ -494,31 +588,29 @@ def verify_candidate_full(
                 warmup_end_date=warmup_end_date, eval_incumbent_only=eval_inc_only, funded_generic_only=funded_gen_only,
             )
             c_del_cash, c_del_row = lucid_bridge._simulate_fleet_matrix(yrs, A, c_del[0], c_del[1], P_cd, ev_cd, pol_base)
-            ruin_ok = (
-                float(c_del_row["p_ruin"]) <= float(i_del_row["p_ruin"]) + 1e-12
-                and float(c_del_row["p_ruin"]) <= 0.0002 + 1e-12
-                and float(c_del_row["worst5_outlay"]) <= 5000.0 + 1e-9
-            )
-            if not ruin_ok:
-                ruin_violations.append({
-                    "seed": int(seeds[0]), "feed": label, "scenario": "delay_symmetric", "L": 21,
-                    "p_ruin": float(c_del_row["p_ruin"]), "incumbent_p_ruin": float(i_del_row["p_ruin"]),
-                    "worst5_outlay": float(c_del_row["worst5_outlay"]),
-                })
             delay_symmetric[label] = {
-                "preserved_incumbent_entries": preserved_counts[id(grid)],
-                "mean": float(c_del_row["mean"]),
-                "incumbent_mean": float(i_del_row["mean"]),
-                "delta": float(c_del_row["mean"] - i_del_row["mean"]),
-                "p": private_exam.one_sided_paired_p(c_del_cash, i_del_cash),
-                "p_ruin": float(c_del_row["p_ruin"]),
-                "incumbent_p_ruin": float(i_del_row["p_ruin"]),
-                "ruin_ok": ruin_ok,
-                "worst5_outlay": float(c_del_row["worst5_outlay"]),
+                "preserved_incumbent_entries": preserved_counts[label],
+                **_comparison(c_del_cash, c_del_row, i_del_cash, i_del_row, "delay_symmetric"),
+            }
+            check_ruin(seed, label, "delay_symmetric", 21, delay_symmetric[label])
+        annual[label] = {}
+        for year in sorted({date[:4] for date in grid.dates if date >= "2020-01-01"}):
+            start, end = year + "-01-01", year + "-12-31"
+            cash = private_exam._chronological_cash(grid, A, eo_c, E_c, P_c, ev_c, pol_base, start, end, max_starts=1)
+            micro = _one_micro_report(grid, ev_raw, instrument=inst, start_date=start, end_date=end)
+            annual[label][year] = {
+                "cash": cash, "survived": cash > 0, **{
+                    key: micro[key] if math.isfinite(micro[key]) else None
+                    for key in ("trades", "mean_r", "profit_factor", "max_dd_r", "active_day_overlap_with_incumbent",
+                                "daily_r_corr_with_incumbent")
+                },
             }
         halves_out[label] = {}
         for h_name in ("2020-2021", "2022-2023"):
             s_d, e_d = DEV_SPLITS[h_name]
+            if s_d > cutoff:
+                continue
+            e_d = min(e_d, cutoff)
             c_h = private_exam._chronological_cash(grid, A, eo_c, E_c, P_c, ev_c, pol_base, s_d, e_d)
             i_h = private_exam._chronological_cash(grid, A, eo_i, E_i, P_i, ev_i, pol_base, s_d, e_d)
             halves_out[label][h_name] = {"cand": c_h, "incumbent": i_h, "delta": c_h - i_h}
@@ -528,7 +620,424 @@ def verify_candidate_full(
         "delay_base": delay_screen,
         "delay_symmetric": delay_symmetric,
         "halves_21start": halves_out,
-        "seeds": seed_results,
+        "preserved_counts": preserved_counts,
+        "annual": annual,
+        "seeds": screens,
         "ruin_violations": ruin_violations,
         "solvency_all_ok": len(ruin_violations) == 0,
     }
+
+
+def _validate_design(design: dict, module) -> None:
+    grid, arms = design["param_grid"], design["arms"]
+    if (design["settings"] != {} or design["kill_rule"] != "all_dev_gates"
+            or design["mode"] not in ("standalone", "composite")
+            or design["eval_mode"] not in ("same", "incumbent_v48")
+            or (module.MODE, module.EVAL_MODE) != (design["mode"], design["eval_mode"])
+            or registry.params_digest(module.PARAM_GRID) != registry.params_digest(grid)):
+        raise ValueError("Frozen strategy exports or evaluation settings changed")
+    if (not 1 <= len(grid) <= 4 or not 1 <= len(arms) <= 3 or len(set(arms)) != len(arms)
+            or not set(arms).issubset(grid) or set(grid).intersection(lucid_bridge.RESERVED_BASELINE_ARMS)):
+        raise ValueError("Invalid development or frozen arms")
+    keys = set().union(*grid.values())
+    if len(keys) > 2 or any(
+        set(params) != keys or any(type(v) not in (int, float) or not math.isfinite(v) for v in params.values())
+        for params in grid.values()
+    ):
+        raise ValueError("Use at most two numeric free parameters, common to all arms")
+
+
+def _neighbors(params: dict) -> dict:
+    result = {}
+    for key, value in params.items():
+        for direction in (-1, 1):
+            step = abs(value) * 0.15
+            if isinstance(value, int):
+                step = max(1, round(step))
+            if not step:
+                raise ValueError("A zero-valued continuous parameter has no 15% neighborhood")
+            result[f"{key}:{15 * direction:+d}%"] = {**params, key: value + direction * step}
+    return result
+
+
+def _shift_clock(grid: data.BarGrid, shift: int) -> data.BarGrid:
+    arrays = {}
+    for key in ("O", "H", "L", "C", "V"):
+        source = getattr(grid, key)
+        result = np.full_like(source, np.nan)
+        if shift == 1:
+            result[:, 2:] = source[:, 1:-1]
+        else:
+            result[:, 1:-1] = source[:, 2:]
+        result[np.arange(source.shape[1]) > grid.session_end[:, None]] = np.nan
+        arrays[key] = result
+    return replace(grid, **arrays)
+
+
+def _check_starts(grids, splits) -> None:
+    for grid in grids:
+        for split in splits:
+            start, end = DEV_SPLITS[split]
+            if sum(start <= day <= end for day in grid.dates) < 4 * 21:
+                raise ValueError(f"Insufficient sessions for 21 chronological starts in {split}")
+
+
+@_discovery_only
+def screen_pass1_chronological(grid_u, grid_n, strategy_fn, param_grid, *, mode, eval_mode) -> dict:
+    """Assess perturbations only on first-pass bars. No perturbed design opens validation."""
+    grids = tuple(_bounded_grid(g, data.PASS1_CUTOFF[0]) for g in (grid_u, grid_n))
+    _check_starts(grids, ("2020-2021",))
+
+    def screen(pair, arms, blocks=()):
+        return _screen_dev_train(
+            *pair, strategy_fn, arms, mode=mode, eval_mode=eval_mode, pass1_only=True,
+            split="2020-2021", blocks=blocks, chronological=True,
+        )["feeds"]
+
+    def deltas(feeds, arm):
+        return {label: feeds[label]["arms"][arm]["chronological_delta"] for label in _FEEDS}
+
+    with context.development_only(pass1_only=True):
+        base = screen(grids, param_grid, stats.BLOCKS)
+        clocks = {str(s): screen(tuple(_shift_clock(g, s) for g in grids), param_grid) for s in (-1, 1)}
+        results = {}
+        for arm, params in param_grid.items():
+            neighbors = _neighbors(params)
+            nearby = screen(grids, neighbors) if neighbors else {}
+            results[arm] = {
+                "chronological_delta": deltas(base, arm),
+                "romano_wolf_base": {
+                    label: {str(L): base[label]["romano_wolf_base"][L][arm] for L in stats.BLOCKS}
+                    for label in _FEEDS
+                },
+                "neighbors": {key: deltas(nearby, key) for key in neighbors},
+                "clock_shift": {key: deltas(feeds, arm) for key, feeds in clocks.items()},
+            }
+        return results
+
+
+def _pass1_ok(metrics, params) -> bool:
+    def gains(row):
+        return all(math.isfinite(row[label]) and row[label] > 0 for label in _FEEDS)
+
+    return (
+        gains(metrics["chronological_delta"])
+        and all(gains(metrics["clock_shift"][str(shift)]) for shift in (-1, 1))
+        and all(gains(metrics["neighbors"][key]) for key in _neighbors(params))
+        and all(0 < metrics["romano_wolf_base"][label][str(L)] <= 1 for label in _FEEDS for L in stats.BLOCKS)
+    )
+
+
+def _verified_inputs() -> tuple[dict, str]:
+    bars = datasets.verified_train_hashes()
+    layers = datasets.verified_context_hashes(dev_train=True)
+    return {"bars": bars, "context": layers}, registry.params_digest([bars, layers])
+
+
+def _train_grids():
+    return data.load_unadj_train(), data.load_nt_backadj_train()
+
+
+@contextmanager
+def _trial_batch(pack, params, dataset_id, revision):
+    ledger = stats.TrialLedger(pack / "ledger/trials.jsonl")
+    trials = {}
+    outcomes = {}
+    try:
+        for arm, values in params.items():
+            trials[arm] = ledger.preregister(os.environ["HARNESS_CLAIM_ID"], arm, values, dataset_id, revision)
+        yield outcomes
+    finally:
+        for arm, tid in trials.items():
+            if arm in outcomes:
+                metrics, passed = outcomes[arm]
+                ledger.complete(tid, metrics, "PASS" if passed else "FAIL")
+            else:
+                ledger.complete(tid, {}, "FAILED", status="FAILED")
+
+
+def _screen_request(pack: Path) -> None:
+    if not _pass1():
+        raise PermissionError("Screening requires Pass 1 isolation")
+    request = json.loads((pack / "reports/FREEZE.json").read_bytes())
+    digest = hashlib.sha256((pack / "strategy.py").read_bytes()).hexdigest()
+    with context.development_only(pass1_only=True):
+        _, dataset_id = _verified_inputs()
+        module = private_exam.load_strategy_bytes(pack, digest)
+        _validate_design(request, module)
+        grid = request["param_grid"]
+        with _trial_batch(pack, grid, dataset_id, optimizer.resolve_code_version()) as outcomes:
+            metrics = screen_pass1_chronological(*_train_grids(), module.generate_events, grid,
+                                                 mode=module.MODE, eval_mode=module.EVAL_MODE)
+            outcomes.update({a: (metrics[a], _pass1_ok(metrics[a], grid[a])) for a in grid})
+        if not all(outcomes[arm][1] for arm in request["arms"]):
+            raise ValueError("First-pass chronological or stability gate failed")
+    evidence = {**request, "strategy_sha256": digest,
+                "pass1": {a: metrics[a]["chronological_delta"] for a in request["arms"]}}
+    (pack / "reports/PASS1.json").write_text(json.dumps(evidence, allow_nan=False) + "\n", encoding="utf-8")
+
+
+def _worked_trades() -> dict:
+    """One tick each way except passive targets. Stops fill through gaps and win ambiguous bars."""
+    tick = load_instrument("MNQ").tick_size
+    O = np.full((6, 5), 5000.0)
+    H, L, C = O + tick, O - tick, O.copy()
+    H[0, 2] = H[3, 2] = 5004.5
+    L[1, 2] = L[3, 2] = 4998.0
+    O[2, 3] = L[2, 3] = 4997.0
+    C[4, 4] = H[4, 4] = 5001.0
+    C[5, 3] = L[5, 3] = 4999.0
+    events = np.array([(d, 1, 1, 1, 8, 16, 4 if d != 5 else 0) for d in range(6)])
+    actual = optimizer.simulate_generic_trades(
+        O, H, L, C, np.array([4, 4, 4, 4, 4, 3]), events, tick, 1, np.zeros((6, 2)), False, True, False,
+    )
+    expected = {"target": 4.0, "stop": -2.25, "gap": -3.50, "both": -2.25, "timed": 0.50, "half_day": -1.50}
+    if (not np.array_equal(actual[:, 4], list(expected.values()))
+            or not np.array_equal(actual[:, 5], [2, 1, 1, 1, 3, 4]) or actual[3, 7] != 1):
+        raise ValueError("Worked trade mismatch")
+    return expected
+
+
+def _reject_lookahead(grid, strategy_fn, params) -> bool:
+    inst = load_instrument("MNQ")
+    events = optimizer.normalize_generic_events(strategy_fn(grid, inst, params))
+    if not len(events):
+        raise ValueError("Cannot verify causality without events")
+    day, minute = map(int, events[0, :2])
+
+    def peek(g, instrument, settings):
+        raw = optimizer.normalize_generic_events(strategy_fn(g, instrument, settings)).copy()
+        if not np.isfinite(g.C[day + 1:]).any():
+            raw[0, 4] += 1
+        return raw
+
+    try:
+        lucid_bridge.assert_truncated_future_causal(grid, inst, peek, params, probe_day=day, probe_m=minute)
+    except AssertionError:
+        return True
+    raise ValueError("Look-ahead negative control passed")
+
+
+def _cell_ok(cell: dict, scenario: str) -> bool:
+    return (
+        cell["ruin_ok"] is True and _solvent(cell, scenario)
+        and cell["mean"] > 0 and cell["delta"] == cell["mean"] - cell["incumbent_mean"]
+        and cell["delta"] >= 0 and 0 < cell["p"] <= 1
+        and (scenario != "base" or (cell["delta"] >= 1500 and cell["p"] <= 0.04))
+        and (not scenario.startswith("delay_") or cell["delta"] > 0)
+    )
+
+
+def _pricing_ok(screens, arm, scenarios):
+    return all(
+        _cell_ok(screens[seed]["feeds"][feed]["arms"][arm][scenario][L], scenario)
+        for seed in _SEEDS for feed in _FEEDS for scenario in scenarios for L in stats.BLOCKS
+    )
+
+
+def _historical_ok(result, arm) -> bool:
+    if result["solvency_all_ok"] is not True or result["ruin_violations"]:
+        return False
+    for feed in _FEEDS:
+        if not _cell_ok(result["delay_base"]["feeds"][feed]["arms"]["cand"]["base"][21], "delay_base"):
+            return False
+        if result["preserved_counts"][feed] and not _cell_ok(result["delay_symmetric"][feed], "delay_symmetric"):
+            return False
+        probes = result["causality"][feed]
+        if min(probes["perturbation_probes"], probes["nan_truncated_probes"]) < 5:
+            return False
+        if not all(result["halves_21start"][feed][half]["delta"] > 0 for half in ("2020-2021", "2022-2023")):
+            return False
+    return _pricing_ok(result["seeds"], arm, MANDATORY_STRESSES)
+
+
+def _selection(frozen, module, grid):
+    grids = _train_grids()
+    _check_starts(grids, ("2020-2021", "2022-2023"))
+    strategy = module.generate_events
+    worked = _worked_trades()
+    results = _verify_grid(*grids, strategy, grid, mode=frozen["mode"], eval_mode=frozen["eval_mode"])
+    outcomes, chosen = {}, {}
+    for arm, result in results.items():
+        result["lookahead_rejected"] = {k: _reject_lookahead(g, strategy, grid[arm]) for k, g in zip(_FEEDS, grids)}
+        passed = result["passed"] = _historical_ok(result, arm)
+        outcomes[arm] = ({"evidence_sha256": registry.params_digest(result)}, passed)
+        if passed and len(chosen) < 2:
+            chosen[arm] = grid[arm]
+        screens = result.pop("seeds")
+    return {
+        "seeds": screens, "worked_trades": worked, "selection": results,
+        "param_grid": chosen, "solvency_all_ok": all(results[a]["solvency_all_ok"] for a in (chosen or results)),
+    }, outcomes
+
+
+def _binding(pack, frozen, revision, inputs, opening):
+    rows = phase1_frontier._ledger(pack)
+    ledger = phase1_frontier._snapshot(rows)
+    start = rows if opening else rows[:-2 * len(frozen["arms"])]
+    registry.check_prior_trials(registry.MNQ_FAMILY, ledger["prior_trials"])
+    if (ledger["open"] or not start or start[-1]["entry_hash"] != frozen["trial_head"]
+            or frozen["revision"] != revision):
+        raise ValueError("Invalid frozen development trial history or outstanding trials")
+    grid = frozen["param_grid"]
+    batch = phase1_frontier.batch_evidence(start, frozen["claim_id"], grid, frozen["pass1_data"], revision)
+    first = {arm: evidence for arm, (evidence, _) in batch.items()}
+    for arm in frozen["arms"]:
+        if (not batch[arm][1] or not _pass1_ok(first[arm], grid[arm])
+                or first[arm]["chronological_delta"] != frozen["pass1"][arm]):
+            raise ValueError("Invalid first-pass selection evidence")
+    return {
+        "schema": "dev-admission/v1", "pack": pack.name, "code_version": revision,
+        "freeze_sha256": hashlib.sha256((pack / _FREEZE).read_bytes()).hexdigest(),
+        **{k: frozen[k] for k in ("claim_id", "mechanism", "strategy_sha256", "arms", "mode", "eval_mode",
+                                 "kill_rule", "pass1_data", "trial_head", "trial_count")},
+        "settings": {"B": _B, "seeds": _SEEDS, "blocks": stats.BLOCKS, "horizon": stats.HORIZON,
+                     "bootstrap_stride": 21, "warmup_end_date": "2019-12-31", "scenarios": MANDATORY_STRESSES,
+                     "clock_shift": [-1, 1], "neighbor_pct": 15, "pass1_B": 500, "chronological_starts": 21},
+        "tested_param_grid": grid, "pass1": first, "dataset_hashes": inputs,
+    }
+
+
+def _accounting(pack, frozen, dataset_id, revision, outcomes):
+    rows = phase1_frontier._ledger(pack)
+    ledger = phase1_frontier._snapshot(rows)
+    params = {arm: frozen["param_grid"][arm] for arm in frozen["arms"]}
+    if (ledger["open"] or ledger["terminal"] != frozen["trial_count"] + len(params)
+            or phase1_frontier.batch_evidence(rows, frozen["claim_id"], params, dataset_id, revision) != outcomes):
+        raise ValueError("Missing or inconsistent validation trial evidence")
+    trials = [row for row in rows if row["status"] == "PRE_REGISTERED"]
+    return {
+        **ledger,
+        "hypotheses": len({r["hypothesis_id"] for r in trials}),
+        "distinct_params": len({registry.params_digest(r["params"]) for r in trials}),
+    }
+
+
+def _canonical(value):
+    return json.loads(json.dumps(value, allow_nan=False))
+
+
+class DevelopmentRejected(ValueError):
+    """Validation completed with terminal trials but no eligible arm."""
+
+
+def build_dev_admission_receipt(pack_dir: str | Path) -> dict:
+    """Run exactly the consumed freeze. A failed screen closes its trials but earns no receipt."""
+    pack = Path(pack_dir)
+    if (os.environ.get("HARNESS_DEV_TRAIN") != "1" or _pass1()
+            or os.environ.get("HARNESS_FROZEN_VALIDATION_MANIFEST") != str(pack / _FREEZE)):
+        raise PermissionError("Frozen validation sandbox required")
+    frozen = phase1_frontier.verify_freeze(pack, opening=True)
+    if frozen["claim_id"] != os.environ.get("HARNESS_CLAIM_ID"):
+        raise ValueError("Incorrect frozen validation claim")
+    target = pack / _RECEIPT
+    if target.is_symlink() or not target.is_file() or target.stat().st_size or target.stat().st_nlink != 1:
+        raise ValueError("Expected empty, dedicated receipt destination")
+    revision = optimizer.resolve_code_version()
+    with context.development_only():
+        inputs, dataset_id = _verified_inputs()
+        binding = _binding(pack, frozen, revision, inputs, True)
+        module = private_exam.load_strategy_bytes(pack, frozen["strategy_sha256"])
+        _validate_design(frozen, module)
+        params = {a: frozen["param_grid"][a] for a in frozen["arms"]}
+        with _trial_batch(pack, params, dataset_id, revision) as outcomes:
+            result, trials = _selection(frozen, module, params)
+            outcomes.update(trials)
+    ledger = _accounting(pack, frozen, dataset_id, revision, outcomes)
+    receipt = _canonical({**binding, **result, "ledger": ledger})
+    if not receipt["param_grid"] or receipt["solvency_all_ok"] is not True:
+        (pack / "reports/DEV_REJECTED.json").write_text(json.dumps(receipt) + "\n", encoding="utf-8")
+        raise DevelopmentRejected("No frozen arm passed development admission")
+    target.write_text(json.dumps(receipt, sort_keys=True) + "\n", encoding="utf-8")
+    return receipt
+
+
+def verify_dev_admission_receipt(
+    pack_dir: str | Path, *, registration_sha256: str, receipt_sha256: str,
+) -> dict:
+    """Reproduce both passes from the independently pinned registration and verified development data."""
+    private_exam._require_private_exam()
+    pack = Path(pack_dir)
+    manifest = private_exam.verify_registration_manifest(pack)
+    raw = (pack / _RECEIPT).read_bytes()
+    if (hashlib.sha256((pack / "REGISTRATION.sha256").read_bytes()).hexdigest() != registration_sha256
+            or manifest[_RECEIPT] != receipt_sha256 or hashlib.sha256(raw).hexdigest() != receipt_sha256):
+        raise ValueError("Independent registration and receipt pins required")
+    receipt = json.loads(raw)
+    frozen = phase1_frontier.verify_freeze(pack)
+    revision = optimizer.resolve_code_version()
+    if (not isinstance(receipt, dict) or receipt.get("solvency_all_ok") is not True
+            or manifest["strategy.py"] != frozen["strategy_sha256"]):
+        raise ValueError("Failed development admission or changed strategy")
+    with context.development_only():
+        inputs, dataset_id = _verified_inputs()
+        binding = _binding(pack, frozen, revision, inputs, False)
+        if any(receipt.get(key) != value for key, value in _canonical(binding).items()):
+            raise ValueError("Registration does not match frozen admission bindings")
+        _BASELINE_CACHE.clear()
+        with context.development_only(pass1_only=True):
+            if _verified_inputs()[1] != frozen["pass1_data"]:
+                raise ValueError("First-pass inputs changed")
+            module = private_exam.load_strategy_bytes(pack, manifest["strategy.py"])
+            _validate_design(frozen, module)
+            first = screen_pass1_chronological(*_train_grids(), module.generate_events, frozen["param_grid"],
+                                               mode=module.MODE, eval_mode=module.EVAL_MODE)
+            if first != binding["pass1"]:
+                raise ValueError("First-pass selection did not reproduce")
+        module = private_exam.load_strategy_bytes(pack, manifest["strategy.py"])
+        _validate_design(frozen, module)
+        params = {a: frozen["param_grid"][a] for a in frozen["arms"]}
+        result, outcomes = _selection(frozen, module, params)
+    ledger = _accounting(pack, frozen, dataset_id, revision, outcomes)
+    expected = _canonical({**binding, **result, "ledger": ledger})
+    if (not expected["param_grid"] or expected["solvency_all_ok"] is not True
+            or registry.params_digest(receipt) != registry.params_digest(expected)):
+        raise ValueError("Development admission did not independently reproduce")
+    return expected
+
+
+def verify_post_freeze_measured_cost(
+    pack_dir: str | Path, *, registration_sha256: str, receipt_sha256: str,
+) -> dict:
+    """The archive supplies friction only. Strategy imports and callbacks remain development-scoped."""
+    private_exam._require_private_exam()
+    if _pass1():
+        raise PermissionError("Measured costs cannot run during discovery")
+    pack = Path(pack_dir)
+    receipt = verify_dev_admission_receipt(pack, registration_sha256=registration_sha256, receipt_sha256=receipt_sha256)
+    with context.development_only():
+        if _verified_inputs()[0] != receipt["dataset_hashes"]:
+            raise ValueError("Development inputs changed before measured-cost verification")
+        module = private_exam.load_strategy_bytes(pack, receipt["strategy_sha256"])
+        grids = _train_grids()
+        _BASELINE_CACHE.clear()
+        measured = {
+            seed: _screen_dev_train(
+                *grids, module.generate_events, receipt["param_grid"], mode=receipt["mode"], eval_mode=receipt["eval_mode"],
+                split="2020-2023", scenarios=("measured_1",), blocks=stats.BLOCKS, B=_B, seed=seed,
+            )
+            for seed in _SEEDS
+        }
+        if not all(_pricing_ok(measured, arm, ("measured_1",)) for arm in receipt["param_grid"]):
+            raise ValueError("Post-freeze measured-cost gate failed")
+    return {**receipt, "measured_cost": registry.params_digest(_canonical(measured))}
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--screen-pass1", action="store_true")
+    args = cli.parse_args()
+    manifest = Path(os.environ.get("HARNESS_FROZEN_VALIDATION_MANIFEST", ""))
+    if manifest.name != _FREEZE or os.environ.get("HARNESS_DEV_TRAIN") != "1":
+        cli.error("use the host-selected screening or validation sandbox")
+    if args.screen_pass1:
+        _screen_request(manifest.parent)
+    else:
+        try:
+            build_dev_admission_receipt(manifest.parent)
+        except DevelopmentRejected as exc:
+            print(f"REJECTED: {exc}. See reports/DEV_REJECTED.json")
+
+
+if __name__ == "__main__":
+    main()

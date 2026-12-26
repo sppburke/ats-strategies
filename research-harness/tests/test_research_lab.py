@@ -2,11 +2,20 @@
 from __future__ import annotations
 
 from dataclasses import replace
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import tempfile
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 import numpy as np
+import pandas as pd
 
-from harness import data, instruments, research_lab
+from harness import context, data, instruments, research_lab, registry, stats
 
 
 def _synthetic_grid(start: str, n_days: int, *, drift_pts: float = 12.0, dataset_id: str = "syn_lab") -> data.BarGrid:
@@ -61,6 +70,217 @@ def _morning_long(grid: data.BarGrid, _inst: instruments.InstrumentSpec, params:
 
 
 class ResearchLabTests(unittest.TestCase):
+    def test_frozen_admission_binds_trials_code_selection_and_parameters(self) -> None:
+        with tempfile.TemporaryDirectory() as td, patch.dict(os.environ, HARNESS_CODE_VERSION="f" * 40):
+            pack = Path(td) / "synthetic"
+            (pack / "ledger").mkdir(parents=True)
+            (pack / "reports").mkdir()
+            strategy = pack / "strategy.py"
+            strategy.write_text(
+                'MODE = "standalone"\nEVAL_MODE = "same"\nPARAM_GRID = {"a": {"stop": 40}}\n'
+                'def generate_events(grid, instrument, params): raise AssertionError\n',
+                encoding="utf-8",
+            )
+            ledger = stats.TrialLedger(pack / "ledger/trials.jsonl")
+            ledger.seed_prior_trials(registry.PRIOR_MNQ_TRIALS)
+            design = dict(param_grid={"a": {"stop": 40}}, arms=["a"], mode="standalone", eval_mode="same",
+                          kill_rule="all_dev_gates", settings={})
+            (pack / "reports/FREEZE.json").write_text(json.dumps(design), encoding="utf-8")
+            manifest = pack / "FREEZE_TRANSITION.json"
+            target = pack / "DEV_ADMISSION_RECEIPT.json"
+            target.touch()
+            gains = {"unadj": 1.0, "nt": 1.0}
+            first = {"a": {"chronological_delta": gains, "neighbors": {"stop:-15%": gains, "stop:+15%": gains},
+                           "clock_shift": {"-1": gains, "1": gains},
+                           "romano_wolf_base": {k: {"21": 0.1, "63": 0.1} for k in gains}}}
+            inputs = {"bars": {"synthetic": "h"}, "context": {}}
+            outcome = {"param_grid": design["param_grid"], "solvency_all_ok": True, "selection": {"a": {"passed": True}}}
+            trial = {"a": ({"evidence_sha256": "a" * 64}, True)}
+            os.environ.update(HARNESS_DEV_TRAIN="1", HARNESS_PASS1_ONLY="1", HARNESS_CLAIM_ID="claim",
+                              HARNESS_FROZEN_VALIDATION_MANIFEST=str(manifest))
+            with (patch.object(research_lab, "_verified_inputs", return_value=(inputs, "data")),
+                  patch.object(research_lab, "_train_grids", return_value=(None, None)),
+                  patch.object(research_lab, "screen_pass1_chronological", return_value=first),
+                  patch.object(research_lab, "_selection", return_value=(outcome, trial)) as score):
+                research_lab._screen_request(pack)
+                frozen = dict(json.loads((pack / "reports/PASS1.json").read_bytes()), claim_id="claim",
+                              trial_head=ledger.verify_chain(), trial_count=1, mechanism="synthetic",
+                              pass1_data="data", revision="f" * 40)
+                manifest.write_text(json.dumps(frozen), encoding="utf-8")
+                os.environ["HARNESS_PASS1_ONLY"] = "0"
+                with self.assertRaises(PermissionError):
+                    research_lab.screen_dev_train(None, None, None, {})
+                with patch.object(research_lab.phase1_frontier, "verify_freeze", return_value=frozen):
+                    rejected = shutil.copytree(pack, Path(td) / "rejected" / pack.name)
+                    negative = dict(outcome, param_grid={}, selection={"a": {"passed": False}})
+                    failed = {"a": ({"evidence_sha256": "b" * 64}, False)}
+                    with (patch.object(research_lab, "_selection", return_value=(negative, failed)),
+                          patch.dict(os.environ, HARNESS_FROZEN_VALIDATION_MANIFEST=str(rejected / manifest.name)),
+                          patch("sys.argv", ["harness.research_lab"]), patch("builtins.print") as diagnostic):
+                        research_lab.main()
+                        self.assertIn("REJECTED", diagnostic.call_args.args[0])
+                    self.assertFalse((rejected / target.name).read_bytes())
+                    rejection = json.loads((rejected / "reports/DEV_REJECTED.json").read_bytes())
+                    self.assertEqual(rejection["ledger"]["open"], 0)
+                    self.assertEqual(rejection["param_grid"], {})
+                    receipt = research_lab.build_dev_admission_receipt(pack)
+                    self.assertEqual(receipt["ledger"]["head"], ledger.verify_chain())
+                    self.assertEqual(receipt["ledger"]["terminal"], 2)
+                    self.assertEqual(receipt["ledger"]["prior_trials"], 113231)
+                    self.assertEqual(receipt["settings"]["scenarios"], list(research_lab.MANDATORY_STRESSES))
+                    with self.assertRaises(ValueError):
+                        research_lab.build_dev_admission_receipt(pack)
+                    os.environ.update(HARNESS_DEV_TRAIN="0", HARNESS_PRIVATE_EXAM="1")
+                    os.environ.pop("HARNESS_FROZEN_VALIDATION_MANIFEST")
+                    registration = pack / "REGISTRATION.md"
+                    registration.write_text("Frozen primary a", encoding="utf-8")
+                    lock = pack / "REGISTRATION.sha256"
+
+                    def pins():
+                        def sha(path):
+                            return hashlib.sha256(path.read_bytes()).hexdigest()
+                        lock.write_text("".join(f"{sha(p)}  {p.name}\n" for p in (strategy, target, registration)))
+                        return dict(receipt_sha256=sha(target), registration_sha256=sha(lock))
+
+                    locked = pins()
+                    self.assertEqual(research_lab.verify_dev_admission_receipt(pack, **locked), receipt)
+                    self.assertEqual(score.call_count, 2)
+                    for key, value in (("code_version", "0" * 40), ("solvency_all_ok", False),
+                                       ("dataset_hashes", {}), ("selection", {}), ("ledger", {})):
+                        target.write_text(json.dumps(receipt | {key: value}), encoding="utf-8")
+                        with self.assertRaises(ValueError):
+                            research_lab.verify_dev_admission_receipt(pack, **pins())
+                    with self.assertRaisesRegex(ValueError, "pins"):
+                        research_lab.verify_dev_admission_receipt(pack, **locked)
+
+    def test_registration_marks_reject_each_failing_cell(self) -> None:
+        design = dict(param_grid={"a": {"stop": 40}}, arms=["a"], mode="standalone", eval_mode="same",
+                      kill_rule="all_dev_gates", settings={})
+        module = SimpleNamespace(MODE="standalone", EVAL_MODE="same", PARAM_GRID=design["param_grid"])
+        research_lab._validate_design(design, module)
+        for k, v in (("param_grid", {"a": {"stop": 41}}), ("arms", []), ("mode", "composite"),
+                     ("eval_mode", "incumbent_v48"), ("kill_rule", "none"), ("settings", {"B": 2})):
+            with self.assertRaises(ValueError):
+                research_lab._validate_design(design | {k: v}, module)
+        module.PARAM_GRID = {"a": {"x": 1, "y": 1, "z": 1}}
+        with self.assertRaisesRegex(ValueError, "two numeric"):
+            research_lab._validate_design(design | {"param_grid": module.PARAM_GRID}, module)
+        cell = dict(mean=1600, incumbent_mean=100, delta=1500, p=0.04, ruin_ok=True,
+                    p_ruin=0.0002, incumbent_p_ruin=0.001, worst5_outlay=5000)
+        self.assertTrue(research_lab._cell_ok(cell, "base"))
+        for change in (dict(mean=1599, delta=1499), dict(p=0.040001), dict(p_ruin=0.000201),
+                       dict(p=float("nan")), dict(incumbent_p_ruin=0), dict(ruin_ok=False)):
+            self.assertFalse(research_lab._cell_ok(cell | change, "base"))
+        self.assertFalse(research_lab._cell_ok(cell | {"p_ruin": 0.001}, "target_first"))
+        self.assertTrue(research_lab._cell_ok(cell | {"p_ruin": 0.001}, "half_edge"))
+        self.assertFalse(research_lab._cell_ok(cell | {"p_ruin": 0.0011, "incumbent_p_ruin": 1}, "measured_1"))
+        self.assertEqual(len(research_lab._worked_trades()), 6)
+
+    def test_delay_insolvency_and_symmetric_retention(self) -> None:
+        g = _synthetic_grid("2021-01-04", 290, dataset_id="dual")
+        seen = []
+
+        def surgical(grid, _inst, _params):
+            seen.append(grid.dates[-1])
+            self.assertLessEqual(grid.dates[-1], "2021-12-31")
+            self.assertEqual(data.research_horizon(), data.PASS1_CUTOFF)
+            self.assertEqual(grid.price_adjustment, "back_adjusted")
+            self.assertIsNone(grid.C.base)
+            _, inc = research_lab.signals.build_events(grid, include_s6=False)
+            rows = [(*map(int, r[:4]), 40, 80, 1095 if int(r[2]) == 2 else 1290) for r in inc]
+            return np.asarray(rows, dtype=np.int64).reshape(-1, 7)
+
+        grid = replace(g, price_adjustment="back_adjusted")
+        with patch.dict(os.environ, HARNESS_PASS1_ONLY="1"):
+            full = research_lab.verify_candidate_full(grid, grid, surgical, {}, B=8, seeds=(42,),
+                                                      horizon=60, stresses=("base",))
+        self.assertTrue(seen)
+        self.assertEqual(set(full["delay_symmetric"]), {"unadj", "nt"})
+        self.assertEqual(set(full["halves_21start"]["unadj"]), {"2020-2021"})
+        self.assertEqual(set(full["preserved_counts"]), {"unadj", "nt"})
+        for label in ("unadj", "nt"):
+            self.assertGreater(full["preserved_counts"][label], 0)
+        with patch.object(research_lab, "_get_baseline", wraps=research_lab._get_baseline) as baseline:
+            research_lab.screen_dev_train(grid, grid, surgical, {"a": {}}, split="2020-2023",
+                                          cutoff="2021-12-31", B=8, horizon=60)
+        for call in baseline.call_args_list:
+            self.assertLessEqual(call.args[0].dates[-1], "2021-12-31")
+
+        cell = dict(mean=1600, incumbent_mean=100, delta=1500, p=0.04, ruin_ok=True,
+                    p_ruin=0.0, incumbent_p_ruin=0.0, worst5_outlay=5000)
+        for name in ("delay_base", "delay_symmetric"):
+            self.assertTrue(research_lab._cell_ok(cell, name))
+            for change in (dict(p_ruin=1e-14), dict(p_ruin=0.00021, incumbent_p_ruin=0.01),
+                           dict(worst5_outlay=5000.01), dict(mean=100, delta=0), dict(mean=-1, delta=-101)):
+                self.assertFalse(research_lab._cell_ok(cell | change, name))
+        feeds = ("unadj", "nt")
+        full["solvency_all_ok"], full["ruin_violations"] = True, []
+        full["halves_21start"] = {label: {k: cell for k in ("2020-2021", "2022-2023")} for label in feeds}
+        prices = {name: {21: cell, 63: cell} for name in research_lab.MANDATORY_STRESSES}
+        full["seeds"] = {seed: {"feeds": {k: {"arms": {"a": prices}} for k in feeds}} for seed in (42, 1042, 2042)}
+        for label in feeds:
+            full["delay_base"]["feeds"][label]["arms"]["cand"]["base"][21] = cell.copy()
+            full["delay_symmetric"][label] = cell.copy()
+        self.assertTrue(research_lab._historical_ok(full, "a"))
+        for delayed in (full["delay_base"]["feeds"]["nt"]["arms"]["cand"]["base"][21],
+                        full["delay_symmetric"]["nt"]):
+            with patch.dict(delayed, p_ruin=0.0001):
+                self.assertFalse(research_lab._historical_ok(full, "a"))
+        full["solvency_all_ok"] = False
+        self.assertFalse(research_lab._historical_ok(full, "a"))
+
+    def test_measured_reproduction_uses_development_context(self) -> None:
+        grid = _synthetic_grid("2021-02-01", 2)
+        with tempfile.TemporaryDirectory() as td, patch.object(data, "STATE_ROOT", Path(td)), patch.dict(
+            os.environ, HARNESS_PRIVATE_EXAM="1", HARNESS_DEV_TRAIN="0", HARNESS_PASS1_ONLY="0",
+        ):
+            pack = Path(td)
+            path = pack / "strategy.py"
+            path.write_text(
+                "from harness import context\n"
+                "def generate_events(grid, instrument, params):\n"
+                "    assert context.load_daily_context(grid)['test_value'].tolist() == [1, 1]\n",
+                encoding="utf-8",
+            )
+            for train, value in ((True, 1), (False, 2)):
+                folder = context.context_root(dev_train=train)
+                folder.mkdir(parents=True, exist_ok=True)
+                pd.DataFrame({"date": grid.dates, "test_value": value}).to_parquet(folder / "daily_context.parquet")
+            receipt = dict(strategy_sha256=hashlib.sha256(path.read_bytes()).hexdigest(), param_grid={"a": {}},
+                           mode="standalone", eval_mode="same", dataset_hashes={"training": "synthetic"})
+            seeds = []
+            fail = False
+
+            def measured(g1, g2, callback, params, *, scenarios, seed, **kwargs):
+                self.assertEqual(scenarios, ("measured_1",))
+                self.assertEqual(kwargs["blocks"], (21, 63))
+                self.assertEqual(os.environ["HARNESS_DEV_TRAIN"], "0")
+                with self.assertRaises(PermissionError):
+                    context.context_root(dev_train=False)
+                seeds.append(seed)
+                feeds = {}
+                for label, g in (("unadj", g1), ("nt", g2)):
+                    callback(g, None, params["a"])
+                    cell = dict(mean=100, incumbent_mean=100, delta=0, p=1.0, p_ruin=0,
+                                incumbent_p_ruin=0, worst5_outlay=5000, ruin_ok=True)
+                    feeds[label] = {"arms": {"a": {"measured_1": {21: cell, 63: cell.copy()}}}}
+                if fail and seed == 2042:
+                    feeds["nt"]["arms"]["a"]["measured_1"][63]["p_ruin"] = 0.0001
+                return {"feeds": feeds}
+
+            with (patch.object(research_lab, "verify_dev_admission_receipt", return_value=receipt),
+                  patch.object(research_lab, "_verified_inputs", return_value=(receipt["dataset_hashes"], "id")),
+                  patch.object(research_lab, "_train_grids", return_value=(grid, grid)),
+                  patch.object(research_lab, "_screen_dev_train", side_effect=measured)):
+                pins = dict(registration_sha256="a" * 64, receipt_sha256="b" * 64)
+                proof = research_lab.verify_post_freeze_measured_cost(pack, **pins)
+                self.assertEqual(len(proof["measured_cost"]), 64)
+                self.assertEqual(seeds, [42, 1042, 2042])
+                fail = True
+                with self.assertRaisesRegex(ValueError, "measured-cost gate"):
+                    research_lab.verify_post_freeze_measured_cost(pack, **pins)
+            self.assertEqual(context.load_daily_context(grid)["test_value"].tolist(), [2, 2])
+
     def test_one_micro_report_and_rescaled_ranking(self) -> None:
         g = _synthetic_grid("2018-01-02", 140, drift_pts=18.0)
         mnq = instruments.load_instrument("MNQ")
