@@ -27,7 +27,8 @@ from typing import Any
 
 import numpy as np
 
-from . import context, data, datasets, lucid_bridge, optimizer, phase1_frontier, private_exam, registry, signals, stats
+from . import (context, data, datasets, lucid_bridge, optimizer, phase1_frontier, private_exam, registry, signals,
+               stats, studies)
 from .instruments import InstrumentSpec, load_instrument
 
 DEV_SPLITS: dict[str, tuple[str, str]] = {
@@ -133,7 +134,7 @@ def _incumbent_day_series(
     )
     fee_pts = rt_fee / instrument.point_value
     slip_pts = float(slip_ticks) * instrument.tick_size
-    for k in lucid_bridge.one_micro_trades(E_inc, P_inc):
+    for k in studies.one_micro_trades(E_inc, P_inc):
         d = int(E_inc[k, 0])
         stop_pts = float(P_inc[k, 0])
         if stop_pts <= 0:
@@ -217,6 +218,21 @@ def _price_one_micro(
     }
 
 
+def _one_micro_from_tape(grid, instrument, replay):
+    """Use the complete priced tape, including native brackets, risk scales and daily limits."""
+    _, E, paths, _, policy = replay
+    rows = studies.one_micro_trades(E, paths, max_fills_per_day=policy.max_fills_per_day,
+                                    fill_sleeves=policy.fill_sleeves)
+    days = E[rows, 0].astype(np.int64)
+    unit = (paths[rows, 2] - policy.real_rt_fee / instrument.point_value) / paths[rows, 0]
+    weighted = unit * (E[rows, 9] / optimizer.RISK_SCALE_BPS_BASE) if E.shape[1] >= 10 else unit
+    return {
+        "daily_r": np.bincount(days, weights=weighted, minlength=len(grid.days)),
+        "daily_trades": np.bincount(days, minlength=len(grid.days)),
+        "trade_r": weighted, "unit_r": unit, "trade_days": days,
+    }
+
+
 def _one_micro_report(
     grid: data.BarGrid,
     events: np.ndarray,
@@ -241,6 +257,16 @@ def _one_micro_report(
         events = optimizer.normalize_generic_events(events)
         events = events[events[:, 0] < len(grid.days)]
     inst = instrument or load_instrument("MNQ")
+    priced = _price_one_micro(
+        grid, events, inst, rt_fee=rt_fee, slip_ticks=slip_ticks, rescaled_yard_pts=rescaled_yard_pts,
+    )
+    incumbent = None
+    if include_incumbent_overlap:
+        incumbent = _incumbent_day_series(grid, inst, rt_fee, slip_ticks, rescaled_yard_pts)
+    return _summarize_one_micro(grid, priced, start_date, end_date, incumbent)
+
+
+def _summarize_one_micro(grid, priced, start_date, end_date, incumbent):
     dates = np.asarray(grid.dates)
     mask = np.ones(len(dates), dtype=bool)
     if start_date is not None:
@@ -248,9 +274,6 @@ def _one_micro_report(
     if end_date is not None:
         mask &= dates <= end_date
 
-    priced = _price_one_micro(
-        grid, events, inst, rt_fee=rt_fee, slip_ticks=slip_ticks, rescaled_yard_pts=rescaled_yard_pts,
-    )
     dr = priced["daily_r"][mask]
     tr_mask = mask[priced["trade_days"]]
     tr = priced["trade_r"][tr_mask]
@@ -307,8 +330,8 @@ def _one_micro_report(
         "total_years": len(by_year),
         "by_year": by_year,
     }
-    if include_incumbent_overlap:
-        inc_act, inc_dr = _incumbent_day_series(grid, inst, rt_fee, slip_ticks, rescaled_yard_pts)
+    if incumbent is not None:
+        inc_act, inc_dr = incumbent
         cand_act = priced["daily_trades"] > 0
         cand_in = cand_act & mask
         overlap = float((cand_in & inc_act).sum() / cand_in.sum()) if cand_in.any() else 0.0
@@ -641,16 +664,16 @@ def _verify_arm(grid_u, grid_n, strategy_fn, pdict, arm, screens, *, mode, eval_
             stock = lucid_bridge.price_roles(grid, A, stock_tape, None, sc_base, pol_base,
                                              eval_mode="stock", **settings)
             candidate = lucid_bridge.price_roles(grid, A, stock_tape, candidate_tape, sc_base, pol_base,
-                                                 eval_mode=eval_mode, priced_stock=stock, **settings)
-            return stock, candidate
+                                                 eval_mode="same", **settings)
+            return stock, lucid_bridge._priced_roles(eval_mode, stock, candidate), candidate
 
-        stock, challenger = price_pair(incumbent, tape)
+        stock, challenger, candidate = price_pair(incumbent, tape)
         if preserved_counts[label] > 0:
             window = delay_screen["feeds"][label]["window"]
             base = _get_baseline(grid, window, warmup_end_date, ("base",), (21,), B, seed, horizon, bootstrap_stride)
             yrs = base["years_by_L"][21]
-            inc_del, c_del = price_pair(*(private_exam.shift_tape_entry_delay(t, len(grid.days))
-                                          for t in (incumbent, tape)))
+            inc_del, c_del, _ = price_pair(*(private_exam.shift_tape_entry_delay(t, len(grid.days))
+                                             for t in (incumbent, tape)))
             i_del_cash, i_del_row = lucid_bridge._simulate_fleet_matrix(yrs, A, *inc_del)
             c_del_cash, c_del_row = lucid_bridge._simulate_fleet_matrix(yrs, A, *c_del)
             delay_symmetric[label] = {
@@ -658,12 +681,14 @@ def _verify_arm(grid_u, grid_n, strategy_fn, pdict, arm, screens, *, mode, eval_
                 **_comparison(c_del_cash, c_del_row, i_del_cash, i_del_row, "delay_symmetric"),
             }
             check_ruin(seed, label, "delay_symmetric", 21, delay_symmetric[label])
-        ev_raw = lucid_bridge._call_strategy(strategy_fn, grid, pdict, inst)
+        priced = _one_micro_from_tape(grid, inst, candidate)
+        inc = _one_micro_from_tape(grid, inst, stock)
+        inc_series = inc["daily_trades"] > 0, inc["daily_r"]
         annual[label] = {}
         for year in sorted({date[:4] for date in grid.dates if date >= "2020-01-01"}):
             start, end = year + "-01-01", year + "-12-31"
             cash = private_exam._chronological_cash(grid, A, *challenger, start, end, max_starts=1)
-            micro = _one_micro_report(grid, ev_raw, instrument=inst, start_date=start, end_date=end)
+            micro = _summarize_one_micro(grid, priced, start, end, inc_series)
             annual[label][year] = {
                 "cash": cash, "survived": cash > 0, **{
                     key: micro[key] if math.isfinite(micro[key]) else None
@@ -719,10 +744,12 @@ def _shift_clock(grid: data.BarGrid, shift: int) -> data.BarGrid:
     for key in ("O", "H", "L", "C", "V"):
         source = getattr(grid, key)
         result = np.full_like(source, np.nan)
+        # VBreak2 needs the actual opening observation. Shift only later bars, without duplicating the open.
+        result[:, 1] = source[:, 1]
         if shift == 1:
-            result[:, 2:] = source[:, 1:-1]
+            result[:, 3:] = source[:, 2:-1]
         else:
-            result[:, 1:-1] = source[:, 2:]
+            result[:, 2:-1] = source[:, 3:]
         result[np.arange(source.shape[1]) > grid.session_end[:, None]] = np.nan
         arrays[key] = result
     return replace(grid, **arrays)

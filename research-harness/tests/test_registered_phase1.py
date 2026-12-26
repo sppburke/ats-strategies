@@ -6,14 +6,16 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import DEFAULT, patch
 
 import numpy as np
+import pandas as pd
 
-from harness import datasets, lucid_bridge as lucid, phase1_frontier, private_exam, prop_bridge, registry, stats
+from harness import data, datasets, lucid_bridge as lucid, phase1_frontier, private_exam, prop_bridge, registry, stats, studies
 from test_dev_plateau import plateau_receipt
 from test_private_exam import _digest, _pins, _synthetic_exam_grid, write_registration
 from test_tbbo import use_synthetic_archive
@@ -51,17 +53,21 @@ class RegistrationTests(unittest.TestCase):
         self.pack.mkdir(parents=True)
         self.path = self.pack / "ledger/trials.jsonl"
         self.hashes = {"synthetic": "a" * 64}
+        self.enterContext(patch.object(data, "STATE_ROOT", root))
         self.enterContext(patch.object(datasets, "verified_dataset_hashes", return_value=self.hashes))
+        self.version = self.enterContext(patch.object(studies, "code_version", wraps=studies.code_version))
+        self.version.return_value = "f" * 40
         self.registry = registry.Phase1Registry()
         self.enterContext(patch.dict(os.environ, HARNESS_PHASE="phase1", HARNESS_WORKER_PACK=self.pack.name,
-                                     HARNESS_CODE_VERSION="f" * 40, HARNESS_RESERVATION_ID="",
+                                     HARNESS_CODE_VERSION="f" * 40, HARNESS_REVISION="", HARNESS_RESERVATION_ID="",
                                      HARNESS_STUDY_S="", HARNESS_PRIVATE_EXAM=""))
 
-    def prepare(self, *, alter=None, pass_exam=True):
+    def prepare(self, *, alter=None, pass_exam=True, start_seq=None):
         (self.pack / "strategy.py").write_text(STRATEGY)
         config = dict(modify_native_events=True, max_fills_per_day=1, fill_sleeves=[4, 5])
         receipt = plateau_receipt(self.pack, "test", {"stop": 40}, execution_config=config,
-                                  strategy_sha256=_digest(self.pack / "strategy.py"), alter=alter)
+                                  strategy_sha256=_digest(self.pack / "strategy.py"), alter=alter,
+                                  revision=studies.code_version(harness_only=True))
         receipt["mechanism"] = "test"
         (self.pack / "DEV_ADMISSION_RECEIPT.json").write_text(json.dumps(receipt))
         write_registration(self.pack)
@@ -70,16 +76,21 @@ class RegistrationTests(unittest.TestCase):
             batch = private_exam.freeze_exam_batch({self.pack.name: pins["registration_sha256"]})
             arm = {"verdict": "EXAM_PASS" if pass_exam else "EXAM_FAIL", "marks": {"test": pass_exam},
                    "bh_vs_inc": {"p_raw": 0.001}, "bh_vs_zero": {"p_raw": 0.001}}
+            identity = dict(pack_id=self.pack.name, is_reproduction=False, **pins)
             with private_exam._locked_exam_ledger() as (_, append):
-                append("EXAM_COMPLETE", pack_id=self.pack.name, is_reproduction=False, **pins, arms={"test": arm})
+                start = append("EXAM_START", **identity, dataset_hashes=datasets.verified_exam_hashes())
+            with private_exam._locked_exam_ledger() as (_, append):
+                append("EXAM_COMPLETE", **identity, start_seq=start_seq or start["seq"], arms={"test": arm})
             private_exam.grade_exam_batch(batch)
         self.settings = dict(pack_dir=self.pack, **pins, param_grid=receipt["param_grid"], grid_layout=["test"],
                              mechanism_key="test", delta_min=500, max_ruin_prob=0.05, max_outlay=5000)
         self.design = lucid.build_phase1_reservation_payload(**self.settings)
 
-    def reserve(self):
+    def reserve(self, *, hashes=None):
         row = self.registry.reserve("test", self.design, pack_id=self.pack.name, pack_ledger_path=self.path,
-                                    code_version="f" * 40, dataset_hashes=self.hashes, **self.design["thresholds"])
+                                    code_version=os.environ["HARNESS_CODE_VERSION"],
+                                    dataset_hashes=datasets.verified_exam_hashes() if hashes is None else hashes,
+                                    **self.design["thresholds"])
         self.enterContext(patch.dict(os.environ, HARNESS_STUDY_S=str(row["study_s"]),
                                      HARNESS_RESERVATION_ID=row["reservation_id"]))
         self.settings.update(study_s=row["study_s"], ledger_path=self.path)
@@ -92,6 +103,92 @@ class RegistrationTests(unittest.TestCase):
     def test_requires_a_passing_private_grade(self):
         with self.assertRaisesRegex(ValueError, "passing private exam"):
             self.prepare(pass_exam=False)
+
+    def test_discovery_requires_its_matching_exam_start(self):
+        with self.assertRaisesRegex(ValueError, "passing private exam"):
+            self.prepare(start_seq=1)
+
+    def test_pack_only_commit_allowed_but_simulator_commit_invalidates_receipt(self):
+        checkout = Path.cwd() / "checkout"
+        checkout.mkdir()
+        self.enterContext(patch.object(studies, "ROOT", checkout))
+        self.version.return_value = DEFAULT
+
+        def git(*args, stream=None):
+            subprocess.run(["git", "-C", checkout, *args], input=stream, check=True, capture_output=True, text=True)
+
+        git("init", "-q")
+        history = ""
+        for i, path in enumerate(("src/sim.py", "packs/candidate/strategy.py", "src/sim.py"), 1):
+            history += (f"commit refs/heads/fixture\ncommitter Test <test@local> {i} +0000\ndata 1\n{i}\n"
+                        f"M 100644 inline {path}\ndata 1\n{i}\n\n")
+        git("fast-import", "--quiet", stream=history)
+        git("checkout", "-q", "--detach", "fixture~2")
+        self.prepare()
+        frozen = self.design["harness_revision"]
+        git("checkout", "-q", "--detach", "fixture")
+        self.registry.init()
+        with patch.dict(os.environ, HARNESS_CODE_VERSION=studies.code_version()), self.assertRaisesRegex(
+                ValueError, "Harness revision"):
+            self.reserve()
+        self.assertEqual(self.registry.status()["total_reservations"], 0)
+        git("checkout", "-q", "--detach", "fixture~1")
+        self.assertNotEqual(studies.code_version(), frozen)
+        with patch.dict(os.environ, HARNESS_CODE_VERSION=studies.code_version()):
+            self.reserve()
+            with patch.object(private_exam, "load_strategy_bytes", side_effect=RuntimeError("verified")), \
+                    self.assertRaisesRegex(RuntimeError, "verified"):
+                self.score()
+            git("checkout", "-q", "--detach", "fixture")
+            with self.assertRaisesRegex(ValueError, "Harness revision"):
+                self.score()
+
+    def test_refreshed_exam_inputs_refused_at_reservation_and_scoring(self):
+        layer = datasets.context_dir(dev_train=False) / "daily_context.parquet"
+        layer.parent.mkdir(parents=True)
+
+        def write_context(value):
+            pd.DataFrame({"date": ["2024-01-02"], "value": [value]}).to_parquet(layer)
+            data._write_manifest_entry(layer.parent / "MANIFEST.sha256", layer.name, _digest(layer))
+
+        write_context(1)
+        self.prepare()
+        self.registry.init()
+        approved = datasets.verified_exam_hashes()
+        with self.assertRaisesRegex(ValueError, "dataset_hashes"):
+            self.reserve(hashes=self.hashes)
+        with patch.dict(self.hashes, synthetic="b" * 64), self.assertRaisesRegex(ValueError, "dataset_hashes"):
+            self.reserve()
+        write_context(2)
+        for hashes in (None, approved):
+            with self.assertRaisesRegex(ValueError, "dataset_hashes"):
+                self.reserve(hashes=hashes)
+        self.assertEqual(self.registry.status()["total_reservations"], 0)
+        write_context(1)
+        rid = self.reserve()
+        self.assertEqual(self.registry.get_open_reservation(rid)["dataset_hashes"], approved)
+        write_context(2)
+        with (patch.object(private_exam, "load_strategy_bytes", side_effect=AssertionError),
+              self.assertRaisesRegex(ValueError, "dataset_hashes")):
+            self.score()
+
+    def test_registered_launch_requires_design_before_pack_or_reservation(self):
+        root = Path.cwd()
+        scripts = root / "scripts"
+        scripts.mkdir()
+        harness = Path(__file__).resolve().parents[1]
+        launcher = scripts / "run_phase1_worker.sh"
+        shutil.copyfile(harness / "scripts" / launcher.name, launcher)
+        (root / "src").symlink_to(harness / "src")
+        self.registry.init()
+        for args in ([], ["--params-json", '{"historical":true}']):
+            for flags in ([], ["--dry-run"]):
+                run = subprocess.run(["bash", launcher, "--slot", "1", "--pack", "missing", "--mechanism", "test",
+                                      "--study-script", "registered", *args, *flags], capture_output=True, text=True)
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn("registered Phase-1 design", run.stderr)
+                self.assertFalse((root / "packs/missing").exists())
+                self.assertEqual(self.registry.status()["total_reservations"], 0)
 
     def test_verified_manifest_is_not_enough_without_complete_plateau(self):
         def mixed(metrics):

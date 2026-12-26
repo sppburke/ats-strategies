@@ -421,7 +421,7 @@ class Phase1Registry:
                 raise ValueError("Locked Phase-1 packs require the registered study runner")
             if pack.name != pack_id or ledger != pack / "ledger/trials.jsonl":
                 raise ValueError("Locked Phase-1 studies require the registered pack ledger")
-            verify_phase1_dispatch(pack, design)
+            verify_phase1_dispatch(pack, design, reservation_hashes=dataset_hashes)
 
         with self._admission_lock(), self._locked() as (rows, append):
             if not rows:

@@ -201,6 +201,13 @@ PACK_DIR="$WS/packs/$PACK"
 SPEC_JSON=""
 if [[ -n "$STUDY_SCRIPT" ]]; then
     if [[ "$PHASE" == phase1 && "$STUDY_SCRIPT" == registered ]]; then
+        # Check the private grade on the host before creating any pack or reserving a study.
+        export PYTHONPATH="$WS/src:$WS"
+        HARNESS_STATE="$STATE" python3 -B - "$PACK_DIR" "$PARAMS_JSON" <<'PY'
+import json, sys
+from harness.lucid_bridge import verify_phase1_dispatch
+verify_phase1_dispatch(sys.argv[1], json.loads(sys.argv[2]))
+PY
         STUDY_CMD=(python3 -B -c 'from harness.lucid_bridge import run_registered_phase1; run_registered_phase1()')
     else
         if [[ "$PHASE" == phase1 && -e "$PACK_DIR/DEV_ADMISSION_RECEIPT.json" ]]; then
@@ -278,17 +285,6 @@ print(v)
 ' --phase "$PHASE")
     SWEEP_FLAGS=(--mode=sweep --phase "$PHASE" --worker-pack "$PACK" --code-version "$CODE_VER")
     (( ALLOW_HIGH_LOAD == 1 )) && SWEEP_FLAGS+=(--allow-high-load)
-    if [[ "$PHASE" == phase1 && "$STUDY_SCRIPT" == registered ]]; then
-        # Private exam records never enter a registered worker's mounts.
-        export PYTHONPATH="$WS/src:$WS"
-        if (( DRY_RUN == 1 )); then
-            HARNESS_STATE="$STATE" python3 -B - "$PACK_DIR" "$PARAMS_JSON" <<'PY'
-import json, sys
-from harness.lucid_bridge import verify_phase1_dispatch
-verify_phase1_dispatch(sys.argv[1], json.loads(sys.argv[2]))
-PY
-        fi
-    fi
     if (( DRY_RUN == 1 )); then
         echo "DRY_RUN STAGE2: mechanism=$MECHANISM_KEY sandbox.sh ${SWEEP_FLAGS[*]} -- ${STUDY_CMD[*]}"
         exit 0

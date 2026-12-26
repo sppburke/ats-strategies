@@ -71,7 +71,63 @@ def _morning_long(grid: data.BarGrid, _inst: instruments.InstrumentSpec, params:
     return np.asarray(rows, dtype=np.int64).reshape(-1, 7)
 
 
+def _vbreak2_grid():
+    # Ten warm-up sessions, then one 1110 long per day with a loss on the first scored day.
+    g = _synthetic_grid("2019-12-18", 110)
+    for bars, value in ((g.O, 16000), (g.H, 16001), (g.L, 15999), (g.C, 16000)):
+        bars[:, 1:1366] = value
+        bars[:, 1108:1115] += 60
+    g.V[:, 1:1366] = 100
+    g.H[:, 1113] += 16
+    g.H[10, 1113] -= 16
+    g.L[10, 1113] -= 10
+    return g
+
+
+def _vbreak2_modifier(*, additions=()):
+    def generate_events(grid, instrument, params):
+        return np.array([(d, m, 1, 1, 40, 80, m + 5) for d in range(len(grid.days)) for m in additions
+                         if np.isfinite(grid.C[d, m])], dtype=np.int64).reshape(-1, 7)
+
+    def modify_native_events(grid, A, eo_inc, E_inc, params):
+        return {tuple(r[:4]): dict(stop_ticks=40, target_ticks=params["target"], risk_scale_bps=5000)
+                for r in E_inc if r[2] == research_lab.signals.VBREAK2}
+
+    generate_events.modify_native_events = modify_native_events
+    return generate_events
+
+
 class ResearchLabTests(unittest.TestCase):
+    def test_vbreak2_only_pass1_clock_shifts_preserve_open_and_native_advantage(self):
+        grid = _vbreak2_grid()
+        grid.V[:, 1:4] = [10, 20, 30]
+        fn = _vbreak2_modifier()
+        params = {"target": 52}
+        for shift in (-1, 1):
+            moved = research_lab._shift_clock(grid, shift)
+            for key in ("O", "H", "L", "C", "V"):
+                source, result = getattr(grid, key), getattr(moved, key)
+                np.testing.assert_array_equal(result[:, 1], source[:, 1])
+                np.testing.assert_array_equal(result[:, 1109:1116], source[:, 1109 - shift:1116 - shift])
+                self.assertTrue(np.isnan(result[:, 1366:]).all())
+            if shift == 1:
+                self.assertTrue(np.isnan(moved.V[:, 2]).all())
+                np.testing.assert_array_equal(moved.V[:, 3], 20)
+            else:
+                np.testing.assert_array_equal(moved.V[:, 2], 30)
+            _, stock = research_lab.signals.build_events(moved)
+            self.assertEqual(len(stock), 109)
+            np.testing.assert_array_equal(stock[:, 1:4], np.tile([1110, 3, 1], (109, 1)))
+            lucid_bridge.assert_truncated_future_causal(
+                moved, instruments.load_instrument("MNQ"), fn, params, probe_day=10, probe_m=1110)
+        metrics = research_lab.screen_pass1_chronological(
+            grid, replace(grid, dataset_id="syn_nt"), fn, {"native": params}, mode="composite", eval_mode="same",
+        )["native"]
+        for shift in ("-1", "1"):
+            for feed in ("unadj", "nt"):
+                self.assertGreater(metrics["clock_shift"][shift][feed], 0)
+        self.assertTrue(research_lab._pass1_ok(metrics, params))
+
     def test_frozen_admission_binds_trials_code_selection_and_parameters(self) -> None:
         with tempfile.TemporaryDirectory() as td, patch.dict(os.environ, HARNESS_CODE_VERSION="f" * 40):
             pack = Path(td) / "synthetic"
@@ -487,6 +543,31 @@ class ResearchLabTests(unittest.TestCase):
 
 
 class DiagnosticsTests(unittest.TestCase):
+    def test_annual_native_and_capped_composite_use_complete_challenger(self):
+        grid = _vbreak2_grid()
+        for mode, additions, cap, scope, generic_per_day in (
+            ("same", (), 0, (), 0),
+            ("incumbent_v48", (1150, 1170), 1, (), 0),
+            ("challenger_eval_only", (1150, 1170), 1, (4,), 1),
+        ):
+            with self.subTest(mode=mode):
+                fn = _vbreak2_modifier(additions=additions)
+                fn.max_fills_per_day, fn.fill_sleeves = cap, scope
+                full = research_lab.verify_candidate_full(
+                    grid, grid, fn, {"target": 52}, mode="composite", eval_mode=mode,
+                    B=8, seeds=(42,), horizon=60, stresses=("base",), pass1_only=True,
+                )
+                # Half-risk native trades gain 13 or lose 10 points, flat generics pay only the half-point fee.
+                trades = 100 * (1 + generic_per_day)
+                wins, losses = 99 * 0.625, 0.525 + 100 * 0.05 * generic_per_day
+                for feed in ("unadj", "nt"):
+                    row = full["annual"][feed]["2020"]
+                    self.assertEqual(row["trades"], trades)
+                    self.assertAlmostEqual(row["mean_r"], (wins - losses) / trades)
+                    self.assertAlmostEqual(row["profit_factor"], wins / losses)
+                    self.assertAlmostEqual(row["max_dd_r"], 0.525 + 0.05 * generic_per_day)
+                    self.assertEqual(row["active_day_overlap_with_incumbent"], 1.0)
+
     def test_one_micro_opening_loss_unit_and_scaled_returns_and_empty_windows(self):
         grid = _synthetic_grid("2021-01-04", 2)
         grid.O[:, 931] = grid.C[:, 931] = 10_000

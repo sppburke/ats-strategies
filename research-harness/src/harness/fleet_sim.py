@@ -223,13 +223,10 @@ def _entry(O, end, d, event, slip, shift, incumbent=True, tick_size=TICK, whole_
 @njit
 def _native_bracket(event, typ, side):
     # VBreak2 derives fixed brackets from the direction regardless of the raw row.
-    st, tg = _native_ticks(typ, side, event[4], event[5])
-    if len(event) == 13:
-        if event[10] > 0:
-            st = event[10]
-        if event[11] > 0:
-            tg = event[11]
-    return st, tg
+    ns, nt = _native_ticks(typ, side, event[4], event[5])
+    st = event[10] if len(event) == 13 and event[10] > 0 else ns
+    tg = event[11] if len(event) == 13 and event[11] > 0 else nt
+    return st, tg, st != ns or tg != nt
 
 
 @njit
@@ -243,7 +240,7 @@ def _eval_target_px(anchor, entry, side, tg, native_target, tick):
 
 
 @njit
-def _walk(O, H, L, C, end, d, bar, typ, side, anchor, st, tg, timed, stop, touch, target_first=False,
+def _walk(O, H, L, C, end, d, bar, typ, side, anchor, st, tg, timed, stop, touch, target_first=None,
           target_px=np.nan, timed_m=-1):
     """MNQ incumbents flatten on the next callback after their timed signal."""
     stp = anchor - side * st * TICK
@@ -303,7 +300,7 @@ def precompute_funded_paths(O, H, L, C, session_end, A, eo, E, slip_entry_ticks_
             if bar < 0:
                 continue
             typ, side = int(E[k, 2]), int(E[k, 3])
-            ns, nt = _native_bracket(E[k], typ, side)
+            ns, nt, changed = _native_bracket(E[k], typ, side)
             wide = A[d] * (0.30 if typ == 2 else 0.20)
             st = int(min(floor(wide / TICK + 1e-9), ns))
             if st < 1:
@@ -311,6 +308,7 @@ def precompute_funded_paths(O, H, L, C, session_end, A, eo, E, slip_entry_ticks_
             tg = min(2 * st, int(nt)) if nt > 0 else 2 * st
             xb, xp, why = _walk(O, H, L, C, end, d, bar, typ, side, anchor, st, tg,
                                 slip_exit_ticks_by_type, slip_stop_ticks_by_type, limit_on_touch,
+                                target_first=False if changed else None,
                                 timed_m=int(E[k, 12]) if E.shape[1] == 13 else -1)
             paths[k, 0], paths[k, 1], paths[k, 2] = st * TICK, xb, side * (xp - px)
             paths[k, 3], paths[k, 4], paths[k, 5] = why, px, xp
@@ -357,18 +355,16 @@ def _gross_dollars(raw_pts_per_micro, tick_size, point_value, whole_ticks):
 
 
 @njit
-def _walk_event(ev, d, k, typ, side, st, tg, native_target=-1.0, be_ticks=0, trail_ticks=0):
+def _walk_event(ev, d, k, typ, side, st, tg, native_target=-1.0, be_ticks=0, trail_ticks=0,
+                bracket_changed=False):
     bar, entry, anchor = int(ev.fills[k, 0]), ev.fills[k, 1], ev.anchor_px[k]
     cutoff = int(ev.cutoff_m[k]) if ev.generic_mode else int(ev.end[d])
     hard_cap = int(ev.hard_cap_m[k]) if ev.generic_mode else int(ev.end[d])
     if ev.incumbent_flag[k]:
         tgp = _eval_target_px(anchor, entry, side, tg, native_target, TICK) if native_target >= 0.0 else np.nan
-        # Preserve the legacy directional tie rule for unchanged native brackets.
-        target_first = ev.whole_ticks and not ev.stop_first
-        if not ev.stop_first and ev.E.shape[1] == 13:
-            ns, nt = _native_ticks(typ, side, ev.E[k, 4], ev.E[k, 5])
-            target_first |= ((ev.E[k, 10] > 0 and ev.E[k, 10] != ns)
-                             or (ev.E[k, 11] > 0 and ev.E[k, 11] != nt))
+        target_first = True if ev.whole_ticks and not ev.stop_first else None
+        if bracket_changed:
+            target_first = not ev.stop_first
         xb, xp, why = _walk(ev.O, ev.H, ev.L, ev.C, cutoff, d, bar, typ, side, anchor,
                             st, tg, ev.timed, ev.stop, ev.touch, target_first, tgp,
                             int(ev.E[k, 12]) if ev.E.shape[1] == 13 else -1)
@@ -472,8 +468,10 @@ def _walk_event(ev, d, k, typ, side, st, tg, native_target=-1.0, be_ticks=0, tra
 
 
 @njit
-def _eval_walk(ev, d, k, typ, side, st, tg, native_target=-1.0, be_ticks=0, trail_ticks=0):
-    busy, _, _, pts = _walk_event(ev, d, k, typ, side, st, tg, native_target, be_ticks, trail_ticks)
+def _eval_walk(ev, d, k, typ, side, st, tg, native_target=-1.0, be_ticks=0, trail_ticks=0,
+               bracket_changed=False):
+    busy, _, _, pts = _walk_event(ev, d, k, typ, side, st, tg, native_target, be_ticks, trail_ticks,
+                                  bracket_changed)
     return busy, _gross_dollars(pts, ev.tick_size, ev.point_value, ev.whole_ticks)
 
 
@@ -523,6 +521,7 @@ def eval_step_day(d, cash, floor_rel, A, eo, E, ev, intervals=None, cache_first=
         be_t = int(E[k, 7]) if (generic and has_ext) else 0
         tr_t = int(E[k, 8]) if (generic and has_ext) else 0
         r_scale = (E[k, 9] / 10000.0) if has_ext else 1.0
+        changed = False
         if generic:
             ns = float(E[k, 4])
             # Zero disables the strategy target; the evaluation profit target still applies.
@@ -531,7 +530,7 @@ def eval_step_day(d, cash, floor_rel, A, eo, E, ev, intervals=None, cache_first=
                 continue
             wide = ns * ev.tick_size
         else:
-            ns, nt = _native_bracket(E[k], typ, side)
+            ns, nt, changed = _native_bracket(E[k], typ, side)
             wide = A[d] * (0.30 if typ == 2 else 0.20)
         n, st, tg = _eval_size(wide, ns, nt, min(model, cash), floor_rel, _AIM,
                                ev.max_micros, ev.internal, max(ev.internal, ev.real_fee),
@@ -539,7 +538,7 @@ def eval_step_day(d, cash, floor_rel, A, eo, E, ev, intervals=None, cache_first=
         if n == 0:
             continue
         filled += int(scoped)
-        busy, gross = _eval_walk(ev, d, k, typ, side, st, tg, nt, be_t, tr_t)
+        busy, gross = _eval_walk(ev, d, k, typ, side, st, tg, nt, be_t, tr_t, changed)
         if cache_first:
             ev.first_exit[k] = busy
         if intervals is not None and len(intervals) > 0:
@@ -669,8 +668,9 @@ def _generic_paths(A, eo, E, ev):
             typ, side = int(E[k, 2]), int(E[k, 3])
             be_t = 0
             tr_t = 0
+            changed = False
             if ev.incumbent_flag[k]:
-                ns, nt = _native_bracket(E[k], typ, side)
+                ns, nt, changed = _native_bracket(E[k], typ, side)
                 wide = A[d] * (0.30 if typ == 2 else 0.20)
                 st = int(min(floor(wide / ev.tick_size + 1e-9), ns))
                 if st < 1:
@@ -680,7 +680,7 @@ def _generic_paths(A, eo, E, ev):
                 st, tg = int(E[k, 4]), int(E[k, 5])
                 if has_ext:
                     be_t, tr_t = int(E[k, 7]), int(E[k, 8])
-            xb, xp, why, pts = _walk_event(ev, d, k, typ, side, st, tg, -1.0, be_t, tr_t)
+            xb, xp, why, pts = _walk_event(ev, d, k, typ, side, st, tg, -1.0, be_t, tr_t, changed)
             paths[k, 0], paths[k, 1], paths[k, 2] = st * ev.tick_size, xb, pts
             paths[k, 3], paths[k, 4], paths[k, 5] = why, ev.fills[k, 1], xp
     return paths
@@ -984,18 +984,35 @@ def _funded_entries(eo, E, P, ev):
     return entries
 
 
+class OpposingExposureError(ValueError):
+    """Executed trades on different accounts overlap with opposite signs."""
+
+
+# Reduce by maximum across parallel paths so invalid data takes precedence.
+_CLEAR, _OPPOSING, _UNVERIFIABLE = 0, 1, 2
+
+
+def _require_clear_exposure(status):
+    if status == _UNVERIFIABLE:
+        raise ValueError("Invalid or unverifiable cross-account exposure")
+    if status == _OPPOSING:
+        raise OpposingExposureError("Opposing cross-account exposure")
+
+
 @njit
-def _verified_exposure(intervals):
+def _exposure_status(intervals):
     # A slot stays busy through its exit bar, so overlapping intervals are
     # necessarily from different accounts. Boundaries are inclusive.
+    status = _CLEAR
     for i in range(1, intervals[0, 0] + 1):
         entry, exit_bar, side = intervals[i, 0], intervals[i, 1], intervals[i, 2]
         if entry < 0 or exit_bar < entry or abs(side) != 1:
-            return False
+            return _UNVERIFIABLE
         for j in range(1, i):
             if side != intervals[j, 2] and intervals[j, 0] <= exit_bar and entry <= intervals[j, 1]:
-                return False
-    return True
+                status = _OPPOSING
+                break
+    return status
 
 
 @njit(cache=True)
@@ -1030,7 +1047,7 @@ def _run_fleet(session_seq, A, eo, E, P, ev, p, terms, entries):
     p5 = np.zeros(2, np.bool_)
     resolved = np.zeros((2, horizon), np.int8)
     intervals = np.empty((capacity, 3), np.int64)
-    verified = True
+    exposure = _CLEAR
     for j in range(horizon):
         d = session_seq[j]
         if capacity:
@@ -1148,9 +1165,10 @@ def _run_fleet(session_seq, A, eo, E, P, ev, p, terms, entries):
                 inactive += 1
                 phase[s], ready[s] = _EMPTY, j + 1 + p.rebuy_cooldown
 
-        if capacity and not _verified_exposure(intervals):
-            verified = False
-            break
+        if capacity:
+            exposure = _exposure_status(intervals)
+            if exposure != _CLEAR:
+                break
         for f in range(2):
             for start in range(first_resolved, j + 1):
                 outcome = resolved[f, start]
@@ -1193,7 +1211,7 @@ def _run_fleet(session_seq, A, eo, E, P, ev, p, terms, entries):
                        wallet, low, withdrawals, peak, 1. if ruined else 0., 1. if payouts == 0 else 0.,
                        float(tickets), equity, float(passes), float(fails), float(payouts),
                        float(attempts), float(pauses), float(closures), float(retired),
-                       float(inactive), float(traded)), verified
+                       float(inactive), float(traded)), exposure
 
 
 def _fleet_terms(session_seq, A, eo, E, P, ev, policy, instrument, max_micros):
@@ -1220,7 +1238,7 @@ def _fleet_inputs(seq, A, eo, E, P, ev, policy, instrument, max_micros, check_he
     if (not seq.size or E.shape[1] < 4 or not np.isfinite(P[:, :3]).all()
             or (ev is not None and (len(ev.end) != len(A) or len(ev.O) != len(A)
                                     or not np.isfinite(ev.fills).all() or not np.isfinite(ev.first).all()))):
-        raise ValueError("Opposing or unverifiable cross-account exposure")
+        raise ValueError("Invalid or unverifiable cross-account exposure")
     max_events = max(np.diff(eo).max(initial=0), np.diff(ev.eo).max(initial=0) if ev is not None else 0)
     return policy, (*terms, 1 + policy.n_slots * int(max_events)), _funded_entries(eo, E, P, ev)
 
@@ -1235,9 +1253,8 @@ def simulate_fleet_path(session_seq, A, eo, E, P, evals, policy, *, instrument: 
     """
     policy, terms, entries = _fleet_inputs(
         session_seq, A, eo, E, P, evals, policy, instrument, max_micros, check_hedging)
-    row, verified = _run_fleet(session_seq, A, eo, E, P, evals, policy, terms, entries)
-    if not verified:
-        raise ValueError("Opposing or unverifiable cross-account exposure")
+    row, exposure = _run_fleet(session_seq, A, eo, E, P, evals, policy, terms, entries)
+    _require_clear_exposure(exposure)
     return row
 
 
@@ -1246,9 +1263,8 @@ def simulate_fleet_batch(session_seqs, A, eo, E, P, evals, policy, *, instrument
     """B independent fleets in FLEET_COLUMNS order. Set NUMBA_NUM_THREADS=4."""
     policy, terms, entries = _fleet_inputs(
         session_seqs, A, eo, E, P, evals, policy, instrument, max_micros, check_hedging)
-    out, verified = _fleet_batch(session_seqs, A, eo, E, P, evals, policy, terms, entries)
-    if not verified.all():
-        raise ValueError("Opposing or unverifiable cross-account exposure")
+    out, exposure = _fleet_batch(session_seqs, A, eo, E, P, evals, policy, terms, entries)
+    _require_clear_exposure(exposure.max(initial=_CLEAR))
     return out
 
 
@@ -1265,9 +1281,9 @@ def check_cross_account_hedging(session_seqs, A, eo, E, P, evals, policy, **kwar
 @njit(parallel=True)
 def _fleet_batch(session_seqs, A, eo, E, P, evals, policy, terms, entries):
     out = np.empty((len(session_seqs), len(FLEET_COLUMNS)))
-    verified = np.empty(len(session_seqs), np.bool_)
+    exposure = np.empty(len(session_seqs), np.int8)
     for b in prange(len(session_seqs)):
-        row, verified[b] = _run_fleet(session_seqs[b], A, eo, E, P, evals, policy, terms, entries)
+        row, exposure[b] = _run_fleet(session_seqs[b], A, eo, E, P, evals, policy, terms, entries)
         for col in range(len(FLEET_COLUMNS)):
             out[b, col] = row[col]
-    return out, verified
+    return out, exposure

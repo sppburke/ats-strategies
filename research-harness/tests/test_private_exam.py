@@ -1,6 +1,7 @@
 """Unit and integration tests for 2019-2023 dev_train slicing and lead-only private_exam scoring."""
 from __future__ import annotations
 
+from functools import partial
 import hashlib
 import json
 import os
@@ -156,6 +157,13 @@ def _write_locked_pack(pack_dir: Path, strategy_code: str) -> dict[str, str]:
 def _pins(pack: Path) -> dict[str, str]:
     return {"registration_sha256": _digest(pack / "REGISTRATION.sha256"),
             "receipt_sha256": _digest(pack / "DEV_ADMISSION_RECEIPT.json")}
+
+
+def _synthetic_admission(pack, **pins):
+    manifest, mod = private_exam.load_verified_strategy(pack)
+    return dict(mode=mod.MODE, eval_mode=mod.EVAL_MODE, param_grid=mod.PARAM_GRID,
+                execution_config=lucid_bridge.execution_config(mod.generate_events), plateau_evidence={},
+                strategy_sha256=manifest["strategy.py"], measured_cost="a" * 64)
 
 
 def exercise_admitted_exam(pack: Path) -> None:
@@ -324,6 +332,7 @@ class DevTrainAndPrivateExamTests(unittest.TestCase):
         self.enterContext(patch.multiple(data, STATE_ROOT=state, MNQ_PACK=state / "packs/mnq_fast50k",
                                          UNADJ_DEV=u, NT_BACKADJ_DEV=n))
         revision = "a" * 40
+        self.enterContext(patch.object(lucid_bridge.studies, "code_version", return_value=revision))
         self.enterContext(patch.dict(os.environ, HARNESS_CODE_VERSION=revision, HARNESS_PHASE="phase1"))
         # Keep the cold unit suite within the build sandbox. The registered study still uses its full alpha budget.
         self.enterContext(patch.object(research_lab, "_B", 64))
@@ -412,7 +421,7 @@ class DevTrainAndPrivateExamTests(unittest.TestCase):
                              dict(modify_native_events=True, max_fills_per_day=1, fill_sleeves=[2, 3]))
         self.assertEqual(design["exam_sha256"], grade["ledger_entry_hash"])
         reservation = reg.reserve(mechanism, design, pack_id=pack.name, code_version=revision,
-                                  pack_ledger_path=ledger.path, dataset_hashes=datasets.verified_dataset_hashes("phase1"),
+                                  pack_ledger_path=ledger.path, dataset_hashes=datasets.verified_exam_hashes(),
                                   quote_hashes=datasets.verified_quote_hashes("phase1"), **design["thresholds"])
         rid = reservation["reservation_id"]
         dest = pack / "reports/study.md"
@@ -615,20 +624,81 @@ class DevTrainAndPrivateExamTests(unittest.TestCase):
             self.assertLess(dec_res["arms"]["flat"]["primary_base_mean"], 0.0)
             self.assertFalse(private_exam.default_exam_ledger_path().exists())
 
+    def test_frozen_batch_rejects_only_opposing_exposure(self):
+        source = """
+import numpy as np
+MODE = "standalone"
+EVAL_MODE = "same"
+PARAM_GRID = {arms!r}
+def generate_events(g, inst, params):
+    rows = []
+    for d in range(len(g.days)):
+        if params["cross"] and np.isfinite(g.C[d, 61]):
+            rows.append((d, 61, 1, 1, 1, 0, 65))
+        if params["cross"] and np.isfinite(g.C[d, 62]):
+            rows.append((d, 62, 2, -1, 40, 0, 65))
+        if np.isfinite(g.C[d, 120]):
+            rows.append((d, 120, 1, 1, 40, 120, 130))
+    return np.asarray(rows, dtype=np.int64).reshape(-1, 7)
+"""
+        # Flat bars keep the funded one-tick long open while evaluation skips it and sells.
+        grid = _synthetic_exam_grid("exposure", n_days=630, drift_pts=45.)
+        for prices in (grid.O, grid.H, grid.L, grid.C):
+            prices[:, 62:66] = 16000.
+        root = Path(os.environ["HARNESS_STATE"])
+        unsafe, safe = root / "unsafe", root / "safe"
+        bad, good = {"cross": {"cross": True}}, {"win": {"cross": False}}
+        first = _write_locked_pack(unsafe, source.format(arms=bad))
+        second = _write_locked_pack(safe, source.format(arms=good))
+        with (patch.dict(os.environ, HARNESS_PRIVATE_EXAM="1", HARNESS_CODE_VERSION="a" * 40),
+              patch("harness.research_lab.verify_post_freeze_measured_cost", side_effect=_synthetic_admission),
+              patch.object(data, "load_unadj_dev", return_value=grid),
+              patch.object(data, "load_nt_backadj", return_value=grid),
+              patch.object(datasets, "verified_dataset_hashes", return_value={}),
+              patch.object(datasets, "verified_context_hashes", return_value={}),
+              patch.object(private_exam, "_score_grids", partial(private_exam._score_grids, B=64))):
+            batch = private_exam.freeze_exam_batch({unsafe.name: first["registration_sha256"],
+                                                    safe.name: second["registration_sha256"]})
+            rejected = private_exam.run_private_exam(unsafe, **first)
+            self.assertEqual(rejected["overall_verdict"], "EXAM_FAIL")
+            self.assertIsNone(rejected["lead"])
+            self.assertFalse(rejected["arms"]["cross"]["admissible"])
+            self.assertFalse(rejected["arms"]["cross"]["marks"]["zero_cross_account_hedging"])
+            accepted = private_exam.run_private_exam(safe, **second)
+            grade = private_exam.grade_exam_batch(batch)
+            rows = private_exam._read_ledger_rows(private_exam.default_exam_ledger_path())
+            self.assertEqual(rows[2]["event"], "EXAM_COMPLETE")
+            self.assertEqual(rows[2]["arm_verdicts"], {"cross": "EXAM_FAIL"})
+            self.assertEqual(rows[-1]["discoveries"], {unsafe.name: rejected["ledger_entry_hash"],
+                                                       safe.name: accepted["ledger_entry_hash"]})
+            self.assertEqual(grade["total_arms"], 2)
+            self.assertEqual([g["arm"] for g in grade["passing"]], ["win"])
+            arms = {g["arm"]: g for g in grade["arms"]}
+            for correction in ("batch_bh_vs_inc", "batch_bh_vs_zero"):
+                self.assertEqual(arms["cross"][correction]["p_raw"], 1.)
+                self.assertEqual(arms["win"][correction]["threshold"], private_exam.EXAM_FDR / 2)
+
+            with (patch.object(lucid_bridge, "_paired_chronological", side_effect=ValueError("invalid interval")),
+                  self.assertRaisesRegex(ValueError, "invalid interval")):
+                private_exam.run_private_exam(safe, **second, allow_reproduce=True)
+            self.assertEqual(private_exam._read_ledger_rows(private_exam.default_exam_ledger_path())[-1]["event"],
+                             "EXAM_FAILED")
+
+        mixed = root / "mixed"
+        _write_locked_pack(mixed, source.format(arms={**bad, **good}))
+        result = _score_synthetic(mixed, grid)
+        self.assertEqual(result["passing_arms"], ["win"])
+        self.assertFalse(result["arms"]["cross"]["marks"]["zero_cross_account_hedging"])
+        self.assertEqual(result["arms"]["win"]["bh_vs_inc"]["threshold"], private_exam.EXAM_FDR / 2)
+
     def test_private_ledger_duplicate_reproduction_abort_and_frozen_batch(self):
         def arm(p, passed):
             return {"verdict": "EXAM_PASS" if passed else "EXAM_FAIL", "marks": {"bh_fdr_passed": passed},
                     "bh_fdr_passed": passed, "bh_vs_inc": {"p_raw": p}, "bh_vs_zero": {"p_raw": p}}
 
-        def admitted(pack, **pins):
-            manifest, mod = private_exam.load_verified_strategy(pack)
-            return dict(mode=mod.MODE, eval_mode=mod.EVAL_MODE, param_grid=mod.PARAM_GRID,
-                        execution_config=lucid_bridge.execution_config(mod.generate_events), plateau_evidence={},
-                        strategy_sha256=manifest["strategy.py"], measured_cost="a" * 64)
-
         with (tempfile.TemporaryDirectory() as td,
               patch.dict(os.environ, HARNESS_STATE=td, HARNESS_PRIVATE_EXAM="1", HARNESS_CODE_VERSION="a" * 40),
-              patch("harness.research_lab.verify_post_freeze_measured_cost", side_effect=admitted),
+              patch("harness.research_lab.verify_post_freeze_measured_cost", side_effect=_synthetic_admission),
               patch.object(data, "load_unadj_dev") as primary, patch.object(data, "load_nt_backadj") as secondary,
               patch.object(datasets, "verified_dataset_hashes", return_value={}) as bars,
               patch.object(datasets, "verified_context_hashes", return_value={}) as layers,
@@ -647,7 +717,7 @@ class DevTrainAndPrivateExamTests(unittest.TestCase):
                 private_exam.freeze_exam_batch({one.name: first["registration_sha256"]})
             with self.assertRaisesRegex(ValueError, "prior"):
                 private_exam.run_private_exam(one, **first, allow_reproduce=True)
-            changed = admitted(one)
+            changed = _synthetic_admission(one)
             changed["execution_config"]["max_fills_per_day"] = 1
             with patch("harness.research_lab.verify_post_freeze_measured_cost", return_value=changed):
                 with self.assertRaisesRegex(ValueError, "does not match admitted"):

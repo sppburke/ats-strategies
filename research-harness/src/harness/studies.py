@@ -10,6 +10,7 @@ sweep resumes at the study it was in. Cash is after-tax, bank-settled dollars pe
 import argparse
 import json
 import math
+import re
 import subprocess
 from functools import cache
 from itertools import pairwise
@@ -1080,10 +1081,16 @@ def generate_decision_report(reports=REPORTS, ledger=TrialLedger(), out=None, *,
     return text
 
 
-def code_version():
-    """HEAD, marked when src/, configs/, or pack strategy code differ from it (ignoring runtime ledger/reports outputs)."""
+def code_version(*, harness_only=False):
+    """Track the full study checkout or just the paths frozen during development."""
     def git(*args):
         return subprocess.run(["git", "-C", ROOT, *args], check=True, capture_output=True, text=True).stdout.strip()
+    if harness_only:
+        paths = ("src", "configs", "scripts")
+        revision = git("log", "-1", "--format=%H", "--", *paths)
+        if not re.fullmatch("[0-9a-f]{40}", revision) or git("status", "--porcelain", "-uall", "--", *paths):
+            raise ValueError("Frozen evaluations require clean committed harness code")
+        return revision
     dirty = git(
         "status", "--porcelain", "-uall", "--",
         "src", "configs", "packs",

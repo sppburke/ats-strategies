@@ -109,8 +109,8 @@ def _funded_size(wide, native_stop, native_target, room, risk_frac, min1_cap_fra
 
 
 @njit(cache=True)
-def _bracket_exit(p, stp, tgp, o, h, l, c, at_end, limit_on_touch, target_first=False):
-    """Driver.Replay, including Standard's low-first tie and gap improvement.
+def _bracket_exit(p, stp, tgp, o, h, l, c, at_end, limit_on_touch, target_first=None):
+    """Driver.Replay with gap improvement. None preserves Standard's directional tie rule.
 
     Strict directional penetration (> 1e-12) matches tick-aligned 1-tick-through
     Analyzer fills identically and handles fractional entry-slippage anchors accurately.
@@ -127,8 +127,10 @@ def _bracket_exit(p, stp, tgp, o, h, l, c, at_end, limit_on_touch, target_first=
             ht = l <= tgp + 1e-12 if limit_on_touch else l < tgp - 1e-12
     else:
         ht = False
-    up = (h - o) < (o - l)
-    if ht and (not hs or target_first or up == (p > 0)):
+    if target_first is None:
+        up = (h - o) < (o - l)
+        target_first = up == (p > 0)
+    if ht and (not hs or target_first):
         return tgp, 2
     if hs:
         return stp, 1

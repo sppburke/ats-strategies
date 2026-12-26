@@ -107,13 +107,22 @@ class ExposureTests(unittest.TestCase):
             unguarded = fleet.simulate_fleet_path(seq, *tables, p)
             self.assertEqual(unguarded.eval_passes, 1)
             self.assertEqual(unguarded.total_eval_fees, 312.20)
-            with self.assertRaisesRegex(ValueError, "cross-account"):
+            with self.assertRaisesRegex(fleet.OpposingExposureError, "cross-account"):
                 fleet.simulate_fleet_path(seq, *tables, p, check_hedging=True)
             # Only one of the many parallel paths reaches the conflict.
             batch = np.zeros((64, len(seq)), dtype=np.int64)
             batch[-1] = seq
-            with self.assertRaisesRegex(ValueError, "cross-account"):
+            with self.assertRaisesRegex(fleet.OpposingExposureError, "cross-account"):
                 fleet.check_cross_account_hedging(batch, *tables, p)
+
+    def test_invalid_interval_is_not_an_opposing_exposure_verdict(self):
+        tables = self._same()
+        tables[3][1, 1] = 10  # Funded exit cannot be on the decision bar.
+        seq = np.arange(2)
+        for paths in (seq, seq[None, :]):
+            with self.assertRaisesRegex(ValueError, "unverifiable") as failure:
+                fleet.check_cross_account_hedging(paths, *tables, self._staggered())
+            self.assertNotIsInstance(failure.exception, fleet.OpposingExposureError)
 
     def test_same_direction_or_separate_intervals_and_inactive_sibling_pass(self):
         seq = np.arange(2)

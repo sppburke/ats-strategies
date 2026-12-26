@@ -23,6 +23,7 @@ from .data import RESEARCH, BarGrid, QuarantineError
 from .fleet_sim import (
     FLEET_COLUMNS,
     FleetPolicy,
+    OpposingExposureError,
     load_firm_spec,
     precompute_generic_eval_outcomes,
     precompute_generic_funded_paths,
@@ -893,8 +894,11 @@ def _paired_chronological(grid: BarGrid, A: np.ndarray, challenger, stock, start
                           *, max_starts: int = 21, rolling: bool = False) -> dict[str, Any]:
     """Paired fleet cash by start. Overlapping windows measure dispersion only."""
     def paired(paths):
-        cand, inc = (_simulate_paths(paths, A, *arm)[:, 0] if len(paths) else np.empty(0)
-                     for arm in (challenger, stock))
+        cand = _simulate_paths(paths, A, *challenger)[:, 0] if len(paths) else np.empty(0)
+        try:
+            inc = _simulate_paths(paths, A, *stock)[:, 0] if len(paths) else np.empty(0)
+        except OpposingExposureError as exc:
+            raise ValueError("Opposing cross-account exposure in the stock baseline") from exc
         return {"cand": cand, "incumbent": inc, "delta": cand - inc}
 
     paths = _chronological_paths(grid, start, end, max_starts)
@@ -975,7 +979,7 @@ def _composite_overlap_diagnostics(inc_events: np.ndarray, gen_events: np.ndarra
 
 
 def _locked_phase1_design(
-    param_grid, grid_layout, mode, *, pack_dir, registration_sha256, receipt_sha256, exam_sha256,
+    param_grid, grid_layout, mode, *, pack_dir, registration_sha256, receipt_sha256, exam_sha256, harness_revision,
     mechanism_key, delta_min, max_ruin_prob, max_outlay, eval_mode="same", eras=None,
     warmup_end_date="2020-01-01", blocks=stats.BLOCKS, B=1000, seed=20261222,
     horizon=stats.HORIZON, bootstrap_stride=None, outlay_budget=0.0,
@@ -994,6 +998,8 @@ def _locked_phase1_design(
     if manifest["DEV_ADMISSION_RECEIPT.json"] != receipt_sha256 or hashlib.sha256(raw).hexdigest() != receipt_sha256:
         raise ValueError("Development receipt differs from pre-exam pin")
     receipt = json.loads(raw)
+    if receipt["code_version"] != harness_revision:
+        raise ValueError("Harness revision differs from frozen development admission")
     if (receipt["pack"] != pack.name or receipt["strategy_sha256"] != manifest["strategy.py"]
             or receipt["mode"] != mode or receipt["eval_mode"] != eval_mode or eval_mode not in VALID_EVAL_MODES
             or receipt["mechanism"] != phase1_frontier._key(mechanism_key)
@@ -1024,6 +1030,7 @@ def _locked_phase1_design(
     design.update(
         cost_scenarios=deepcopy(SCENARIOS), warmup_end_date=warmup_end_date, pack_id=pack.name,
         registration_sha256=registration_sha256, receipt_sha256=receipt_sha256, exam_sha256=exam_sha256,
+        harness_revision=harness_revision,
         strategy_sha256=receipt["strategy_sha256"], execution_config=receipt["execution_config"],
         plateau_sha256=params_digest(receipt["plateau_evidence"]),
         eval_mode=eval_mode, role=ROLE_IDS[eval_mode], runner="harness.lucid_bridge.run_phase1_lucid_study",
@@ -1032,15 +1039,17 @@ def _locked_phase1_design(
 
 
 def build_phase1_reservation_payload(
-    param_grid, grid_layout, mode="composite", *, pack_dir, registration_sha256, receipt_sha256, **settings,
+    param_grid, grid_layout, mode="composite", *, pack_dir, registration_sha256, receipt_sha256,
+    reservation_hashes=None, **settings,
 ):
     """Host-only builder for --study-script registered, after the private batch has been graded."""
     from . import private_exam
 
     pins = dict(registration_sha256=registration_sha256, receipt_sha256=receipt_sha256)
-    exam = private_exam.verify_exam_pass(pack_dir, **pins, arms=param_grid)
+    exam = private_exam.verify_exam_pass(pack_dir, **pins, arms=param_grid, reservation_hashes=reservation_hashes)
     return _locked_phase1_design(
-        param_grid, grid_layout, mode, pack_dir=pack_dir, **pins, exam_sha256=exam, **settings,
+        param_grid, grid_layout, mode, pack_dir=pack_dir, **pins, exam_sha256=exam,
+        harness_revision=studies.code_version(harness_only=True), **settings,
     )
 
 
@@ -1055,9 +1064,11 @@ def _registered_settings(pack, design):
     )
 
 
-def verify_phase1_dispatch(pack, design):
+def verify_phase1_dispatch(pack, design, *, reservation_hashes=None):
     """Recheck the private grade and locked design on the host before allocating a study number."""
-    expected = build_phase1_reservation_payload(**_registered_settings(pack, design))
+    if not isinstance(design, dict) or design.get("runner") != "harness.lucid_bridge.run_phase1_lucid_study":
+        raise ValueError("Expected a registered Phase-1 design in --params-json")
+    expected = build_phase1_reservation_payload(**_registered_settings(pack, design), reservation_hashes=reservation_hashes)
     if params_digest(expected) != params_digest(design):
         raise ValueError("Host design differs from the registered Phase-1 inputs")
 
@@ -1299,6 +1310,7 @@ def run_phase1_lucid_study(
         design = _locked_phase1_design(
             param_grid, grid_layout, mode, pack_dir=pack, registration_sha256=registration_sha256,
             receipt_sha256=receipt_sha256, exam_sha256=info["params"]["exam_sha256"],
+            harness_revision=os.environ.get("HARNESS_REVISION") or studies.code_version(harness_only=True),
             mechanism_key=mechanism_key, eval_mode=eval_mode, eras=eras, warmup_end_date=warmup_end_date,
             delta_min=delta_min, max_ruin_prob=max_ruin_prob, max_outlay=max_outlay, B=B, seed=seed,
             horizon=horizon, blocks=blocks, bootstrap_stride=bs, outlay_budget=ob,

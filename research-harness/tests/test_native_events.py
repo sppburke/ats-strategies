@@ -146,6 +146,39 @@ class NativeEvents(unittest.TestCase):
         self.assertEqual(ev.first[121, 0], 6 * (5 - 1))
         self.assertEqual(ev.first[122, 0], 6 * (-11 - 1))
 
+    def test_native_bracket_priority_in_both_bar_geometries(self):
+        if not DEVELOPMENT:
+            use_synthetic_archive(self)
+        g = self.grid
+        g.O[121, 961] = g.C[121, 961] = 10000.
+        decision = np.array([[121, 960, 2, 1, 20, 30, -1, 1, 0, 10000]])
+        cases = (("stock", 20, 30, None), ("unchanged", 20, 30, decision),
+                 ("stop", 24, 30, decision), ("target", 20, 32, decision), ("both", 24, 32, decision))
+        for name, scenario in bridge.SCENARIOS.items():
+            if DEVELOPMENT and name == "measured_1":
+                continue
+            slip = scenario["slip_ticks"] * .25
+            entry = 10000. + (6.5 * .25 if name == "measured_1" else slip)
+            # Widen slipped bars equally on both sides so both exits remain reachable.
+            pad = 2 if entry > 10000 else 0
+            for high, low, high_nearer in ((10008., 9990., True), (10010., 9992., False)):
+                g.H[121, 961], g.L[121, 961] = high + pad, low - pad
+                for case, stop, target, override in cases:
+                    with self.subTest(name=name, high=high, case=case):
+                        raw = np.array([[121, 960, 2, 1, stop, target, stop * .25]])
+                        tape = bridge._assemble_tape(len(g.days), raw, None, override)
+                        paths, ev = self.price(tape, name)
+                        win = high_nearer if case in ("stock", "unchanged") else name == "target_first"
+                        points = 7.5 if win else -5. - slip
+                        self.assertEqual(paths[0, 3], 2 if win else 1)
+                        self.assertEqual(paths[0, 5], entry + points)
+                        self.assertEqual(ev.first[121, 0], 8 * (2 * points - scenario["rt_fee"]))
+                        if name == "base":
+                            args = (g.O, g.H, g.L, g.C, g.session_end, self.yard, *tape[:2],
+                                    *np.zeros((3, 4)), np.zeros((len(g.days), 4)))
+                            np.testing.assert_array_equal(fleet_sim.precompute_funded_paths(*args), paths)
+                            np.testing.assert_array_equal(fleet_sim.precompute_eval_outcomes(*args).first, ev.first)
+
     def test_native_versus_generic_eval_quantity(self):
         self.grid.O[121, 971] += 1
         self.grid.C[121, 970] += 1

@@ -20,7 +20,7 @@ from typing import Any
 import numpy as np
 
 from . import data, datasets, lucid_bridge, registry, stats
-from .fleet_sim import simulate_fleet_batch
+from .fleet_sim import OpposingExposureError, simulate_fleet_batch
 from .instruments import InstrumentSpec, load_instrument
 from .optimizer import normalize_generic_events, resolve_code_version
 from .signals import compute_yardstick
@@ -362,18 +362,26 @@ def grade_exam_batch(batch_id: str) -> dict[str, Any]:
         return {**result, "batch_id": batch_id, "ledger_entry_hash": recorded["entry_hash"]}
 
 
-def verify_exam_pass(pack_dir, *, registration_sha256, receipt_sha256, arms):
+def verify_exam_pass(pack_dir, *, registration_sha256, receipt_sha256, arms, reservation_hashes=None):
     """Return the verified host batch grade without disclosing private outcomes to a study worker."""
     pack_id = Path(pack_dir).name
     rows = _read_ledger_rows(default_exam_ledger_path())
-    discoveries = {row["entry_hash"] for row in rows
-                   if row["event"] == "EXAM_COMPLETE" and row["pack_id"] == pack_id
-                   and not row["is_reproduction"] and row["registration_sha256"] == registration_sha256
-                   and row["receipt_sha256"] == receipt_sha256}
+    starts, discoveries = {}, {}
     for row in rows:
+        if (row["event"] in ("EXAM_START", "EXAM_COMPLETE") and row["pack_id"] == pack_id
+                and not row["is_reproduction"] and row["registration_sha256"] == registration_sha256
+                and row["receipt_sha256"] == receipt_sha256):
+            if row["event"] == "EXAM_START":
+                starts[row["seq"]] = row
+            elif row.get("start_seq") in starts:
+                discoveries[row["entry_hash"]] = starts[row["start_seq"]]
         if row["event"] == "EXAM_BATCH_COMPLETE" and row["discoveries"].get(pack_id) in discoveries:
             passed = {r["arm"] for r in row["passing"] if r["pack_id"] == pack_id}
             if arms and set(arms) <= passed:
+                start = discoveries[row["discoveries"][pack_id]]
+                hashes = datasets.verified_exam_hashes()
+                if hashes != start["dataset_hashes"] or (reservation_hashes is not None and reservation_hashes != hashes):
+                    raise ValueError("Registered dataset_hashes differ from private exam inputs")
                 return row["entry_hash"]
     raise ValueError("Registered arms require a matching passing private exam batch")
 
@@ -431,8 +439,7 @@ def run_private_exam(
                 or any(mod.PARAM_GRID.get(arm) != params for arm, params in param_grid.items())):
             raise ValueError("Strategy does not match admitted modes and arms")
         code_version = resolve_code_version()
-        dataset_hashes = datasets.verified_dataset_hashes("phase1")
-        dataset_hashes.update({f"context/{k}": v for k, v in datasets.verified_context_hashes(dev_train=False).items()})
+        dataset_hashes = datasets.verified_exam_hashes()
         start = append(
             "EXAM_START", **identity, mode=mode, eval_mode=eval_mode, exam_window=list(EXAM_WINDOW),
             measured_cost_sha256=admission["measured_cost"], code_version=code_version,
@@ -510,17 +517,34 @@ def _score_grids(
         }
         return {"incumbent_v9": stock, **challengers}
 
+    rejected = set()
+
     def price(grid, A, source, scenario):
         sc = lucid_bridge.SCENARIOS[scenario]
         policy = lucid_bridge.lucid_phase1_policy(eval_fee=sc["eval_fee"], real_rt_fee=sc["rt_fee"])
         priced = {}
         for arm, tape in source.items():
+            if arm in rejected:
+                continue
             priced[arm] = lucid_bridge.price_roles(
                 grid, A, source["incumbent_v9"], tape, sc, policy, strategy_fn=strategy_fn,
                 eval_mode="stock" if arm == "incumbent_v9" else eval_mode, warmup_end_date=warmup_end_date,
                 priced_stock=priced.get("incumbent_v9"),
             )
         return priced
+
+    def simulate(years, A, priced):
+        rows, cash = {}, {}
+        for arm, replay in priced.items():
+            if arm in rejected:
+                continue
+            try:
+                cash[arm], rows[arm] = lucid_bridge._simulate_fleet_matrix(years, A, *replay)
+            except OpposingExposureError:
+                if arm == "incumbent_v9":
+                    raise
+                rejected.add(arm)
+        return rows, cash
 
     tapes_p, tapes_s = tapes(p_grid, A_p), tapes(s_grid, A_s)
     primary_rows = {}
@@ -530,39 +554,42 @@ def _score_grids(
     for sc_name in ("base", *lucid_bridge.MANDATORY_STRESSES, "target_first", "measured_1"):
         priced = price(p_grid, A_p, tapes_p, sc_name)
         for L in blocks if sc_name == "base" else blocks[:1]:
-            primary_rows[sc_name, L], primary_cash[sc_name, L] = {}, {}
-            for arm, replay in priced.items():
-                cash, row = lucid_bridge._simulate_fleet_matrix(years_p[L], A_p, *replay)
-                primary_rows[sc_name, L][arm] = row
-                primary_cash[sc_name, L][arm] = cash
+            primary_rows[sc_name, L], primary_cash[sc_name, L] = simulate(years_p[L], A_p, priced)
         if sc_name == "base":
             for arm in arms:
-                halves_paired[arm] = {
-                    half: lucid_bridge._paired_chronological(
-                        p_grid, A_p, priced[arm], priced["incumbent_v9"], *bounds, rolling=True,
-                    ) for half, bounds in exam_halves.items()
-                }
+                if arm in rejected:
+                    continue
+                try:
+                    halves_paired[arm] = {
+                        half: lucid_bridge._paired_chronological(
+                            p_grid, A_p, priced[arm], priced["incumbent_v9"], *bounds, rolling=True,
+                        ) for half, bounds in exam_halves.items()
+                    }
+                except OpposingExposureError:
+                    rejected.add(arm)
+                    continue
                 halves_cash[arm] = {h: row["cand"] for h, row in halves_paired[arm].items()}
-            halves_cash["incumbent_v9"] = {h: r["incumbent"] for h, r in halves_paired[arms[0]].items()}
+                halves_cash["incumbent_v9"] = {h: r["incumbent"] for h, r in halves_paired[arm].items()}
 
-    secondary_base = {arm: lucid_bridge._simulate_fleet_matrix(years_s, A_s, *replay)[1]
-                      for arm, replay in price(s_grid, A_s, tapes_s, "base").items()}
+    secondary_base, _ = simulate(years_s, A_s, price(s_grid, A_s, tapes_s, "base"))
     preserved_inc_counts = {}
     delayed = {"incumbent_v9": tapes_p["incumbent_v9"]}
     for arm, params in param_grid.items():
+        if arm in rejected:
+            continue
         delayed[arm], preserved_inc_counts[arm] = lucid_bridge.build_challenger_tape(
             p_grid, A_p, strategy_fn, params, mode=mode, instrument=mnq, delay=True,
         )
 
     def delayed_rows(source):
-        return {arm: lucid_bridge._simulate_fleet_matrix(years_p[blocks[0]], A_p, *replay)[1]
-                for arm, replay in price(p_grid, A_p, source, "base").items()}
+        return simulate(years_p[blocks[0]], A_p, price(p_grid, A_p, source, "base"))[0]
 
     delayed_base = delayed_rows(delayed)
     sym_delayed_base = {}
-    if any(preserved_inc_counts.values()):
+    preserved = {arm for arm, count in preserved_inc_counts.items() if count and arm not in rejected}
+    if preserved:
         symmetric = {arm: shift_tape_entry_delay(tape, len(p_grid.days))
-                     for arm, tape in tapes_p.items() if arm == "incumbent_v9" or preserved_inc_counts[arm]}
+                     for arm, tape in tapes_p.items() if arm == "incumbent_v9" or arm in preserved}
         sym_delayed_base = delayed_rows(symmetric)
     inc_sym_delayed_row = sym_delayed_base.get("incumbent_v9")
 
@@ -570,6 +597,11 @@ def _score_grids(
     p_zero_raw = []
     zero_template = np.zeros_like(primary_cash[("base", blocks[0])]["incumbent_v9"])
     for arm in arms:
+        if arm in rejected:
+            # No valid cash outcome. Keep the arm in both pack and batch corrections.
+            p_inc_raw.append(1.0)
+            p_zero_raw.append(1.0)
+            continue
         p_inc = max(
             one_sided_paired_p(primary_cash[("base", L)][arm], primary_cash[("base", L)]["incumbent_v9"])
             for L in blocks
@@ -598,6 +630,15 @@ def _score_grids(
     inc_tf = primary_rows[("target_first", blocks[0])]["incumbent_v9"]["mean"]
     arm_results: dict[str, dict[str, Any]] = {}
     for idx, arm in enumerate(arms):
+        bh_ok = bh_inc[idx]["passed"] and bh_zero[idx]["passed"]
+        bh = {"bh_fdr_passed": bh_ok, "bh_vs_inc": bh_inc[idx], "bh_vs_zero": bh_zero[idx]}
+        if arm in rejected:
+            arm_results[arm] = {
+                "verdict": "EXAM_FAIL", "admissible": False, "reason": "Opposing cross-account exposure",
+                "marks": {"zero_cross_account_hedging": False, "bh_fdr_passed": bh_ok},
+                **bh,
+            }
+            continue
         p_row = primary_rows[("base", blocks[0])][arm]
         s_row = secondary_base[arm]
         d_row = delayed_base[arm]
@@ -644,7 +685,6 @@ def _score_grids(
             and tf_row["mean"] > 0.0
             and (tf_row["mean"] - inc_tf) >= delta_min
         )
-        bh_ok = bh_inc[idx]["passed"] and bh_zero[idx]["passed"]
         marks = {
             "zero_cross_account_hedging": True,
             "dual_feed_beat_both": dual_ok,
@@ -681,15 +721,12 @@ def _score_grids(
             "halves_21start": halves_paired[arm],
             "base_and_delay": base_and_delay,
             "stresses": stresses,
-            "bh_fdr_passed": bh_ok,
-            "bh_vs_inc": bh_inc[idx],
-            "bh_vs_zero": bh_zero[idx],
+            **bh,
         }
 
     passing = [a for a in arms if arm_results[a]["verdict"] == "EXAM_PASS"]
-    lead = max(passing, key=lambda a: arm_results[a]["primary_base_mean"]) if passing else max(
-        arms, key=lambda a: arm_results[a]["primary_base_mean"]
-    )
+    lead = max(passing or [a for a in arms if a not in rejected],
+               key=lambda a: arm_results[a]["primary_base_mean"], default=None)
     overall = "EXAM_PASS" if passing else "EXAM_FAIL"
 
     return {
@@ -699,7 +736,7 @@ def _score_grids(
         "exam_halves": {k: list(v) for k, v in exam_halves.items()},
         "incumbent_primary_base_mean": inc_p,
         "incumbent_secondary_base_mean": inc_s,
-        "incumbent_halves_cash": halves_cash["incumbent_v9"],
+        "incumbent_halves_cash": halves_cash.get("incumbent_v9", {}),
         "overall_verdict": overall,
         "lead": lead,
         "passing_arms": passing,
