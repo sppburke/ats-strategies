@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import re
@@ -11,6 +12,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
+import drift_audit
 import ingest
 import report
 import schema
@@ -155,11 +157,12 @@ class Harness(unittest.TestCase):
         self.env = {
             k: v
             for k, v in os.environ.items()
-            if not k.startswith(("ATS_TELEMETRY_", "ATS_MACRO_CALENDAR_"))
-            and k != "ATS_EXECUTION_PHYSICS_OUT"
+            if not k.startswith(("ATS_TELEMETRY_", "ATS_MACRO_CALENDAR_", "ATS_EXECUTION_PHYSICS_", "ATS_DEPLOYMENT_"))
+            and k != "HARNESS_DEPLOYMENT_VALIDATION"
         }
         self.env.update(
             ATS_TELEMETRY_DIR=str(self.state),
+            ATS_TELEMETRY_HIST_PARQUET=str(self.root / "no_history.parquet"),
             ATS_MACRO_CALENDAR_REFRESH="0",
             HOME=str(self.root),
             TMPDIR=str(self.root),
@@ -196,6 +199,184 @@ class Harness(unittest.TestCase):
         path.parent.mkdir(exist_ok=True, parents=True)
         path.write_text(json.dumps(data))
         return path
+
+
+class SourceModeTests(Harness):
+    bot = "FastEval50K"
+
+    def setUp(self):
+        super().setUp()
+        self.state.mkdir()
+        self.sources = self.state / "sources.tsv"
+        self.pull_map = self.state / "pull_map.tsv"
+        self.snapshots = self.state / "snapshots"
+        self.day = datetime.now(schema.CT).date().isoformat()
+        self.daily = self.state / "reports" / f"{self.day}.md"
+
+    def trade(self, alias="lane-a", hour=9, **fields):
+        return line(
+            bot=self.bot, build="v49", alias=alias, tradingDate=self.day,
+            ts=f"{self.day}T{hour:02d}:10:00-06:00", qtyFilled=1, qtyRequested=1, fillCount=1, **fields
+        )
+
+    def fake_transport(self):
+        from test_log_pull import SSH
+
+        transport = self.root / "fake-transport"
+        transport.write_text(SSH)
+        transport.chmod(0o700)
+        self.env["ATS_TELEMETRY_SSH_BIN"] = str(transport)
+
+    def test_pull_modes_archive_attribution_and_offline_bar_skip(self):
+        self.fake_transport()
+        self.pull_map.write_text(
+            f"hostA\tlucid\tlane-a\t{self.bot}\tbroker_sim\n"
+            f"hostB\tboxcar\tlane-b\t{self.bot}"
+        )
+        (self.root / "reply.hostA").write_text(self.trade())
+        (self.root / "reply.hostB").write_text(self.trade("lane-b", tradingMode="real_money"))
+        self.invoke("bash", "log_pull.sh")
+        (self.root / "reply.hostA").write_text(self.trade(hour=11))
+        self.invoke("bash", "log_pull.sh")
+        self.assertEqual(
+            self.query("SELECT firm,alias,trading_mode FROM trades ORDER BY alias"),
+            [("lucid", "lane-a", "broker_sim")] * 2 + [("boxcar", "lane-b", None)],
+        )
+        archived, = (self.snapshots / "archive").glob("*.log")
+        numbered = archived.with_name(archived.stem + "-2.log")
+        numbered.write_bytes(archived.read_bytes())
+        with patch.dict(os.environ, self.env, clear=True):
+            labels = {path: fields for path, *fields in drift_audit.logs(())}
+        for path in (archived, numbered, self.snapshots / f"lane-a_{self.bot}.log"):
+            self.assertEqual(labels[path], ["lucid", "lane-a", self.bot, False])
+        (self.root / "status.hostA").write_text("255")
+        (self.root / "calls").write_text("")
+        self.invoke("bash", "telemetry_sync.sh", code=1)
+        calls = [json.loads(row)[-2] for row in (self.root / "calls").read_text().splitlines()]
+        self.assertEqual(calls, ["hostA", "hostB"])
+        self.assertIn("Incomplete evidence", self.daily.read_text())
+
+    def test_invalid_columns_rejected_before_transport_or_ingestion(self):
+        self.fake_transport()
+        self.log.write_text(self.trade())
+        for path, source in ((self.sources, self.log), (self.pull_map, "hostA")):
+            base = f"{source}\tlucid\tlane-a\t{self.bot}"
+            invalid = [base + "\t" + suffix for suffix in (
+                "", "sim", "BROKER_SIM", "real_money ", "real_money\t", "\tbroker_sim", "broker_sim\textra"
+            )]
+            invalid.append(base.replace("lucid", ""))
+            path.write_text("\n".join(invalid))
+        result = self.invoke("bash", "telemetry_sync.sh", code=1)
+        self.assertEqual(result.count("invalid pull map row"), len(invalid))
+        self.assertFalse((self.root / "calls").exists())
+        self.assertIn("Incomplete evidence", self.daily.read_text())
+        with patch.dict(os.environ, self.env, clear=True), closing(store.connect(readonly=True)) as db:
+            self.assertEqual(list(drift_audit.logs(())), [])
+            self.assertEqual(list(db.execute("SELECT * FROM trades")), [])
+
+    def deployment_receipt(self, alias="lane-a", mode="broker_sim"):
+        source = dict(firm="lucid", alias=alias, bot=self.bot, build="v49")
+        return self.write_json(f"deployment/deployment_{mode}.json", dict(
+            candidate_commit="a" * 40, registration_sha256="b" * 64, locked_params={"X": 1},
+            execution_config={"Y": 2}, deployment_mode=mode, max_units_per_slot=1,
+            calibration_start_utc="2026-12-23T01:00:00Z", frozen_utc="2026-12-23T00:00:00Z",
+            sources=[source],
+        ))
+
+    def test_mode_migration_deployment_rotation_and_conflicts(self):
+        path = self.deployment_receipt()
+        self.env["ATS_DEPLOYMENT_DIR"] = str(path.parent)
+        first = hashlib.sha256(path.read_bytes()).hexdigest()
+        args = ["--firm", "lucid", "--alias", "lane-a", "--bot", self.bot]
+        old = self.trade(tradingMode="broker_sim")
+        self.log.write_text("prefix\n" + old)
+        self.ingest("--strategy-log", self.log, *args)
+        original = self.mirror.read_bytes()
+        with self.log.open("a") as out:
+            out.write(self.trade(hour=11))
+        args += ["--trading-mode", "broker_sim"]
+        migrated = self.ingest("--strategy-log", self.log, *args)
+        self.assertEqual((migrated["inserted"], migrated["duplicates"]), (1, 0))
+        self.log.write_text(old + self.trade(hour=11))
+        rolled = self.ingest("--strategy-log", self.log, *args)
+        self.assertEqual((rolled["inserted"], rolled["duplicates"]), (0, 2))
+        path.write_text(json.dumps(dict(json.loads(path.read_text()), locked_params={"X": 2})))
+        second = hashlib.sha256(path.read_bytes()).hexdigest()
+        # A fresh pathname forces full replay. The old trade keeps the first receipt forever.
+        replay = self.root / "copy.log"
+        replay.write_text(self.trade(hour=11) + self.trade(hour=13))
+        recounted = self.ingest("--strategy-log", replay, *args)
+        self.assertEqual((recounted["inserted"], recounted["duplicates"]), (1, 1))
+        expected = [(None, None, None), ("broker_sim", 1, first), ("broker_sim", 1, second)]
+        sql = "SELECT trading_mode,source_verified,deployment_id FROM trades ORDER BY ts"
+        self.assertEqual(self.query(sql), expected)
+        self.assertTrue(self.mirror.read_bytes().startswith(original))
+        before = self.mirror.read_bytes()
+        # Reject a map switch even if the file only contains previously unseen lines.
+        replay.write_text(self.trade(hour=14))
+        wrong = [*args[:-1], "real_money"]
+        self.ingest("--strategy-log", replay, *wrong, code=1)
+        conflict = self.root / "conflicting.log"
+        for row in (self.trade(hour=11), self.trade(hour=15, tradingMode="broker_sim"), self.trade("other")):
+            conflict.write_text(row)
+            self.ingest("--strategy-log", conflict, *wrong, code=1)
+        self.assertEqual(self.query(sql), expected)
+        self.assertEqual(self.mirror.read_bytes(), before)
+
+    def test_older_wire_only_mode_is_never_verified_by_migration(self):
+        # Model an old projection that accepted a wire-supplied trading_mode without a mapping.
+        with patch.dict(os.environ, self.env, clear=True), closing(store.connect()) as db:
+            with db:
+                db.execute("ALTER TABLE trades DROP COLUMN source_verified")
+                db.execute("ALTER TABLE trades DROP COLUMN deployment_id")
+                with patch.dict(store.COLUMNS, {"trade_complete": store.COLUMNS["trade_complete"][:-2]}):
+                    store.insert(db, schema.parse_wire(self.trade(), {"tradingMode": "broker_sim"}))
+            store.flush_jsonl(db)
+        mirror = self.mirror.read_bytes()
+        with patch.dict(os.environ, self.env, clear=True), closing(store.connect()) as db:
+            row, = drift_audit.table(db, "trade_complete")
+            self.assertIsNone(row["tradingMode"])
+            self.assertIsNone(row["deploymentId"])
+        self.assertEqual(self.query("SELECT trading_mode,source_verified FROM trades"), [("broker_sim", None)])
+        self.assertEqual(self.mirror.read_bytes(), mirror)
+
+    def test_rollback_keeps_mixed_monitoring_and_incremental_ingest(self):
+        other = self.root / "another log.log"
+        self.log.write_text(self.trade())
+        other.write_text(self.trade("lane-b"))
+        self.sources.write_text(
+            f"{self.log}\tlucid\tlane-a\t{self.bot}\tbroker_sim\n"
+            f"{other}\tlucid\tlane-b\t{self.bot}\treal_money"
+        )
+        self.snapshots.mkdir()
+        (self.snapshots / "lane-a_v46.log").write_text("")
+        sim, real = self.deployment_receipt(), self.deployment_receipt("lane-b", "real_money")
+        enabled = {**self.env, "ATS_DEPLOYMENT_DIR": str(sim.parent)}
+        self.invoke("bash", "telemetry_sync.sh", env=enabled)
+        evidence = self.query("SELECT event_hash,deployment_id FROM trades ORDER BY alias")
+        self.assertEqual([digest for _, digest in evidence], [hashlib.sha256(p.read_bytes()).hexdigest() for p in (sim, real)])
+        retained = self.mirror.read_bytes()
+        self.assertIn("**Trades 2**", self.daily.read_text())
+        # Keep the mode-aware suite and source maps, remove deployment and publication settings.
+        self.assertIn("skipped_unconfigured", self.invoke("bash", "telemetry_sync.sh"))
+        self.assertEqual(self.query("SELECT event_hash,deployment_id FROM trades ORDER BY alias"), evidence)
+        with other.open("a") as out:
+            out.write(self.trade("lane-b", hour=11))
+        stats = self.invoke("bash", "telemetry_sync.sh")
+        self.assertIn("skipped_unconfigured", stats)
+        self.assertEqual(self.query("SELECT deployment_id FROM trades ORDER BY ts DESC LIMIT 1"), [(None,)])
+        ingested = [json.loads(row) for row in stats.splitlines() if '"inserted"' in row]
+        self.assertEqual([(r["inserted"], r["duplicates"]) for r in ingested], [(0, 0), (1, 0)])
+        self.assertTrue(self.mirror.read_bytes().startswith(retained))
+        self.assertIn("**Trades 3**", self.daily.read_text())
+        self.assertNotIn("Incomplete evidence", self.daily.read_text())
+        audit = json.loads((self.state / "drift_latest.json").read_text())
+        self.assertEqual(set(audit["summary"]["gate_d"]), set(schema.TRADING_MODES))
+        self.assertTrue(all(gate["qualified"] == 0 for gate in audit["summary"]["gate_d"].values()))
+        self.assertEqual(
+            sorted(t["tradingMode"] for s in audit["sessions"] for t in s["trades"]),
+            ["broker_sim", "real_money", "real_money"],
+        )
 
 
 class FillLatencyTests(Harness):
@@ -1316,8 +1497,8 @@ class Suite(Harness):
         self.assertTrue(all(r[-5:] == (None, None, None, None, None) for r in after["ops_health"]))
         self.assertEqual([r[:-1] for r in after["blocked_signals"]], before["blocked_signals"])
         self.assertTrue(all(r[-1:] == (None,) for r in after["blocked_signals"]))
-        self.assertEqual([r[:-1] for r in after["trades"]], before["trades"])
-        self.assertTrue(all(r[-1:] == (None,) for r in after["trades"]))
+        self.assertEqual([r[:-3] for r in after["trades"]], before["trades"])
+        self.assertTrue(all(r[-3:] == (None, None, None) for r in after["trades"]))
         self.assertEqual(after["events"][:-1], before["events"])
         self.assertTrue(self.mirror.read_bytes().startswith(mirror))
         self.assertEqual(self.query("pragma integrity_check") + self.query("pragma foreign_key_check"), [("ok",)])
@@ -2167,7 +2348,7 @@ class Suite(Harness):
         self.assertEqual(out_cache.read_bytes(), before_bytes)
 
     def test_incident_deduplication_and_legacy_disconnect_warning(self):
-        with patch.dict(os.environ, {"ATS_TELEMETRY_DIR": str(self.state)}), closing(store.connect()) as db:
+        with patch.dict(os.environ, self.env, clear=True), closing(store.connect()) as db:
             with db:
                 # 1. Legacy v46 disconnect should NOT count toward structured disconnects and should flag unverified.
                 store.insert(db, schema.validate({
@@ -2242,7 +2423,7 @@ class ReportTests(Harness):
             BASE, event="exec_timing", kind="fill_latency", bot="FastEval50K", build="v48",
             alias="lane-a", slot="VORB", entrySignal="A", submitToFillMs=20,
         )
-        with patch.dict(os.environ, self.env), closing(store.connect()) as db:
+        with patch.dict(os.environ, self.env, clear=True), closing(store.connect()) as db:
             with db:
                 for changes in (
                     dict(build=None, fillToStopMs=3000, exitToFillMs=30),
@@ -2281,7 +2462,7 @@ class ReportTests(Harness):
             BASE, event="exec_timing", kind="fill_latency", firm="lucid", alias="lane-a",
             slot="VORB", entrySignal="A", submitToFillMs=20,
         )
-        with patch.dict(os.environ, self.env), closing(store.connect()) as db:
+        with patch.dict(os.environ, self.env, clear=True), closing(store.connect()) as db:
             with db:
                 for firm, reverse in (("lucid", False), ("boxcar", True)):
                     sparse = dict(fill, firm=firm)
@@ -2300,7 +2481,7 @@ class ReportTests(Harness):
 
     def test_stop_alert_threshold_and_empty_stats(self):
         self.assertIsNone(report.stats([])["max"])
-        with patch.dict(os.environ, self.env):
+        with patch.dict(os.environ, self.env, clear=True):
             ops = report.operations([], [], [])
         for sample, missing, expect in (
             (None, None, False), ([], 0, False), ([2000], None, False),
@@ -2317,7 +2498,7 @@ class ReportTests(Harness):
                 self.assertEqual(alerts, [1] if expect else [])
 
     def test_host_disk_uses_exact_bytes_and_nearest_existing_parent(self):
-        with patch.dict(os.environ, self.env), closing(store.connect(readonly=True)) as db:
+        with patch.dict(os.environ, self.env, clear=True), closing(store.connect(readonly=True)) as db:
             for delta in (-1, 0, 1):
                 free = 10 * 1024**3 + delta
                 with self.subTest(delta=delta), patch.object(report.shutil, "disk_usage") as usage:

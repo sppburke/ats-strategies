@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from harness import data, fleet_sim, lucid_bridge, optimizer, registry, stats, studies, tbbo
 from harness.instruments import load_calendar, load_instrument
 import query_papers_ro
+from test_fleet_exposure import DeploymentPricingCases
 from test_tbbo import stage_synthetic_archive, use_synthetic_archive
 
 
@@ -2199,6 +2200,190 @@ class Phase1PortableTests(unittest.TestCase):
             self.assertEqual(sb_log.read_text().splitlines(), ["CALL:claude-da3"])
 
 
+class TestDeploymentValidation(DeploymentPricingCases, unittest.TestCase):
+    def _promoted_pack(self, state, reg):
+        from harness import datasets, phase1_frontier, private_exam
+        from test_private_exam import NATIVE_STRATEGY, make_synthetic_feeds, write_registration, _pins
+
+        u, n = make_synthetic_feeds(state / "data", native=True, rally=50)
+        self.enterContext(mock.patch.multiple(data, STATE_ROOT=state, UNADJ_DEV=u, NT_BACKADJ_DEV=n))
+        sha = "a" * 40
+        self.enterContext(mock.patch.object(studies, "code_version", return_value=sha))
+        hashes = datasets.verified_exam_hashes()
+        pack = state / "packs/deployment_case"
+        (pack / "ledger").mkdir(parents=True)
+        source = NATIVE_STRATEGY.replace("40, 80, 915", "40, 160, 915").replace(
+            '{"native": {"target": 60}}', '{"native": {"target": 60}, "near": {"target": 59}}')
+        (pack / "strategy.py").write_text(source)
+        strategy = hashlib.sha256(source.encode()).hexdigest()
+        mod = private_exam.load_strategy_bytes(pack, strategy)
+        grid = mod.PARAM_GRID
+        config = lucid_bridge.execution_config(mod.generate_events)
+        ledger = stats.TrialLedger(pack / "ledger/trials.jsonl")
+        ledger.seed_prior_trials(registry.PRIOR_MNQ_TRIALS)
+        mechanism = "synthetic deployment"
+        admission = dict(pack=pack.name, strategy_sha256=strategy, code_version=sha, mode=mod.MODE,
+                         eval_mode=mod.EVAL_MODE, execution_config=config, param_grid=grid,
+                         mechanism=mechanism, solvency_all_ok=True, zero_cross_account_hedging=True,
+                         plateau_evidence={}, ledger=phase1_frontier.ledger_snapshot(pack))
+        (pack / "DEV_ADMISSION_RECEIPT.json").write_text(json.dumps(admission))
+        write_registration(pack)
+        pins = _pins(pack)
+        with mock.patch.dict(os.environ, HARNESS_PRIVATE_EXAM="1"):
+            batch = private_exam.freeze_exam_batch({pack.name: pins["registration_sha256"]})
+            for reproduce in (False, True):
+                identity = dict(pack_id=pack.name, **pins, is_reproduction=reproduce,
+                                strategy_sha256=strategy, execution_config=config)
+                with private_exam._locked_exam_ledger() as (_, append):
+                    start = append("EXAM_START", **identity, measured_cost_sha256="b" * 64,
+                                   code_version=sha, dataset_hashes=hashes)
+                with private_exam._locked_exam_ledger() as (_, append):
+                    passing = dict(verdict="EXAM_PASS", marks={"solvent": True},
+                                   bh_vs_inc={"p_raw": .001}, bh_vs_zero={"p_raw": .001})
+                    append("EXAM_COMPLETE", **identity, start_seq=start["seq"], arms=dict.fromkeys(grid, passing),
+                           arm_verdicts=dict.fromkeys(grid, "EXAM_PASS"))
+                if not reproduce:
+                    private_exam.grade_exam_batch(batch)
+        design = lucid_bridge.build_phase1_reservation_payload(
+            grid, list(grid), pack_dir=pack, mechanism_key=mechanism, delta_min=500., max_ruin_prob=.0002,
+            max_outlay=5000., outlay_budget=2500., **pins)
+        reservation = reg.reserve(mechanism, design, pack_id=pack.name, code_version=sha,
+                                  pack_ledger_path=ledger.path, dataset_hashes=hashes, **design["thresholds"])
+        rid = reservation["reservation_id"]
+        params = dict(reservation_id=rid, params_hash=reservation["params_hash"], design=design, dataset_hashes=hashes)
+        tid = ledger.preregister("candidate", "native", params, registry.params_digest(hashes), sha)
+        reg.bind_trials(rid, ledger.path, [tid])
+        ledger.complete(tid, {"zero_cross_account_hedging": True}, stats.CHANGE)
+        reg.complete(rid, "COMPLETED", {}, ledger_head=ledger.verify_chain())
+        return pack, reservation
+
+    def test_registered_replay(self):
+        from datetime import datetime, timedelta, timezone
+        from harness import phase1_frontier, private_exam
+        from test_tbbo import synthetic_deployment_receipt, synthetic_deployment_physics
+
+        state = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (state / "inputs").mkdir()
+        self.enterContext(mock.patch.dict(os.environ, HARNESS_STATE=str(state), HARNESS_PHASE="phase1"))
+        now = datetime(2026, 12, 6, 18, tzinfo=timezone.utc)
+        for module in (stats, registry):
+            self.enterContext(mock.patch.object(module, "datetime", wraps=datetime)).now.return_value = now
+        reg = registry.Phase1Registry()
+        pack, reservation = self._promoted_pack(state, reg)
+        design = reservation["params"]
+        sha = reservation["code_version"]
+        arm = "native"
+        exam_log = private_exam.default_exam_ledger_path()
+        before = exam_log.read_bytes()
+        reproduction = private_exam.verify_private_exam_chain()
+        ledger = stats.TrialLedger(pack / "ledger/trials.jsonl")
+        veto = ledger.preregister("single-veto", arm, {}, "fixture", sha)
+        reg.unlock_holdout(owner_approval_token="fixture-only", pack_id=pack.name, candidate_sha=sha,
+                           parity_receipts={f"gate_{k}": "PASS" for k in "abc"})
+        ledger.complete(veto, {}, "PASS")
+        promoted_head = ledger.verify_chain()
+        folder = state / "deployment"
+        folder.mkdir()
+        trial_log = stats.TrialLedger(folder / "trials.jsonl")
+        snapshot = state / "inputs/execution_physics_broker_sim.json"
+        promo = folder / "promotion_broker_sim.json"
+        ready = folder / "ready_broker_sim.json"
+        calibration = now + timedelta(days=24)
+        publication = calibration + timedelta(days=60)
+        calendar = load_calendar("cme_equity_index")
+        days = pd.bdate_range(now + timedelta(days=2), periods=10, freq="C",
+                              holidays=sorted(calendar.full_holidays)).strftime("%Y-%m-%d")
+        matched = dict.fromkeys(days, "MATCHED")
+        self.enterContext(mock.patch.object(studies, "ROOT", state))
+        clock = self.enterContext(mock.patch.object(studies, "datetime", wraps=datetime))
+        clock.now.return_value = publication
+        self.enterContext(mock.patch.dict(os.environ, HARNESS_DEPLOYMENT_VALIDATION="1"))
+        repeat = self.enterContext(mock.patch.object(private_exam, "run_private_exam", side_effect=AssertionError))
+        unlock = self.enterContext(mock.patch.object(registry.Phase1Registry, "unlock_holdout", side_effect=AssertionError))
+
+        def publish(*, tiers=("1-5",), checks=None, dry=matched, repro=reproduction, **changes):
+            receipt = synthetic_deployment_receipt(**({
+                "candidate_commit": sha, "registration_sha256": design["registration_sha256"],
+                "locked_params": design["arms"]["param_grid"][arm], "execution_config": design["execution_config"],
+                "frozen_utc": now.isoformat(), "calibration_start_utc": calibration.isoformat(),
+            } | changes))
+            (folder / "deployment_broker_sim.json").write_bytes(receipt)
+            doc = synthetic_deployment_physics(receipt, tiers=tiers, fee=1., entry=0.2, exit_ticks=0.2)
+            snapshot.write_text(json.dumps(doc))
+            digest = hashlib.sha256(snapshot.read_bytes()).hexdigest()
+            proof = dict(deployment_id=doc["deployment_id"], reservation_id=reservation["reservation_id"],
+                         arm=arm, reproduction_sha256=repro, holdout_trial_id=veto,
+                         checks=dict.fromkeys(("mode_verification", "gate_d", "forward_test", "local_checks",
+                                               "hosted_checks"), "PASS") if checks is None else checks,
+                         review_families={"one": "PASS", "two": "PASS"}, dry_sessions=dry)
+            promo.write_text(json.dumps(proof))
+            ready.write_text(json.dumps(dict(deployment_id=doc["deployment_id"], deployment_mode="broker_sim",
+                                             published_utc=publication.isoformat(), snapshot_sha256=digest)))
+            return digest
+
+        def invoke(digest):
+            return studies.run_deployment_cost_rescore("broker_sim", digest)
+
+        for changes in ({"dry": dict(list(matched.items())[1:])}, {"checks": {}}, {"registration_sha256": "0" * 64},
+                        {"repro": design["exam_sha256"]}, {"dry": {**matched, "2026-12-25": "MATCHED"}},
+                        {"locked_params": {}}, {"execution_config": {"max_fills_per_day": 0}},
+                        {"candidate_commit": "f" * 40}, {"deployment_mode": "real_money"}, {"tiers": ()}):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                invoke(publish(**changes))
+        digest = publish()
+        with self.assertRaises(ValueError):
+            invoke("0" * 64)
+        with mock.patch.dict(os.environ, HARNESS_PRIVATE_EXAM="1"), self.assertRaises(PermissionError):
+            invoke(digest)
+        clock.now.return_value = publication + timedelta(days=1)
+        with self.assertRaisesRegex(ValueError, "Stale"):
+            invoke(digest)
+        clock.now.return_value = publication
+        snapshot.write_bytes(snapshot.read_bytes() + b" ")
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            invoke(digest)
+        self.assertFalse(trial_log.path.exists())
+
+        digest = publish()
+        result = invoke(digest)
+        recorded = json.loads((folder / f"decision_{digest}.json").read_bytes())
+        self.assertEqual(recorded, result)
+        self.assertEqual(result["verdict"], stats.CHANGE)
+        self.assertEqual(result["validated_max_units_per_slot"], 1)
+        rows = studies.ledger_rows(trial_log)
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(rows[0]["n_trials"], 113_231)
+        self.assertEqual(rows[1]["params"]["binding"]["profile"],
+                         dict(rt_fee=1., entry_ticks={"1-5": 1}, exit_ticks=1))
+        self.assertEqual(rows[1]["params"]["study_s"], reservation["study_s"] + 1)
+        self.assertEqual(rows[2]["entry_hash"], result["ledger_head"])
+        self.assertEqual(len(rows[2]["metrics"]["primary_base"]), 4)
+        self.assertEqual(invoke(digest), result)
+        self.assertEqual(studies.ledger_rows(trial_log), rows)
+        registry_rows = reg._rows()
+        self.assertEqual(registry_rows[-1]["event"], "COMPLETE")
+        with mock.patch.object(registry.Phase1Registry, "_rows", return_value=registry_rows[:-1]):
+            with self.assertRaisesRegex(ValueError, "terminal deployment reservation"):
+                invoke(digest)
+        missing = publish(tiers=("6-19",))
+        with self.assertRaises(ValueError):
+            invoke(missing)
+        failed = invoke(missing)
+        self.assertEqual(failed["verdict"], "FAILED")
+        self.assertEqual(failed["validated_max_units_per_slot"], 0)
+        self.assertEqual(json.loads((folder / f"decision_{missing}.json").read_bytes()), failed)
+        rows = studies.ledger_rows(trial_log)
+        self.assertEqual([r["status"] for r in rows[1:]],
+                         ["PRE_REGISTERED", "COMPLETED", "PRE_REGISTERED", "FAILED"])
+        self.assertEqual(phase1_frontier._snapshot(rows)["open"], 0)
+        self.assertEqual(reg.status()["open_reservations"], [])
+        self.assertEqual(reg.status()["holdout_used"], 1)
+        self.assertEqual(ledger.verify_chain(), promoted_head)
+        self.assertEqual(exam_log.read_bytes(), before)
+        repeat.assert_not_called()
+        unlock.assert_not_called()
+
+
 class _PhaseStudyFixture:
     ARMS = {"near": {"stop": 40}, "far": {"stop": 60}}
     CASES = {"phase2": ("boxcar", "MNQ", 145.0, "FULL_DUAL_FEED"),
@@ -2422,7 +2607,15 @@ class HostFlow(_PhaseStudyFixture, unittest.TestCase):
         data.extract_mnq_pass1()
         context.extract_pass1_context()
         early, late = stage_synthetic_papers(root / "library", state / "inputs")
-        (state / "inputs/execution_physics.json").write_text("excluded live aggregate")
+        excluded = [str(base / name) for base in (state, ws, state / "synthetic_default") for name in (
+            "inputs/execution_physics.json", "inputs/execution_physics_broker_sim.json",
+            "inputs/execution_physics_real_money.json", "deployment/deployment_broker_sim.json",
+            "deployment/promotion_real_money.json", "deployment/ready_broker_sim.json",
+            "deployment/decision_private.json", "deployment/trials.jsonl",
+        )]
+        for marker in map(Path, excluded):
+            marker.parent.mkdir(parents=True, exist_ok=True)
+            marker.write_text("excluded deployment evidence")
         history = seed_synthetic(root / "past")
         self.assertEqual(history["sr_f11_mechanism"]["status"], "PARTIAL/OPEN_TRIALS")
         self.assertEqual(history["sr_f11_mechanism"]["open"], 42)
@@ -2437,7 +2630,7 @@ class HostFlow(_PhaseStudyFixture, unittest.TestCase):
         sandbox = scripts / "sandbox.sh"
         sandbox.write_text(sandbox.read_text().replace(
             'DEFAULT_STATE="/mnt/data/ats-strategies-backtests/2026-12-22-research-harness"',
-            f'DEFAULT_STATE="{root}/unused_default"'))
+            f'DEFAULT_STATE="{state}/synthetic_default"'))
         launcher = scripts / "run_phase1_worker.sh"
         empty = root / "empty"
         empty.mkdir()
@@ -2450,10 +2643,13 @@ class HostFlow(_PhaseStudyFixture, unittest.TestCase):
         pack = ws / "packs/admitted"
         request = {"param_grid": {"a": {"stop": 40}}, "arms": ["a"], "mode": "standalone", "eval_mode": "same",
                    "kill_rule": "all_dev_gates", "settings": {}}
-        strategy_source = HOST_STRATEGY + """
+        strategy_source = HOST_STRATEGY + f"""
 import os
 from pathlib import Path
 from harness import data
+if os.environ.get('HARNESS_DEV_TRAIN') == '1' or os.environ.get('HARNESS_PRIVATE_EXAM') == '1':
+    for marker in {excluded!r}:
+        assert not Path(marker).exists(), marker
 if os.environ.get('HARNESS_DEV_TRAIN') == '1':
     assert os.statvfs(__file__).f_flag & os.ST_RDONLY
     assert not (data.STATE_ROOT / 'inputs/post2023_archive_fixtures.json').exists()
@@ -2478,7 +2674,8 @@ assert 'DEV_TRAIN_PASS1_PRIORS.md' in prompt and 'DEV_TRAIN_PRIORS.md' not in pr
 assert (data.ROOT / 'packs/DEV_TRAIN_PASS1_PRIORS.md').is_file()
 assert not (data.ROOT / 'packs/DEV_TRAIN_PRIORS.md').exists()
 assert not (data.STATE_ROOT / 'data/dev_train').exists()
-assert not (data.STATE_ROOT / 'inputs/execution_physics.json').exists()
+for marker in {excluded!r}:
+    assert not Path(marker).exists(), marker
 assert not (data.STATE_ROOT / 'registry/phase1_lucid_mnq.jsonl').exists()
 assert not (data.STATE_ROOT / 'registry/phase1_frontier.jsonl').exists()
 assert Path(os.environ['ACADEMIC_PAPERS_DB']) == Path({str(early)!r})

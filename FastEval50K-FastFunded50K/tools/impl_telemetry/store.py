@@ -30,8 +30,7 @@ TABLES = {
 }
 BASE = ("ts", "tradingDate", "firm", "alias", "bot", "build")
 COLUMNS = {k: list(dict.fromkeys([*BASE, *v])) for k, v in {**schema.WIRE, **schema.EXTRA}.items()}
-COLUMNS["trade_complete"].append("cashExpectedUSD")
-COLUMNS["trade_complete"].append("tradingMode")
+COLUMNS["trade_complete"].extend(("cashExpectedUSD", "tradingMode", "sourceVerified", "deploymentId"))
 
 
 def state_dir():
@@ -67,9 +66,9 @@ def snake(name):
 
 
 def sql_type(key):
-    if key in schema.TEXT:
+    if key in schema.TEXT or key == "deploymentId":
         return "TEXT"
-    return "INTEGER" if key in schema.INTEGERS | schema.BOOLS else "REAL"
+    return "INTEGER" if key in schema.INTEGERS | schema.BOOLS or key == "sourceVerified" else "REAL"
 
 
 def create_table(db, kind, temporary=""):
@@ -113,7 +112,7 @@ def initialize(db):
                     ("run_since", "TEXT"),
                 ),
             ),
-            ("trades", (("trading_mode", "TEXT"),)),
+            ("trades", (("trading_mode", "TEXT"), ("source_verified", "INTEGER"), ("deployment_id", "TEXT"))),
             ("blocked_signals", (("bar_minute", "INTEGER"),)),
             (
                 "exec_timings",
@@ -194,7 +193,7 @@ def connect(*, readonly=False):
     return db
 
 
-def insert(db, event):
+def insert(db, event, *, deployment_id=None, known_source=False):
     """Caller owns the transaction. The event registry and projections commit together."""
     row = schema.validate(event, legacy=event.get("legacy", False))
     kind = row["event"]
@@ -213,9 +212,15 @@ def insert(db, event):
                 "SELECT payload FROM events WHERE event_hash=?",
                 (event_hash,),
             ).fetchone()
-            if existing is not None and json.loads(existing["payload"]).get("tradingMode") != row.get("tradingMode"):
+            prior_mode = json.loads(existing["payload"]).get("tradingMode")
+            # A rolling window can repeat an unclassified prefix from before the mapping upgrade.
+            if prior_mode != row.get("tradingMode") and not (known_source and prior_mode is None):
                 raise ValueError("conflicting tradingMode for existing trade")
         return False
+    # These private source attestations belong to the first insertion only, outside wire identity.
+    if kind == "trade_complete" and row.get("tradingMode") is not None:
+        row["sourceVerified"] = True
+        row["deploymentId"] = deployment_id
     keys = COLUMNS[kind]
     columns = ",".join(map(snake, keys))
     params = [event_hash, int(bool(row.get("legacy"))), *(row.get(key) for key in keys)]

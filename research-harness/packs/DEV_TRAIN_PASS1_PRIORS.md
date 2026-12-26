@@ -2,6 +2,10 @@
 
 Use 2019 for warm-up and score 2020–2021 on both MNQ feeds. The earlier full-size NQ history uses 2010 for warm-up and 2011–2018 for comparison. Use the mounted paper index only. Record the mechanism, its counterparty, the evidence that could disprove it and the incumbent trades it might displace before testing.
 
+## Additional context
+
+Use `context.load_minute_context(grid, name, columns)` for `vix_1m.price` at the stamped minute and `daily_breadth_vol_context` fields such as `ret_spy`, `spread_qqq_spy`, `eod_vxtlt` and `diff_vxtlt`. The daily values become available on the next regular session at minute 931, never overnight. Preserve gaps. VXTLT is separate from VIXTLT. TYVIX ends in May 2020. COR1M has no finite observations here. Use only verified finite inputs for this pass and test truncation for every sleeve and side. Deployment evidence stays hidden.
+
 ## Permanently closed families
 
 Exclude these families from both the mechanism and every component. A changed premise cannot reopen them.

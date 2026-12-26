@@ -478,16 +478,18 @@ def parse_wire(line, context):
     if name not in WIRE:
         raise ValueError("missing wire fields")
     optional = OPTIONAL_WIRE.get(name, set())
-    if (
-        context.get("tradingMode") is not None
-        and data.get("tradingMode") is not None
-        and data["tradingMode"] != context["tradingMode"]
-    ):
-        raise ValueError("conflicting tradingMode")
+    if data.get("tradingMode") is not None and data["tradingMode"] not in TRADING_MODES:
+        raise ValueError("invalid tradingMode")
+    if context.get("tradingMode") is not None:
+        for key in ("tradingMode", "firm", "alias", "bot", "build"):
+            if data.get(key) is not None and context.get(key) is not None and data[key] != context[key]:
+                raise ValueError("conflicting source identity")
     merged = {
-        **{k: context.get(k) for k in ("alias", "firm", "tradingMode") if context.get(k) is not None},
         **data,
         "firm": context.get("firm"),
+        "alias": data.get("alias", context.get("alias")),
+        # A wire claim alone cannot establish the execution venue.
+        "tradingMode": context.get("tradingMode"),
         "event": name,
     }
     if any(key not in merged for key in WIRE[name] if key not in optional):

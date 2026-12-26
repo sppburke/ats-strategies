@@ -2,6 +2,7 @@
   "hub_root": "/mnt/data/market-data/local",
   "owner_repo": "ats-strategies",
   "split_policy": {
+    "dev_train_pass1": ["2019-05-06", "2021-12-31"],
     "dev_train": ["2019-05-06", "2023-12-31"],
     "private_exam": ["2024-01-01", "2026-07-31"],
     "sealed_holdout_from": "2026-08-01"
@@ -19,6 +20,27 @@
       "private_exam": ["2024-01-01", "2026-07-31"],
       "sealed_holdout_from": "2026-08-01",
       "notes": "Physically split <= 2026-07-31 daily & 1m MNQ context tables for lead-only sweeps and private exams."
+    },
+    "vix_1m": {
+      "path": "/mnt/data/market-data/local/thetadata-gdrive/index/price_1m/symbol=VIX/year={year}/y{year}.parquet",
+      "dev_train": ["2019-01-02", "2023-12-31"],
+      "private_exam": null,
+      "sealed_holdout_from": "2026-08-01",
+      "notes": "Exact Eastern minute observations from 09:30 through 16:00. No shift. Through 2021 in discovery and 2023 even in the broader context."
+    },
+    "index_eod_all": {
+      "path": "/mnt/data/market-data/local/thetadata/bundles/index_eod_all/year={year}/bundle.parquet",
+      "dev_train": ["2019-01-02", "2023-12-31"],
+      "private_exam": null,
+      "sealed_holdout_from": "2026-08-01",
+      "notes": "VXTLT, TYVIX, COR1M, COR3M, TNX, OVX, GVZ, RVX closes and first differences. Next regular cash open, through 2021 in discovery and 2023 elsewhere. VXTLT is distinct from VIXTLT."
+    },
+    "stock_eod": {
+      "path": "/mnt/data/market-data/local/thetadata/bundles/stock_eod/year={year}/bundle.parquet",
+      "dev_train": ["2019-01-02", "2023-12-31"],
+      "private_exam": null,
+      "sealed_holdout_from": "2026-08-01",
+      "notes": "SPY, QQQ, XLK, SMH, SOXX, IWM, RSP, HYG, TLT log returns and five spreads. Next regular cash open, through 2021 in discovery and 2023 elsewhere."
     },
     "futures_databento": {
       "path": "/mnt/data/market-data/local/futures/databento",

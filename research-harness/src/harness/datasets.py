@@ -15,6 +15,13 @@ TRAIN_BARS = (data.UNADJ_TRAIN.name, data.NT_BACKADJ_TRAIN.name)
 PASS1_BARS = (data.UNADJ_PASS1.name, data.NT_BACKADJ_PASS1.name)
 MNQ_QUOTES = (tbbo.WINDOWS.name, tbbo.BOUNDARIES.name)
 CONTEXT_SUBDIR = "context"
+HUB_DAILY = "daily_breadth_vol_context"
+HUB_CONTEXT = ("vix_1m", HUB_DAILY)
+
+
+def context_horizon(name: str, horizon: tuple[str, str]) -> tuple[str, str]:
+    """The broader root retains its own permissions for all pre-existing layers."""
+    return min(horizon, data.TRAIN_CUTOFF) if name in HUB_CONTEXT else horizon
 
 
 def context_dir(*, dev_train: bool, pass1_only: bool | None = None) -> Path:

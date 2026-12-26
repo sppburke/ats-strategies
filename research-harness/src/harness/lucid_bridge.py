@@ -24,6 +24,8 @@ from .fleet_sim import (
     FLEET_COLUMNS,
     FleetPolicy,
     OpposingExposureError,
+    TierPricing,
+    _generic_cache,
     load_firm_spec,
     precompute_generic_eval_outcomes,
     precompute_generic_funded_paths,
@@ -739,7 +741,7 @@ def price_phase1_tape(
     news_flatten_m: np.ndarray | None = None,
     max_fills_per_day: int = 0,
     fill_sleeves: tuple[int, ...] = (),
-) -> tuple[np.ndarray, Any, dict[str, Any]]:
+) -> tuple[np.ndarray | TierPricing, Any, dict[str, Any]]:
     """Precompute funded paths and eval outcomes for one friction scenario."""
     max_code = max([3, *sleeve_names.keys()])
     friction_mode = scenario.get("friction")
@@ -766,7 +768,7 @@ def price_phase1_tape(
     stop_first = bool(scenario.get("stop_first", True))
     rt_fee = float(scenario["rt_fee"])
 
-    execution = dict(instrument=instrument, max_micros=max_micros)
+    execution = dict(instrument=instrument, max_micros=scenario.get("max_units_per_slot", max_micros))
 
     def _causal_shift(P_src: np.ndarray, row_mask: np.ndarray | None = None) -> np.ndarray:
         limits = dict(max_fills_per_day=max_fills_per_day, fill_sleeves=fill_sleeves)
@@ -818,6 +820,22 @@ def price_phase1_tape(
             h_shift_eval = _causal_shift(P_raw, None)
         else:
             h_shift_eval = h_shift_funded
+
+    if "tier_ticks" in scenario:
+        # A fresh account's result and a funded exit both depend on siblings'
+        # eligible sizes. Cache only the next opens and causal half-edge shifts.
+        if eval_incumbent_only or funded_generic_only or news_flatten_m is not None:
+            raise ValueError("Tier pricing requires separate Phase-1 role tapes")
+        ev = _generic_cache(
+            grid.O, grid.H, grid.L, grid.C, grid.session_end, A, eo, E, inc_flag,
+            np.zeros_like(entry_vec), timed_vec, stop_vec, h_shift_eval, False, stop_first, max_exit_m,
+            instrument, execution["max_micros"], None, real_rt_fee=rt_fee,
+            max_fills_per_day=max_fills_per_day, fill_sleeves=fill_sleeves,
+        )
+        ticks = np.asarray(scenario["tier_ticks"])
+        if (ticks.shape != (4,) or ticks.dtype.kind not in "iu" or (ticks < -1).any() or ticks[3] < 0):
+            raise ValueError("Expected three entry tiers and one pooled exit charge in whole ticks")
+        return TierPricing(ev, ticks), ev, {"n_events": len(E)}
 
     P = precompute_generic_funded_paths(
         grid.O, grid.H, grid.L, grid.C, grid.session_end, A, eo, E, inc_flag,
@@ -1196,6 +1214,180 @@ def _study_verdicts(cells, arms, layout, eras, blocks, stresses, alpha_s, delta_
     return max(arms, key=rank), verdicts
 
 
+def _registered_strategy(pack, design):
+    from . import private_exam
+
+    mode, eval_mode = design["arms"]["mode"], design["eval_mode"]
+    param_grid = design["arms"]["param_grid"]
+    module = private_exam.load_strategy_bytes(pack, design["strategy_sha256"])
+    strategy_fn = module.generate_events
+    if (module.MODE != mode or module.EVAL_MODE != eval_mode
+            or any(module.PARAM_GRID.get(a) != p for a, p in param_grid.items())
+            or execution_config(strategy_fn) != design["execution_config"]):
+        raise ValueError("Registered strategy differs from the frozen execution settings")
+    return strategy_fn
+
+
+def _registered_grids(design):
+    from . import prop_bridge
+
+    grids = prop_bridge._load_grids(design)
+    if grids.keys() != design["feeds"].keys():
+        raise ValueError("Expected both registered feeds")
+    for feed, grid in grids.items():
+        if grid.symbol != "MNQ" or grid.price_adjustment != ("unadjusted" if feed == "primary" else "back_adjusted"):
+            raise ValueError(f"Unexpected registered feed {feed}")
+        grids[feed] = prop_bridge.screen_sessions(
+            grid, max_exit_m=MAX_EXIT_M, required_minutes=design["required_minutes"],
+        )
+    return grids
+
+
+def _study_sessions(grids, eras, warmup_end_date, blocks, B, horizon, eff_stride):
+    era_sessions_by_series: dict[str, dict[str, np.ndarray]] = {}
+    max_k = 0
+    for series, grid in grids.items():
+        if max(grid.dates) > RESEARCH[0]:
+            raise QuarantineError(f"Grid {grid.dataset_id} extends into holdout past {RESEARCH[0]}")
+        dates = np.asarray(grid.dates)
+        es = {
+            era: np.flatnonzero((dates >= max(start, warmup_end_date)) & (dates <= end))
+            for era, (start, end) in eras.items()
+        }
+        for era, idx in es.items():
+            if len(idx) < (max(blocks) if series == "primary" else blocks[0]):
+                raise ValueError(f"Era {era!r} has insufficient scored sessions in {series}")
+            max_k = max(max_k, len(range(0, len(idx), eff_stride)))
+        era_sessions_by_series[series] = es
+    index_bytes = int(B) * int(max_k) * int(horizon) * 8
+    if index_bytes > MAX_BOOTSTRAP_INDEX_BYTES:
+        raise ValueError(
+            f"Bootstrap index allocation ({index_bytes} bytes for B={B}, K={max_k}, horizon={horizon}, "
+            f"stride={eff_stride}) exceeds MAX_BOOTSTRAP_INDEX_BYTES ({MAX_BOOTSTRAP_INDEX_BYTES})"
+        )
+    return era_sessions_by_series
+
+
+def _score_phase1_cells(grids, era_sessions_by_series, mnq, strategy_fn, param_grid, mode, eval_mode,
+                        arm_base_policies, warmup_end_date, blocks, B, horizon, eff_stride, seed, costs,
+                        *, design, params_hash):
+    cells: dict[tuple[str, str, str, int], dict[str, dict[str, Any]]] = {}
+    yearly_diag: dict[str, dict[str, Any]] = {}
+    overlap_diag: dict[str, dict[str, Any]] = {}
+    incumbent_label = "incumbent_v9"
+    main_block = blocks[0]
+    locked = design is not None
+
+    for series, grid in grids.items():
+        A = compute_yardstick(grid)
+        dates = np.asarray(grid.dates)
+        era_sessions = era_sessions_by_series[series]
+
+        stock = build_phase1_tape(grid, A, None, mode="incumbent")
+        challengers = {
+            arm: build_challenger_tape(grid, A, strategy_fn, params, mode=mode, instrument=mnq)[0]
+            for arm, params in param_grid.items()
+        }
+        if locked and (params_digest(design) != params_hash
+                       or execution_config(strategy_fn) != design["execution_config"]):
+            raise ValueError("Strategy changed its registered parameters or execution settings")
+        scenarios = costs if series == "primary" else {"base": costs["base"]}
+        for name, scenario in scenarios.items():
+            fees = dict(lucid_eval_fee=scenario["eval_fee"], real_rt_fee=scenario["rt_fee"])
+            incumbent = price_roles(
+                grid, A, stock, None, scenario, lucid_phase1_policy()._replace(**fees),
+                eval_mode="stock", strategy_fn=None, warmup_end_date=warmup_end_date,
+            )
+            priced = {incumbent_label: incumbent}
+            for arm, tape in challengers.items():
+                priced[arm] = price_roles(
+                    grid, A, stock, tape, scenario, arm_base_policies[arm]._replace(**fees),
+                    eval_mode=eval_mode, strategy_fn=strategy_fn, warmup_end_date=warmup_end_date,
+                    priced_stock=incumbent,
+                )
+            if series == "primary" and name == "base" and "tier_ticks" not in scenario:
+                scored = np.isin(np.arange(len(dates)), np.concatenate(list(era_sessions.values())))
+                for arm, args in priced.items():
+                    yearly_diag[arm] = _yearly_diagnostics(grid, A, *args, scored)
+                if mode == "composite":
+                    for arm, (_, events, flags, _) in challengers.items():
+                        generic = events[flags == 0, :10]
+                        generic_tape = _assemble_tape(len(dates), None, generic)
+                        paths, _, _ = price_phase1_tape(
+                            grid, A, *generic_tape, scenario, warmup_end_date=warmup_end_date,
+                        )
+                        overlap_diag[arm] = _composite_overlap_diagnostics(stock[1], generic, incumbent[2], paths)
+
+            both = series == "primary" and (name == "base" or (locked and name == "target_first"))
+            for era, indices in era_sessions.items():
+                for L in blocks if both else (main_block,):
+                    years = indices[stats.era_bootstrap_paths(
+                        len(indices), L, horizon=horizon, stride=eff_stride, B=B, seed=seed,
+                    )]
+                    cash, rows = {}, {}
+                    for arm, args in priced.items():
+                        cash[arm], rows[arm] = _simulate_fleet_matrix(years, A, *args)
+                    cells[series, name, era, L] = _paired_cell(
+                        cash, rows, param_grid, horizon, incumbent_label,
+                    )
+                    del years
+    return cells, yearly_diag, overlap_diag
+
+
+def deployment_cost_scenarios(profile, *, max_units_per_slot):
+    """Apply measured costs or the registered independent stress, never both cost tracks."""
+    cap = _as_int(max_units_per_slot, "max_units_per_slot", minimum=1)
+    if cap > LUCID.eval.max_micros:
+        raise ValueError("Deployment exceeds the Phase-1 contract limit")
+    entry = profile["entry_ticks"]
+    tiers = [entry.get(key, -1) for key in ("1-5", "6-19", "20-40")]
+    costs = {}
+    for name in ("base", *MANDATORY_STRESSES, "target_first"):
+        row = dict(SCENARIOS[name], max_units_per_slot=cap)
+        if name != "all_in_3.30":
+            row["rt_fee"] = profile["rt_fee"]
+        if name in ("all_in_3.30", "track2_2tick", "track2_4tick"):
+            # Fixed track-2 costs use the usual stop/timed-only exit schedule.
+            ticks = [int(row["slip_ticks"]) if v >= 0 else -1 for v in tiers] + [0]
+        else:
+            ticks = [*tiers, profile["exit_ticks"]]
+        costs[name] = dict(row, tier_ticks=ticks)
+    return costs
+
+
+def score_deployment_costs(pack, design, arm, profile, *, study_s, B, max_units_per_slot):
+    """Replay only the approved arm and its controls inside the caller's registered trial."""
+    if _as_int(B, "B", minimum=2) < min_bootstrap_for_study(study_s):
+        raise ValueError("Insufficient deployment bootstrap count")
+    params_hash = params_digest(design)
+    costs = deployment_cost_scenarios(profile, max_units_per_slot=max_units_per_slot)
+    strategy_fn = _registered_strategy(pack, design)
+    grids = _registered_grids(design)
+    eras, blocks = design["era_bounds"], design["blocks"]
+    warmup, horizon, stride = design["warmup_end_date"], design["horizon"], design["bootstrap_stride"]
+    sessions = _study_sessions(grids, eras, warmup, blocks, B, horizon, stride)
+    arms = {arm: design["arms"]["param_grid"][arm]}
+    cells, _, _ = _score_phase1_cells(
+        grids, sessions, load_instrument("MNQ"), strategy_fn, arms, design["arms"]["mode"],
+        design["eval_mode"], {arm: lucid_phase1_policy()}, warmup, blocks, B, horizon, stride, design["seed"],
+        costs, design=design, params_hash=params_hash,
+    )
+    alpha = alpha_for_study(study_s)
+    _, verdicts = _study_verdicts(
+        cells, arms, np.asarray([arm]), tuple(eras), blocks, MANDATORY_STRESSES, alpha,
+        **design["thresholds"], outlay_budget=design["outlay_budget"], descendant=True,
+        incumbent="incumbent_v9", require_secondary=True, locked_design=design,
+    )
+    verdict, reasons = verdicts[arm]
+    return dict(
+        verdict=verdict, reasons=reasons, alpha_s=alpha, zero_cross_account_hedging=True,
+        primary_base=[dict(arm=arm, era=e, L=L, **cells["primary", "base", e, L][arm])
+                      for e in eras for L in blocks],
+        rows=[dict(series=s, scenario=w, era=e, L=L, arm=a, **row)
+              for (s, w, e, L), group in cells.items() for a, row in group.items()],
+    )
+
+
 def run_phase1_lucid_study(
     study_id: str,
     primary_grid: BarGrid | None,
@@ -1299,7 +1491,6 @@ def run_phase1_lucid_study(
             raise ValueError(f"Host HARNESS_RESERVATION_ID={host_res_id!r} is not an open reservation")
     if locked:
         import hashlib
-        from . import private_exam
 
         pack = Path(pack_dir)
         if (has_caller_policy or info["pack_id"] != pack.name
@@ -1316,24 +1507,11 @@ def run_phase1_lucid_study(
             horizon=horizon, blocks=blocks, bootstrap_stride=bs, outlay_budget=ob,
         )
         info = prop_bridge._verify_reservation(design, study_s, resolved_sha, ledger_path)
-        module = private_exam.load_strategy_bytes(pack, design["strategy_sha256"])
-        strategy_fn = module.generate_events
-        if (module.MODE != mode or module.EVAL_MODE != eval_mode
-                or any(module.PARAM_GRID.get(a) != p for a, p in param_grid.items())
-                or execution_config(strategy_fn) != design["execution_config"]):
-            raise ValueError("Registered strategy differs from the frozen execution settings")
+        strategy_fn = _registered_strategy(pack, design)
         provenance = dict(design=design, reservation_id=host_res_id, params_hash=info["params_hash"],
                           dataset_hashes=info["dataset_hashes"], quote_hashes=info.get("quote_hashes", {}),
                           pack_ledger_path_sha256=hashlib.sha256(info["pack_ledger_path"].encode()).hexdigest())
-        grids = prop_bridge._load_grids(design)
-        if grids.keys() != design["feeds"].keys():
-            raise ValueError("Expected both registered feeds")
-        for feed, grid in grids.items():
-            if grid.symbol != "MNQ" or grid.price_adjustment != ("unadjusted" if feed == "primary" else "back_adjusted"):
-                raise ValueError(f"Unexpected registered feed {feed}")
-            grids[feed] = prop_bridge.screen_sessions(
-                grid, max_exit_m=MAX_EXIT_M, required_minutes=design["required_minutes"],
-            )
+        grids = _registered_grids(design)
     else:
         grids = {"primary": primary_grid}
         if secondary_grid is not None:
@@ -1402,28 +1580,7 @@ def run_phase1_lucid_study(
                     f"Resolved policies/eval_mode/scoring controls disagree with open reservation {host_res_id!r} params_hash"
                 )
 
-    era_sessions_by_series: dict[str, dict[str, np.ndarray]] = {}
-    max_k = 0
-    for series, grid in grids.items():
-        if max(grid.dates) > RESEARCH[0]:
-            raise QuarantineError(f"Grid {grid.dataset_id} extends into holdout past {RESEARCH[0]}")
-        dates = np.asarray(grid.dates)
-        es = {
-            era: np.flatnonzero((dates >= max(start, warmup_end_date)) & (dates <= end))
-            for era, (start, end) in eras.items()
-        }
-        for era, idx in es.items():
-            if len(idx) < (max(blocks) if series == "primary" else blocks[0]):
-                raise ValueError(f"Era {era!r} has insufficient scored sessions in {series}")
-            max_k = max(max_k, len(range(0, len(idx), eff_stride)))
-        era_sessions_by_series[series] = es
-    index_bytes = int(B) * int(max_k) * int(horizon) * 8
-    if index_bytes > MAX_BOOTSTRAP_INDEX_BYTES:
-        raise ValueError(
-            f"Bootstrap index allocation ({index_bytes} bytes for B={B}, K={max_k}, horizon={horizon}, "
-            f"stride={eff_stride}) exceeds MAX_BOOTSTRAP_INDEX_BYTES ({MAX_BOOTSTRAP_INDEX_BYTES})"
-        )
-
+    era_sessions_by_series = _study_sessions(grids, eras, warmup_end_date, blocks, B, horizon, eff_stride)
     alpha_s = alpha_for_study(study_s)
     mnq = load_instrument("MNQ")
     physics = tbbo.read_execution_physics(physics_path)
@@ -1474,70 +1631,16 @@ def run_phase1_lucid_study(
                 dataset_id, git_sha=resolved_sha,
             )
 
-        cells: dict[tuple[str, str, str, int], dict[str, dict[str, Any]]] = {}
-        yearly_diag: dict[str, dict[str, Any]] = {}
-        overlap_diag: dict[str, dict[str, Any]] = {}
-        incumbent_label = "incumbent_v9"
-
-        for series, grid in grids.items():
-            A = compute_yardstick(grid)
-            dates = np.asarray(grid.dates)
-            era_sessions = era_sessions_by_series[series]
-
-            stock = build_phase1_tape(grid, A, None, mode="incumbent")
-            challengers = {
-                arm: build_challenger_tape(grid, A, strategy_fn, params, mode=mode, instrument=mnq)[0]
-                for arm, params in param_grid.items()
-            }
-            if locked and (params_digest(design) != info["params_hash"]
-                           or execution_config(strategy_fn) != design["execution_config"]):
-                raise ValueError("Strategy changed its registered parameters or execution settings")
-            scenarios = SCENARIOS if series == "primary" else {"base": SCENARIOS["base"]}
-            for name, scenario in scenarios.items():
-                fees = dict(lucid_eval_fee=scenario["eval_fee"], real_rt_fee=scenario["rt_fee"])
-                incumbent = price_roles(
-                    grid, A, stock, None, scenario, lucid_phase1_policy()._replace(**fees),
-                    eval_mode="stock", strategy_fn=None, warmup_end_date=warmup_end_date,
-                )
-                priced = {incumbent_label: incumbent}
-                for arm, tape in challengers.items():
-                    priced[arm] = price_roles(
-                        grid, A, stock, tape, scenario, arm_base_policies[arm]._replace(**fees),
-                        eval_mode=eval_mode, strategy_fn=strategy_fn, warmup_end_date=warmup_end_date,
-                        priced_stock=incumbent,
-                    )
-                if series == "primary" and name == "base":
-                    scored = np.isin(np.arange(len(dates)), np.concatenate(list(era_sessions.values())))
-                    for arm, args in priced.items():
-                        yearly_diag[arm] = _yearly_diagnostics(grid, A, *args, scored)
-                    if mode == "composite":
-                        for arm, (_, events, flags, _) in challengers.items():
-                            generic = events[flags == 0, :10]
-                            generic_tape = _assemble_tape(len(dates), None, generic)
-                            paths, _, _ = price_phase1_tape(
-                                grid, A, *generic_tape, scenario, warmup_end_date=warmup_end_date,
-                            )
-                            overlap_diag[arm] = _composite_overlap_diagnostics(stock[1], generic, incumbent[2], paths)
-
-                both = series == "primary" and (name == "base" or (locked and name == "target_first"))
-                for era, indices in era_sessions.items():
-                    for L in blocks if both else (main_block,):
-                        years = indices[stats.era_bootstrap_paths(
-                            len(indices), L, horizon=horizon, stride=eff_stride, B=B, seed=seed,
-                        )]
-                        cash, rows = {}, {}
-                        for arm, args in priced.items():
-                            cash[arm], rows[arm] = _simulate_fleet_matrix(years, A, *args)
-                        cells[series, name, era, L] = _paired_cell(
-                            cash, rows, param_grid, horizon, incumbent_label,
-                        )
-                        del years
-
+        cells, yearly_diag, overlap_diag = _score_phase1_cells(
+            grids, era_sessions_by_series, mnq, strategy_fn, param_grid, mode, eval_mode, arm_base_policies,
+            warmup_end_date, blocks, B, horizon, eff_stride, seed, SCENARIOS, design=design,
+            params_hash=info["params_hash"] if locked else None,
+        )
         era_names = tuple(eras.keys())
 
         lead, verdicts = _study_verdicts(
             cells, param_grid, layout_arr, era_names, blocks, MANDATORY_STRESSES, alpha_s,
-            delta_min, max_ruin_prob, max_outlay, ob, incumbent_descendant, incumbent_label,
+            delta_min, max_ruin_prob, max_outlay, ob, incumbent_descendant, "incumbent_v9",
             require_secondary=True, locked_design=design,
         )
         primary_base = [

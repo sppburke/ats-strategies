@@ -8,10 +8,14 @@ sweep resumes at the study it was in. Cash is after-tax, bank-settled dollars pe
     PYTHONPATH=src scripts/sandbox.sh --mode=sweep python3 -m harness.studies all --B 1000
 """
 import argparse
+import fcntl
+import hashlib
+import os
 import json
 import math
 import re
 import subprocess
+from datetime import date, datetime, timedelta, timezone
 from functools import cache
 from itertools import pairwise
 from pathlib import Path
@@ -1100,6 +1104,220 @@ def code_version(*, harness_only=False):
     return git("rev-parse", "HEAD") + ("+uncommitted" if dirty else "")
 
 
+def _promotion_evidence(reg, promotion, provenance):
+    """Verify existing lead records without executing the exam or opening holdout data."""
+    from . import data, lucid_bridge, phase1_frontier, private_exam, registry
+
+    rows = reg._rows()
+    state = reg._compute_state(rows)
+    rid = promotion["reservation_id"]
+    registered = state["reservations"].get(rid)
+    sha = provenance["candidate_commit"]
+    if (not registered or registered["state"] != "COMPLETED" or registered["code_version"] != sha
+            or code_version() != sha or registered["hypothesis_family"] != registry.MNQ_FAMILY):
+        raise ValueError("Expected the frozen candidate checkout and a completed Phase 1 study")
+    design = registered["params"]
+    pack = ROOT / "packs" / registered["pack_id"]
+    arm = promotion["arm"]
+    if (pack.parent != ROOT / "packs" or pack.name in ("", "..")
+            or design["registration_sha256"] != provenance["registration_sha256"]
+            or params_digest(design["execution_config"]) != params_digest(provenance["execution_config"])
+            or arm not in design["arms"]["param_grid"]
+            or params_digest(design["arms"]["param_grid"][arm]) != params_digest(provenance["locked_params"])):
+        raise ValueError("Deployment differs from the frozen registration, parameters or execution settings")
+    hashes = registered["dataset_hashes"]
+    lucid_bridge.verify_phase1_dispatch(pack, design, reservation_hashes=hashes)
+    exams = private_exam._read_ledger_rows(private_exam.default_exam_ledger_path())
+    by_hash = {row["entry_hash"]: row for row in exams}
+    grade = by_hash[design["exam_sha256"]]
+    passed = by_hash[grade["discoveries"][pack.name]]
+    start = exams[passed["start_seq"] - 1]
+    reproduced = by_hash.get(promotion["reproduction_sha256"])
+    if not reproduced or reproduced["event"] != "EXAM_COMPLETE" or not reproduced["is_reproduction"]:
+        raise ValueError("Missing independent lead reproduction")
+    repeated_start = exams[reproduced["start_seq"] - 1]
+    metadata = {"seq", "utc", "prev_hash", "entry_hash", "is_reproduction", "start_seq"}
+    for original, repeat in ((start, repeated_start), (passed, reproduced)):
+        if (not repeat["is_reproduction"] or repeat["seq"] <= original["seq"]
+                or any(original[k] != repeat.get(k) for k in original.keys() - metadata)):
+            raise ValueError("Lead reproduction disagrees with the passing exam")
+    if (passed["arm_verdicts"][arm] != "EXAM_PASS" or start["event"] != "EXAM_START"
+            or start["strategy_sha256"] != design["strategy_sha256"]
+            or start["execution_config"] != design["execution_config"]
+            or not re.fullmatch("[0-9a-f]{64}", start["measured_cost_sha256"])
+            or start["code_version"] != design["harness_revision"]):
+        raise ValueError("Missing matching exam pass or independent lead reproduction")
+
+    trials = phase1_frontier._ledger(pack)
+    registry.check_prior_trials(registry.MNQ_FAMILY, phase1_frontier._snapshot(trials)["prior_trials"])
+    opened = {r["trial_id"]: r for r in trials if r["status"] == "PRE_REGISTERED"}
+    closed = {r["trial_id"]: r for r in trials if r["status"] == "COMPLETED"}
+    winner = [r for r in opened.values() if r["hypothesis_id"] == arm and r["params"].get("reservation_id") == rid]
+    head = next(r["ledger_head"] for r in rows if r["event"] == "COMPLETE" and r["reservation_id"] == rid)
+    if (len(winner) != 1 or winner[0]["git_sha"] != sha
+            or winner[0]["params"]["params_hash"] != registered["params_hash"]
+            or winner[0]["params"]["dataset_hashes"] != hashes
+            or params_digest(winner[0]["params"]["design"]) != params_digest(design)
+            or winner[0]["trial_id"] not in closed):
+        raise ValueError("Missing registered candidate trial")
+    decision = closed[winner[0]["trial_id"]]
+    if (decision["verdict"] != CHANGE or decision["metrics"]["zero_cross_account_hedging"] is not True
+            or head not in {r["entry_hash"] for r in trials[decision["seq"]:]}):
+        raise ValueError("Missing registered CHANGE decision")
+
+    uses = state["holdout_uses"]
+    veto = promotion["holdout_trial_id"]
+    if (len(uses) != 1 or uses[0]["pack_id"] != pack.name or uses[0]["candidate_sha"] != sha
+            or any(uses[0]["parity_receipts"].get("gate_" + gate) != "PASS" for gate in "abc")
+            or veto not in closed or opened[veto]["git_sha"] != sha or opened[veto]["hypothesis_id"] != arm
+            or opened[veto]["seq"] <= decision["seq"] or closed[veto]["verdict"] != "PASS"):
+        raise ValueError("Missing prior parity receipts or single-use veto passage")
+    checks = ("mode_verification", "gate_d", "forward_test", "local_checks", "hosted_checks")
+    reviews = promotion["review_families"]
+    if (any(promotion["checks"].get(key) != "PASS" for key in checks)
+            or not isinstance(reviews, dict) or len({name.strip().casefold() for name in reviews if name.strip()}) < 2
+            or set(reviews.values()) != {"PASS"}):
+        raise ValueError("Missing verified mode, cost, forward, checks or independent reviews")
+    dry = promotion["dry_sessions"]
+    first = max(datetime.fromisoformat(stamp) for stamp in
+                (provenance["frozen_utc"], uses[0]["utc"], closed[veto]["utc"])).astimezone(data.CHICAGO).date()
+    last = datetime.fromisoformat(provenance["calibration_start_utc"]).astimezone(data.CHICAGO).date()
+    calendar = data.load_calendar("cme_equity_index")
+    if not isinstance(dry, dict) or len(dry) < 10 or set(dry.values()) != {"MATCHED"}:
+        raise ValueError("Expected ten distinct matching dry sessions before calibration")
+    for day in dry:
+        session = date.fromisoformat(day)
+        calendar.session_end(day)
+        if session.isoformat() != day or session.weekday() >= 5 or not first < session < last:
+            raise ValueError("Invalid dry trading session")
+    return pack, design, hashes, dict(reproduction=reproduced["entry_hash"], study=decision["entry_hash"],
+                                      unlock=uses[0]["entry_hash"], veto=closed[veto]["entry_hash"])
+
+
+def _deployment_inputs(root, mode, expected_sha256):
+    folder = root / "deployment"
+    paths = [folder / f"{name}_{mode}.json" for name in ("deployment", "promotion", "ready")]
+    snapshot = root / "inputs" / f"execution_physics_{mode}.json"
+    if any(p.is_symlink() or not p.is_file() for p in (*paths, snapshot)):
+        raise ValueError("Missing or invalid private deployment evidence")
+    raw, promotion_bytes, ready_bytes = (p.read_bytes() for p in paths)
+    provenance, promotion, ready = (json.loads(b, object_pairs_hook=tbbo._unique_json_fields)
+                                    for b in (raw, promotion_bytes, ready_bytes))
+    deployment_id = hashlib.sha256(raw).hexdigest()
+    now = datetime.now(timezone.utc)
+    published = datetime.fromisoformat(ready["published_utc"])
+    if (ready["snapshot_sha256"] != expected_sha256 or ready["deployment_mode"] != mode
+            or ready["deployment_id"] != deployment_id or provenance["deployment_mode"] != mode
+            or promotion["deployment_id"] != deployment_id or published.utcoffset() != timedelta(0)
+            or not timedelta(0) <= now - published < timedelta(days=1)
+            or published < datetime.fromisoformat(provenance["calibration_start_utc"])):
+        raise ValueError("Stale or mismatched deployment publication")
+    profile = tbbo._read_deployment_profile(snapshot, expected_sha256, raw)
+    pins = dict(deployment_id=deployment_id, deployment_mode=mode, snapshot_sha256=expected_sha256,
+                promotion_sha256=hashlib.sha256(promotion_bytes).hexdigest(), profile_sha256=params_digest(profile))
+    return provenance, promotion, profile, pins
+
+
+def reconcile_deployment(owner_pid: int):
+    """Close a killed sweep's reservation and bound trial without touching other host jobs."""
+    from .registry import Phase1Registry
+
+    reg = Phase1Registry()
+    path = reg.path.parent.parent / "deployment/trials.jsonl"
+    for rid in reg.status()["open_reservations"]:
+        row = reg.get_open_reservation(rid)
+        if (row and row["owner_pid"] == owner_pid and row["pack_ledger_path"] == str(path.resolve())
+                and "validation_sha256" in row["params"]):
+            reg.reconcile_abandoned(rid, reason="deployment_sweep_interrupted", force=True)
+
+
+def run_deployment_cost_rescore(deployment_mode: str, snapshot_sha256: str) -> dict:
+    """Spend one family study per fresh, qualified candidate batch. Never grant trading authority."""
+    from . import data, lucid_bridge, phase1_frontier, registry
+
+    tbbo._check_calibration_access(deployment=True)
+    if os.getenv("HARNESS_PHASE", "phase1") != "phase1":
+        raise PermissionError("Requires dedicated Phase 1 deployment validation")
+    if deployment_mode not in ("broker_sim", "real_money") or not re.fullmatch("[0-9a-f]{64}", snapshot_sha256):
+        raise ValueError("Expected a classified mode and published SHA-256")
+    root = data.STATE_ROOT
+    folder = root / "deployment"
+    reg = registry.Phase1Registry()
+    ledger = TrialLedger(folder / "trials.jsonl")
+    with (folder / ".validation.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        provenance, promotion, profile, pins = _deployment_inputs(root, deployment_mode, snapshot_sha256)
+        pack, design, hashes, receipts = _promotion_evidence(reg, promotion, provenance)
+        arm = promotion["arm"]
+        sha = provenance["candidate_commit"]
+        limit = provenance["max_units_per_slot"]
+        costs = lucid_bridge.deployment_cost_scenarios(profile, max_units_per_slot=limit)
+        binding = dict(**pins, receipts=receipts, design=design, candidate_commit=sha, arm=arm, costs=costs,
+                       dataset_hashes=hashes, profile=profile, max_units_per_slot=limit)
+        study_id = f"deployment-{snapshot_sha256}"
+        destination = folder / f"decision_{snapshot_sha256}.json"
+        ledger.seed_prior_trials(registry.PRIOR_MNQ_TRIALS)
+        rows = ledger_rows(ledger)
+        summary = phase1_frontier._snapshot(rows)
+        registry.check_prior_trials(registry.MNQ_FAMILY, summary["prior_trials"])
+        prior = next((r for r in rows if r.get("study_id") == study_id), None)
+        if prior:
+            if params_digest(prior["params"]["binding"]) != params_digest(binding):
+                raise ValueError("Deployment batch already registered with different evidence")
+            terminal = next((r for r in rows if r.get("trial_id") == prior["trial_id"]
+                             and r["status"] in ("COMPLETED", "FAILED")), None)
+            if not terminal:
+                raise ValueError("Interrupted deployment trial requires reconciliation")
+            rid = prior["params"]["reservation_id"]
+            registry_rows = reg._rows()
+            reservation = reg._compute_state(registry_rows)["reservations"].get(rid)
+            if (not reservation or reservation["state"] != terminal["status"]
+                    or reservation["params"].get("validation_sha256") != params_digest(binding)
+                    or not any(r["event"] in ("COMPLETE", "FAIL") and r["reservation_id"] == rid
+                               and r["ledger_head"] == terminal["entry_hash"] for r in registry_rows)):
+                raise ValueError("Missing matching terminal deployment reservation")
+        else:
+            if summary["open"]:
+                raise ValueError("Reconcile open deployment trials before scoring")
+            B = max(design["B"], reg.status()["next_min_B"])
+            # Keep deployment records private. The shared registry spends alpha on the commitment only.
+            params = dict(validation_sha256=params_digest(binding), B=B, era_bounds=design["era_bounds"],
+                          horizon=design["horizon"], bootstrap_stride=design["bootstrap_stride"])
+            reservation = reg.reserve(design["mechanism_key"], params, pack_id=pack.name,
+                                      dataset_hashes=hashes, code_version=sha, pack_ledger_path=ledger.path,
+                                      owner_pid=int(os.getenv("HARNESS_DEPLOYMENT_OWNER_PID", os.getpid())),
+                                      **design["thresholds"])
+            rid, s = reservation["reservation_id"], reservation["study_s"]
+            tid = None
+            try:
+                trial = dict(binding=binding, B=B, study_s=s, alpha_s=reservation["alpha_s"], reservation_id=rid)
+                tid = ledger.preregister(study_id, arm, trial, params_digest(hashes), sha)
+                reg.bind_trials(rid, ledger.path, [tid])
+                result = lucid_bridge.score_deployment_costs(
+                    pack, design, arm, profile, study_s=s, B=B, max_units_per_slot=limit,
+                )
+                if (_deployment_inputs(root, deployment_mode, snapshot_sha256)[-1] != pins
+                        or params_digest(binding) != params["validation_sha256"]
+                        or datasets.verified_exam_hashes() != hashes or code_version() != sha):
+                    raise ValueError("Deployment evidence changed during replay")
+                terminal = ledger.complete(tid, _plain(result), result["verdict"])
+            except BaseException as exc:
+                if tid:
+                    terminal = ledger.complete(tid, {"error_type": type(exc).__name__}, "FAILED", status="FAILED")
+                reg.complete(rid, "FAILED", {}, status="FAILED", ledger_head=ledger.verify_chain())
+                if tid:
+                    write_json(destination, dict(**pins, trial_id=tid, ledger_head=terminal["entry_hash"],
+                                                 verdict="FAILED", validated_max_units_per_slot=0))
+                raise
+            reg.complete(rid, "COMPLETED", {}, ledger_head=terminal["entry_hash"])
+        passed = terminal["status"] == "COMPLETED" and terminal["verdict"] == CHANGE
+        decision = dict(**pins, trial_id=terminal["trial_id"], ledger_head=terminal["entry_hash"],
+                        verdict=terminal["verdict"], validated_max_units_per_slot=limit if passed else 0)
+        if not destination.exists() or json.loads(destination.read_bytes()) != decision:
+            write_json(destination, decision)
+        return decision
+
+
 def main():
     parser = argparse.ArgumentParser(prog="harness.studies", description="V1 studies, Gate D receipt and report")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -1109,7 +1327,14 @@ def main():
         if name.startswith("q"):
             command.add_argument("--B", type=int, default=1000)
     commands.add_parser("all").add_argument("--B", type=int, default=1000)
+    validation = commands.add_parser("deployment-cost")
+    validation.add_argument("--deployment-mode", required=True, choices=("broker_sim", "real_money"))
+    validation.add_argument("--snapshot-sha256", required=True)
     args = parser.parse_args()
+    if args.command == "deployment-cost":
+        decision = run_deployment_cost_rescore(args.deployment_mode, args.snapshot_sha256)
+        print("Deployment validation", decision["verdict"])
+        return
 
     ledger, inputs = TrialLedger(), cache(lambda: prepare_era_inputs(args.B))
 
