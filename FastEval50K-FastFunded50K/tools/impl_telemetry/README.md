@@ -96,7 +96,7 @@ Priorities put safety and service failures first (`NT_PRIORITY_DRIFT`, `NT_PROCE
 
 ## Optional masked log pull
 
-`bash log_pull.sh` copies live strategy logs from Windows hosts into `snapshots/<alias>_<bot>.log` under the state directory and ingests each one. The daily sync runs it first when a pull map exists. The map is `pull_map.tsv` in the state directory or the file named by `ATS_TELEMETRY_PULL_MAP`. Each row has exactly four fields separated by single tabs. Blank lines and lines starting with `#` are ignored.
+`bash log_pull.sh` copies live strategy logs from Windows hosts into `snapshots/<alias>_<bot>.log` under the state directory and ingests each one. The daily sync runs it first when a pull map exists. The map is `pull_map.tsv` in the state directory or the file named by `ATS_TELEMETRY_PULL_MAP`. Use four fields separated by single tabs, optionally followed by a fifth field for independently verified deployment mode. Blank lines and lines starting with `#` are ignored.
 
 ```text
 # ssh_alias	firm	alias	bot
@@ -109,6 +109,7 @@ chi1	lucid	lane-a	FastEval50K
 | firm | `lucid`, `boxcar`, `mffu` or `fundednext` |
 | alias | Your public label for the account. Same characters as ssh_alias |
 | bot | `FastEval50K`, `FastFunded50K`, `FastEval50K_MFFU` or `FastFunded50K_MFFU` |
+| mode (optional) | Exactly `broker_sim` or `real_money`. Omit the entire field for monitoring only. |
 
 Use the same firm, alias and bot as any earlier ingestion of that log. Different labels, including a `--build` value, store its plain-text events a second time.
 
@@ -211,7 +212,7 @@ The probe checks the full encoded command length before opening either SSH conne
 
 For later deployment, place this suite's Python and shell files plus the three PowerShell scripts in `~/.local/lib/ats_telemetry/` and the two user units in `~/.config/systemd/user/`. No deployment is performed by this repository. The optional environment file is `~/.config/ats_telemetry/environment`. Use absolute paths and keep it free of credentials.
 
-Create `sources.tsv` in the telemetry state directory. Each non-comment row has four nonempty tab-separated fields in order, the absolute local log path, firm, public alias and bot. Do not use shell quoting or wildcards. The following settings are optional.
+Create `sources.tsv` in the telemetry state directory. Each non-comment row lists the absolute local log path, firm, public alias and bot, separated by tabs. As in the pull map, append a fifth field only for verified `broker_sim` or `real_money` sources. Empty fields are invalid. Do not use shell quoting or wildcards. The following settings are optional.
 
 | Environment variable | Default |
 |---|---|
@@ -229,6 +230,9 @@ Create `sources.tsv` in the telemetry state directory. Each non-comment row has 
 | ATS_TELEMETRY_DAYS | 30 |
 | ATS_TELEMETRY_TICK_USD | 0.50 |
 | ATS_TELEMETRY_WIN_FLOOR | 0.50 |
+| ATS_DEPLOYMENT_DIR | Disabled. Set to the absolute path of the harness state’s private `deployment/` directory before collecting calibration fills. |
+| ATS_EXECUTION_PHYSICS_DIR | Disabled. Only the sibling `inputs/` directory can receive automatic publication. |
+| ATS_RESEARCH_HARNESS_DIR | Disabled. Set to the reviewed, clean checkout’s `research-harness/` directory for candidate qualification and automatic validation. See the harness playbook for permitted evidence updates. |
 
 After configuring the installed copy, rehearse against isolated local fixtures only (initializing empty fixture files/directories and explicitly unsetting SSH/pull/shared-physics variables so a rehearsal never contacts production hosts or writes shared state) before enabling the timer:
 
@@ -241,6 +245,7 @@ After configuring the installed copy, rehearse against isolated local fixtures o
   : > "$FIXTURE_DIR/sources.tsv"
   env -u ATS_TELEMETRY_SSH_HOST -u ATS_TELEMETRY_PULL_MAP \
       -u ATS_TELEMETRY_OPS_JSON -u ATS_EXECUTION_PHYSICS_OUT \
+      -u ATS_EXECUTION_PHYSICS_DIR -u ATS_DEPLOYMENT_DIR -u ATS_RESEARCH_HARNESS_DIR \
       ATS_TELEMETRY_DIR="$FIXTURE_DIR" \
       ATS_TELEMETRY_SOURCES="$FIXTURE_DIR/sources.tsv" \
       ATS_TELEMETRY_BARS_PULL=0 \
@@ -256,14 +261,21 @@ systemctl --user enable --now ats-telemetry-daily.timer
 systemctl --user list-timers ats-telemetry-daily.timer
 ```
 
-The user manager must be running. Weekdays at 15:15 Chicago time follow the 15:05 SafetyFlat and 15:06 Fleet checks. Missed starts do not trigger catch-up during another trading session. The low-priority sync attempts each configured source independently and atomically publishes `reports/YYYY-MM-DD.md` under the state directory. A partial ingestion produces a marked report and nonzero exit. A failed render preserves the prior report. Absent default directories and an absent default pull map are optional. Explicit missing paths are errors. An unreachable host marks the report as incomplete but never stops local sources. The bar pull and the audit run after the log pull and before the report. Neither can fail the sync: the report names the day its bars and its audit end. The first audit compiles the model. That takes half a minute on an idle host and up to two on a busy one, so the audit may use whatever remains of the service's 10 minutes.
+The user manager must be running. Weekdays at 15:15 Chicago time follow the 15:05 SafetyFlat and 15:06 Fleet checks. Missed starts do not trigger catch-up during another trading session. The low-priority sync attempts each configured source independently and atomically publishes `reports/YYYY-MM-DD.md` under the state directory. A partial ingestion produces a marked report and nonzero exit. A failed render preserves the prior report. Absent default directories and an absent default pull map are optional. Explicit missing paths are errors. An unreachable host marks the report as incomplete but never stops local sources. The bar pull and the audit run after the log pull and before the report. Neither can fail the sync: the report names the day its bars and its audit end. The first audit compiles the model. That takes half a minute on an idle host and up to two on a busy one, so the sync runs one cumulative audit, derives the selected window and reserves time for the report and publication within ten minutes.
+
+### Calibration and rollback
+
+1. Checkpoint the installed suite, environment, mappings, warehouse, destinations and staged manifests. Rehearse against private fixtures. Record independent source-mode verification. At the migration boundary keep the same source identities and checkpoints. Four fields and old unverified rows remain monitoring-only. A fifth field or `ingest.py --trading-mode` applies to new evidence. Never rewrite old rows, event mirrors or checkpoints to qualify history.
+2. Before calibration install `deployment_<mode>.json` in `ATS_DEPLOYMENT_DIR`. Pin its exact bytes and retain every revision privately. After ten matching dry sessions use one unit. A change to the code, parameters, mode, size or receipt starts a new qualification. Keep broker simulation and real money separate even in one warehouse.
+3. Set the absolute destinations above. The service ignores the legacy `ATS_EXECUTION_PHYSICS_OUT` for promotion. After successful reporting, inspect the service’s `publication` status for each mode. Missing or incomplete evidence, stale audits and budget skips cannot authorize a new validation. The last valid file alone proves no readiness. After 30 distinct qualifying signals, a current matching `promotion_<mode>.json` and configured harness allow a bounded, asynchronous handoff to the existing serialized sweep. A queued job still requires a passing decision in the harness. Follow its `PLAYBOOK.md` deployment cost validation procedure.
+4. For rollback, disable publication and the automatic handoff first. Invalidate outstanding readiness and stop queued validation before restoring destinations or compatible manifests. Retain all private evidence, receipts, append-only trial history, verified mapping columns, mode-aware ingestion, reporting and isolation. Prove incremental ingestion and mixed-mode reporting with publication disabled before resuming. Restore an older suite only after demonstrating retained-data compatibility. No step here changes the trading server.
 
 ### Snapshot archiving, Fleet cap proof, and off-hours forensic timers (`SPD-046`, `SPD-050`, `SPD-076`, `SPD-077`, `SPD-078`, `SPD-079`)
 
 - `log_pull.sh` lazily archives genuinely superseded snapshots to `snapshots/archive/<alias>_<bot>_<build>_<date>.log` (`0600`, atomic, fail-closed, skipping identical, append, and clean rolling-tail continuations). `drift_audit.py` reads archived logs with `rebuild=False` and content-only freshness, bounds cross-log open runs at their own log EOF, and accepts Fleet `ops_health.(max_micros, run_since)` fallback cap proof only when firm, alias, bot, build, session, cap, and continuous run start all agree.
 - `schema.py` parses `cash confirmed <balance>, real profit <R>[, model <M>]` explicitly while discarding absolute balances, and persists plain-log `fill_latency` records (`exec_timings`, `kind='fill_latency'`) with broker-vs-local clock bounds.
 - Both forensic timers (`systemd/ats-forensic-opus.timer` and `systemd/ats-forensic-speed.timer`) run strictly outside weekday trading hours (`Mon..Fri 00..07:25:00` and `17..23:25:00 America/Chicago`, `Persistent=false`, preserving weekend schedules), and both launchers enforce a weekday `[08:20, 17:05) CT` start block plus pre-`08:25 CT` completion deadline and allowlisted structured extraction only (zero raw log lines). `forensic_opus_agent.sh` runs strictly read-only via `claude-da3` (Claude Opus 5.6 max) with automatic failover to read-only `multicodex` (Codex Astra 6.3 Ultra).
-- `ingest.py --strategy-log ... --trading-mode <broker_sim|real_money>` (or the optional 5th tab-separated column in `sources.tsv`) stamps deployment provenance onto ingested trades, and `drift_audit.py --write-physics` (with optional `--trading-mode <broker_sim|real_money>`) publishes closed-schema, pooled-exit `execution_physics.v1` strictly at multiples of `30` distinct eligible signals within a single deployment mode (mixed-mode documents fail closed even when opposite-mode rows are pending or unsettled; explicit `--trading-mode` excludes unclassified and opposite-mode rows and never reuses a stale cross-mode snapshot), with per-slot/per-size (`>= 10`) complementary suppression and clock-bounded (`<= 50.0 ms`) fill latency.
+- Daily and cumulative reporting keep unclassified evidence for monitoring and show separate calibration progress for each verified mode. See the [private receipt and disclosure rules](TELEMETRY_SPEC.md#deployment-measurements). The legacy `--write-physics` command remains available for historical inspection only.
 
 ## Verification
 

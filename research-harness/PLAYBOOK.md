@@ -487,7 +487,7 @@ The MNQ pack's Gate A found 0 differences in 373,760 fields.
 - Trades that share an exchange timestamp repeat one snapshot. Subtract the whole burst from the displayed size before you fill.
 - If your order is bigger than what's left, tag it `unmodelable_without_MBP10`, meaning you'd need level-2 depth to price it. Never invent a price.
 - Keep two cost tracks and never add them together. **Track 1** is one all-in dollar figure (`stress_fee`). **Track 2** is the real fee plus slippage ticks (`slippage_1x` and `slippage_2x`).
-- The status stays `UNCALIBRATED` until there are 30 distinct verified live fills (published strictly in 30-signal batches with pooled `entry`/`exit` slippage — preferring model-relative `exitVsExpectedTicks` when finite, falling back to `exitSlipTicks` — `>= 10` finite contributors per slot and size bucket with single-snapshot complementary suppression, and clock-bounded `<= 50 ms` fill latency; raw drift files are masked to `/dev/null` in sandboxes). Split fills of one order count once. Broker-simulated evaluation/funded fills and real-money live fills MUST NEVER be pooled together: the current 30-signal counter covers broker-simulated fills only, and real-money accounts require their own separate count of 30 distinct verified fills with independent provenance.
+- For each deployment and mode separately, the status stays `UNCALIBRATED` until there are 30 distinct verified live fills (published strictly in 30-signal batches with pooled `entry`/`exit` slippage — preferring model-relative `exitVsExpectedTicks` when finite, falling back to `exitSlipTicks` — `>= 10` finite contributors per slot and size bucket with single-snapshot complementary suppression, and clock-bounded `<= 50 ms` fill latency; raw drift files are masked to `/dev/null` in sandboxes). Split fills of one order count once. Broker-simulated evaluation/funded fills and real-money live fills MUST NEVER be pooled together: the private daily and cumulative reports track two independent counters. Only matching post-freeze fills with verified provenance count.
 
 `harness.tbbo` does this for MNQ from January to May 2026. `query_causal_quote` is reusable, but the file paths, dates and symbols aren't.
 
@@ -721,6 +721,27 @@ Fix verified blocking findings and review only the changes. When you decline a f
 
 The twin is the frozen strategy, replayed each day on the bars the live platform saw. Ten sessions is a starting point. The 30 fills are fixed, and they're what turns Gate D from `UNCALIBRATED` to calibrated. After stage 2, put the measured cost in the profile (round measured slippage up to a whole tick) and score the frozen arm again as a new registered trial. If it no longer passes, stop there.
 
+#### Deployment cost validation
+
+Run independently for `broker_sim` and `real_money`. The telemetry host uses the external state root and a clean checkout. No private warehouse, source map or audit enters a research worker. Keep all three measurement files and `$HARNESS_STATE/deployment/` hidden from both development passes and the private exam. Pass any alternate publication paths to the sandbox launcher so it can mask those directories and their aliases before removing the settings from the child environment. Historical `execution_physics.v1`, raw diagnostics and the lead’s pre-exam archive check confer no deployment qualification.
+
+Keep the original study commit in `candidate_commit`. Commit the completed study and veto records in the same pack’s `ledger/trials.jsonl`. Replay from the frozen commit if it already contains the evidence, or from a clean descendant. Each intervening commit may only add or append to that ledger, `HANDOFF_TO_LIVE_OPS.md`, or non-executable reports and evidence under the pack’s `reports/` and `evidence/` directories (`.md`, `.json`, `.jsonl`, `.csv`, `.txt`). Keep the strategy, registration, execution settings and harness revision unchanged. The deployment trial records the checkout used for replay alongside the original candidate commit.
+
+1. Before the registered study, independently reproduce the discovery using `allow_reproduce=True` in the lead exam. Preserve its `EXAM_COMPLETE` hash. Check exact matches to the original start, marks, metrics and grades. Keep both pre-exam pins and the original study reservation. The chosen arm must have a closed `CHANGE` trial. Preserve the candidate-specific parity, written approval and single-use veto records. Identify that prior veto trial by the arm as hypothesis, the frozen commit and the terminal verdict `PASS`. The validation sweep reads these records only.
+2. Checkpoint private evidence. Configure source modes before new ingestion. Install a private `deployment_<mode>.json` under `$HARNESS_STATE/deployment/`. Its exact bytes bind the candidate commit, pack, strategy and registration digests, strategy mode and account roles, arm parameters, execution settings, maximum requested units per slot, verified source builds, deployment mode, freeze and calibration start. See the [telemetry contract](../FastEval50K-FastFunded50K/tools/impl_telemetry/TELEMETRY_SPEC.md). Start at one unit. Changes require a fresh receipt and fresh calibration. Preserve prior receipts.
+3. Stage a private `promotion_<mode>.json` in the same directory. Record `deployment_id` (the receipt’s SHA-256), `reservation_id`, `arm`, `reproduction_sha256` and `holdout_trial_id`. Record `checks` with `mode_verification`, `gate_d` (the candidate’s causal quote replay), `forward_test`, `local_checks` and `hosted_checks` all set to `PASS`. Map each independent family to `PASS` in `review_families` (at least two). Map at least ten distinct dry trading dates to `MATCHED` in `dry_sessions`, after freeze and veto passage and before calibration. These are private operator attestations. Retain the underlying records.
+4. After reporting, the daily sync publishes `inputs/execution_physics_<mode>.json` only after refreshing every mapped deployment source and verifying bar coverage for the latest Chicago trading session. A session with no trades qualifies for this freshness check. Missing or stale evidence preserves the prior snapshot and skips dispatch. The private `ready_<mode>.json` pins the publication and `evidence_session` for less than a day and is invalidated at the next sync. The harness independently checks the session against the exchange calendar. The automatic hook submits only the following fixed command to the existing serialized sweep queue. The command is also the recovery path for a failed handoff with a current receipt. Supply the publication digest from the private handoff.
+
+```bash
+scripts/sandbox.sh --mode=sweep --phase phase1 --deployment-validation --allow-high-load -- \
+  env PYTHONPATH=src python3 -B -m harness.studies deployment-cost \
+  --deployment-mode "$MODE" --snapshot-sha256 "$SNAPSHOT_SHA256"
+```
+
+`studies.run_deployment_cost_rescore` spends one family study and one private trial in `deployment/trials.jsonl` per new qualified snapshot. It checks the original feeds and context, both controls, both eras, the bootstrap budget, stresses, paired comparisons, target sensitivity, exact zero base ruin and the registered stress limits. It never calls the exam scorer or opens holdout bars. Simultaneous orders sharing the session, sleeve and signal minute across evaluation and funded accounts determine the 1–5, 6–19 or 20–40 tier. Apply the verified round-trip fee and round adverse entry and pooled exit means up to whole ticks. Charge the pooled exit once. Missing required coverage or more than 40 simultaneous units stops pricing. Never increase calibration size to collect a missing tier.
+
+Check the matching `deployment/decision_<snapshot_sha256>.json` against the private trial and current deployment. Only `CHANGE (PROVISIONAL_RETROSPECTIVE)` can validate a nonzero `validated_max_units_per_slot`. A one-unit result covers one unit. A queued job, stale receipt, missing decision, unsupported tier or failure blocks scaling. Repeated triggers reuse the closed decision. Reconcile interrupted trials before resuming. All live rollout controls remain in force.
+
 **3. Audit every live trade, one for one, every day.**
 
 | Status | Meaning |
@@ -812,6 +833,7 @@ Stop on any staging or checksum failure. Authorized pricing rechecks the file ag
 ```bash
 scripts/sandbox.sh --mode=build -- env PYTHONPATH=src python3 -B -c \
   'from harness import data, context; data.extract_mnq_pass1(); context.extract_pass1_context()'
+scripts/sandbox.sh --mode=build -- env PYTHONPATH=src python3 -B scripts/build_hub_context_extras.py
 python3 -B scripts/build_pre2024_papers_db.py --output-dir "$HARNESS_STATE/inputs"
 PYTHONPATH=src python3 -B -m harness.phase1_frontier seed "${PACK_ROOTS[@]}"
 ```
@@ -823,7 +845,7 @@ Verify checksums for both feeds in `data/dev_train_pass1/`, every layer in `data
 | Discovery through 2021-12-31 | `dev_train_pass1/`, `context/dev_train_pass1/` | `DEV_TRAIN_PASS1_PRIORS.md` | `academic_pre2022.db` |
 | Frozen validation through 2023-12-31 | `dev_train/`, `dev_train/context/` | `DEV_TRAIN_PRIORS.md` | `academic_pre2024.db` |
 
-Both passes hide the full library, raw market sources, live execution aggregates, published measurements, host phase ledgers and this harness's README. Only the lead's private exam can see `registry/private_exam/` in either state location. A missing or mismatched paper checksum blocks dispatch. Query `../../scripts/query_papers_ro.py` before coding and record the source, page, document checksum and chunk index when available.
+Both passes hide the full library, raw market sources, live execution aggregates, published measurements, host phase ledgers and this harness's README. The lead exam writes `registry/private_exam/`. The dedicated deployment sweep verifies existing records read-only. A missing or mismatched paper checksum blocks dispatch. Query `../../scripts/query_papers_ro.py` before coding and record the source, page, document checksum and chunk index when available.
 
 ### Claim, screen and validate
 

@@ -9,7 +9,15 @@ export ATS_TELEMETRY_DIR="${ATS_TELEMETRY_DIR:-$HOME/.local/state/ats_telemetry}
 reports="$ATS_TELEMETRY_DIR/reports"
 mkdir -p -- "$reports"
 day=$(TZ=America/Chicago date +%F)
+started=$(date +%s)
 errors=0
+fresh=0
+bar_refresh=
+if [[ -n "${ATS_DEPLOYMENT_DIR:-}" ]]; then
+    for mode in broker_sim real_money; do
+        rm -f -- "$ATS_DEPLOYMENT_DIR/ready_${mode}.json" || errors=1
+    done
+fi
 ingest_source() {
     if ! python3 -B ingest.py "$@" --json; then
         errors=1
@@ -23,7 +31,12 @@ if [[ -f "$pull_map" ]]; then
     [[ -z "$pulled" ]] || printf '%s\n' "$pulled"
     if [[ -z "$bars_host" ]]; then
         # Bars come from the first mapped host. Do not ask again right after SSH failed there.
-        IFS=$'\t' read -r bars_host _ alias bot < <(grep -vE '^[[:space:]]*(#|$)' "$pull_map") || :
+        IFS=$'\t' read -r bars_host _ alias bot < <(python3 -B - "$pull_map" <<'PY'
+import sys
+from ingest import source_labels
+print("\t".join(next(source_labels(sys.argv[1], pull=True), ())))
+PY
+        ) || :
         if grep -qF "{\"alias\":\"$alias\",\"bot\":\"$bot\",\"error\":\"pull failed\",\"status\":255}" <<< "$pulled"; then
             bars_host=
         fi
@@ -31,28 +44,29 @@ if [[ -f "$pull_map" ]]; then
 elif [[ -n "${ATS_TELEMETRY_PULL_MAP:-}" ]]; then
     errors=1
 fi
-# The service stops after 10 minutes, so a slow log pull skips the bars. Cached bars stay in use and
-# the audit names the day they end, so a failure here does not mark the evidence as incomplete.
+# Cached bars remain useful for monitoring. Publication needs this sync's successful bar pull.
 if [[ "${ATS_TELEMETRY_BARS_PULL:-1}" != 0 && -n "$bars_host" ]] && (( SECONDS < 300 )); then
-    bash bars_pull.sh || :
+    if bars=$(ATS_TELEMETRY_SSH_HOST="$bars_host" bash bars_pull.sh); then
+        bar_refresh=$bars
+    fi
+    printf '%s\n' "$bars"
 fi
 sources="${ATS_TELEMETRY_SOURCES:-$ATS_TELEMETRY_DIR/sources.tsv}"
 if [[ -f "$sources" ]]; then
-    while IFS=$'\t' read -r file firm alias bot mode extra || [[ -n "$file" ]]; do
-        [[ -n "$file" && "$file" != '#'* ]] || continue
-        if [[ -z "$bot" || -n "$extra" ]]; then
+    # read with a tab IFS collapses adjacent tabs and drops trailing empty columns.
+    tab=$'\t'
+    field="([^$tab]+)"
+    row="^$field$tab$field$tab$field$tab$field($tab(broker_sim|real_money))?$"
+    while IFS= read -r source || [[ -n "$source" ]]; do
+        [[ ! "$source" =~ ^[[:space:]]*(#|$) ]] || continue
+        if [[ ! "$source" =~ $row ]]; then
             errors=1
             continue
         fi
-        if [[ -n "$mode" ]]; then
-            if [[ "$mode" != "broker_sim" && "$mode" != "real_money" ]]; then
-                errors=1
-                continue
-            fi
-            ingest_source --strategy-log "$file" --firm "$firm" --alias "$alias" --bot "$bot" --trading-mode "$mode"
-        else
-            ingest_source --strategy-log "$file" --firm "$firm" --alias "$alias" --bot "$bot"
-        fi
+        args=(--strategy-log "${BASH_REMATCH[1]}" --firm "${BASH_REMATCH[2]}"
+              --alias "${BASH_REMATCH[3]}" --bot "${BASH_REMATCH[4]}")
+        [[ -z "${BASH_REMATCH[6]}" ]] || args+=(--trading-mode "${BASH_REMATCH[6]}")
+        ingest_source "${args[@]}"
     done < "$sources"
 elif [[ -n "${ATS_TELEMETRY_SOURCES:-}" ]]; then
     errors=1
@@ -83,13 +97,14 @@ if [[ -n "${ATS_TELEMETRY_SSH_HOST:-}" ]]; then
         errors=1
     fi
 fi
-# Compare fills with the backtest model. Without a result the report shows the previous audit date.
+# Replay once for both windows. Reserve time for reporting and two bounded validation handoffs.
 legacy=("$ATS_TELEMETRY_DIR"/snapshots/*_v46.log)
-if [[ -f "$ATS_TELEMETRY_DIR/bars/MNQ_live_1m.parquet" || -f "${legacy[0]}" ]]; then
-    # The first run compiles the model, slowly on a busy host. It may use what is left of the 10 minutes.
-    limit=$((560 - SECONDS))
-    timeout -k 5 "$((limit > 60 ? limit : 60))" python3 -B drift_audit.py --days "${ATS_TELEMETRY_DAYS:-30}" --through "$day" \
-        --write-json "$ATS_TELEMETRY_DIR/drift_latest.json" >/dev/null || :
+if [[ -f "$ATS_TELEMETRY_DIR/bars/MNQ_live_1m.parquet" || -f "${legacy[0]}" ]] && (( SECONDS < 530 )); then
+    if timeout -k 5 "$((530 - SECONDS))" python3 -B drift_audit.py --days "${ATS_TELEMETRY_DAYS:-30}" --through "$day" \
+        --write-cumulative "$ATS_TELEMETRY_DIR/drift_cumulative.json" \
+        --write-json "$ATS_TELEMETRY_DIR/drift_latest.json" >/dev/null; then
+        fresh=1
+    fi
 fi
 if python3 -B report.py --through "$day" --days "${ATS_TELEMETRY_DAYS:-30}" \
     --tick-usd "${ATS_TELEMETRY_TICK_USD:-0.50}" --win-rate-floor "${ATS_TELEMETRY_WIN_FLOOR:-0.50}" > "$scratch/report.md"; then
@@ -100,14 +115,15 @@ if python3 -B report.py --through "$day" --days "${ATS_TELEMETRY_DAYS:-30}" \
 else
     errors=1
 fi
-# Publish cumulative (--days all) outcome-blind execution_physics.v1 AFTER daily report so it never delays reporting.
-# Default stays inside $ATS_TELEMETRY_DIR so isolated tests never overwrite shared research-harness state.
-physics_out="${ATS_EXECUTION_PHYSICS_OUT:-$ATS_TELEMETRY_DIR/execution_physics.json}"
-if [[ -f "$ATS_TELEMETRY_DIR/bars/MNQ_live_1m.parquet" || -f "${legacy[0]}" ]] && (( SECONDS < 520 )); then
-    limit=$((560 - SECONDS))
-    timeout -k 5 "$((limit > 30 ? limit : 30))" python3 -B drift_audit.py --days all --through "$day" \
-        --write-json "$ATS_TELEMETRY_DIR/drift_cumulative.json" \
-        --write-physics "$physics_out" >/dev/null || :
+if [[ -z "${ATS_EXECUTION_PHYSICS_DIR:-}" || -z "${ATS_DEPLOYMENT_DIR:-}" ]]; then
+    echo '{"publication":"skipped_unconfigured"}'
+elif (( errors || !fresh || SECONDS >= 555 )); then
+    echo '{"publication":"skipped_incomplete_or_timeout"}'
+elif [[ -z "$bar_refresh" ]]; then
+    echo '{"publication":"skipped_no_bar_refresh"}'
+elif ! timeout -k 5 "$((580 - SECONDS))" python3 -B drift_audit.py --publish-since "$started" --bar-refresh "$bar_refresh"; then
+    echo '{"publication":"failed"}'
+    errors=1
 fi
 # Optional bounded macro-calendar cache refresh runs last so network latency never delays reporting or physics export.
 macro_env="${ATS_MACRO_CALENDAR_ENV:-$HOME/.config/ats-strategies/macro_calendar.env}"

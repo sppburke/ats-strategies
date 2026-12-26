@@ -26,6 +26,10 @@ The [Phase 1 workflow](research-harness/PLAYBOOK.md#appendix-active-phase-1-work
 
 Phase 1 packs can change native stops, targets, exits or risk without losing the original fill and sizing rules. The [execution guide](research-harness/PLAYBOOK.md#native-execution-and-account-roles) explains the four evaluation and funded account combinations, daily fill limits and checks for opposing positions across accounts. A single registered arm needs verified two-sided development evidence. Registration and scoring require the frozen harness revision and the bars and context used for the passing exam. The result remains retrospective.
 
+[Additional market context](research-harness/README.md#staging-additional-context) includes minute volatility observations and daily breadth, credit, duration and volatility measures. Daily observations wait until the following cash session. Discovery stops in 2021 and both later copies of these additions stop in 2023.
+
+[Deployment cost validation](research-harness/PLAYBOOK.md#deployment-cost-validation) uses separate broker-simulation and real-money receipts. Daily reporting queues a registered replay only for a fresh, qualified snapshot. Pricing combines simultaneous evaluation and funded orders before choosing a measured size tier. No live trading or automatic size increase occurs in the harness.
+
 A standalone, instrument-agnostic research, optimization, and execution-parity harness for developing and testing trading strategies — **futures today, equities ready** — lives at top-level [`research-harness/`](research-harness/README.md).
 
 - **[`research-harness/PLAYBOOK.md`](research-harness/PLAYBOOK.md):** Complete end-to-end instruction set (three-way firewall, Phases 0–5, execution gates A–D, instrument and exchange-calendar onboarding, futures vs. equities rules, statistical safeguards, and the active Phase-1 worker launch workflow) for creating, verifying, optimizing, and promoting any strategy.

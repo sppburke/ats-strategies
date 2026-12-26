@@ -67,6 +67,9 @@ For `gh api`, pass the full path (`repos/sppburke/ats-strategies/...`) and omit 
 - **Frozen production reference artifacts.** Never modify the 41 frozen Monday baseline files under `FastEval50K-FastFunded50K/` (`FastEval50K/v46/`, `FastFunded50K/v7/`, `tools/impl_livewatch/`, `tools/impl_vpskit/vps_bundle_v46/`).
 - **Live vs. research firewall.** Research has zero trading or deployment authority and never touches the live trading server (`chi1`), live credentials, or live telemetry databases. Any live-to-research feedback crosses strictly through an outcome-stripped execution-physics aggregate (fees, latency, leg-separated/size-stratified slippage, depth, broker rule mechanics — never live profits, win/loss outcomes, raw balances, or post-cutoff holdout answers).
 
+- **Deployment measurements.** Discovery, frozen validation and private exams must never see `inputs/execution_physics*.json` or `deployment/`. Keep the lead’s pre-exam archive check separate. Only the [registered deployment cost replay](research-harness/PLAYBOOK.md#deployment-cost-validation) uses fresh mode-specific measurements. Require 30 post-freeze signals per deployment, measured coverage for every simultaneous size actually used, and a passing decision for that exact size. No replay can trade, increase calibration size, rerun the exam or spend the holdout.
+- **Hub context.** Stage the two [additional context layers](research-harness/README.md#staging-additional-context) before claiming. Enforce the 2021 discovery ceiling and the 2023 ceiling in both other roots for these additions. Daily releases first apply at the next regular session, minute 931.
+
 ## Repository layout
 
 | Path | Written by / Role | Edit by hand? |

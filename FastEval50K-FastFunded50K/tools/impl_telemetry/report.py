@@ -620,19 +620,12 @@ def _cumulative_gate_d(cumulative_drift, raw_drift, *, firm=None, bot=None, repo
             source = cand
             break
     if source is None:
-        return {
-            "status": "unavailable",
-            "through": None,
-            "qualified": None,
-            "required": drift_audit.PUBLIC_BATCH_SIZE,
-            "published_batch": None,
-            "excluded_rows": None,
-        }
+        return {"status": "unavailable", "through": None, "by_mode": {}}
     filtered = drift_audit.select(source, firm=firm, bot=bot)
     gd = filtered["summary"]["gate_d"]
     cum_through = filtered["scope"]["through"].strip()
     status = "stale" if (report_through and cum_through < report_through) else "ok"
-    return {"status": status, "through": cum_through, **gd}
+    return {"status": status, "through": cum_through, "by_mode": gd}
 
 
 def _uncovered_intervals(sources, since, until):
@@ -1277,15 +1270,9 @@ def markdown(data):
         if gdc.get("status") == "unavailable":
             lines.append("- Gate D cumulative calibration progress unavailable (no all-history audit).")
         else:
-            ex = gdc.get("excluded_rows") or {}
             stale_note = " [STALE]" if gdc.get("status") == "stale" else ""
-            lines.append(
-                f"- Gate D cumulative calibration through {gdc.get('through') or '—'}{stale_note}: "
-                f"{gdc['qualified']}/{gdc['required']} distinct v48+ settled signals "
-                f"(published batch {gdc['published_batch']} · excluded rows: "
-                f"before_v48 {ex.get('before_v48', 0)}, uncalibrated_build {ex.get('uncalibrated_build', 0)}, "
-                f"pending {ex.get('pending', 0)}, not_settled {ex.get('not_settled', 0)})"
-            )
+            period = f"cumulative calibration through {gdc.get('through') or '—'}{stale_note}"
+            lines.extend(drift_audit.gate_d_lines(gdc["by_mode"], period))
     lines += ["", "## Blocked signals", "", f"Most active rule · {b['top_reason'] or '—'}", ""]
     if b["total"]:
         lines += ["| Reason | Slot | Count |", "|---|---|---:|"]

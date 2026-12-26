@@ -9,13 +9,7 @@ cd -- "$(dirname -- "$0")"
 export ATS_TELEMETRY_DIR="${ATS_TELEMETRY_DIR:-$HOME/.local/state/ats_telemetry}"
 map="${ATS_TELEMETRY_PULL_MAP:-$ATS_TELEMETRY_DIR/pull_map.tsv}"
 target="${ATS_TELEMETRY_SSH_HOST:-}"
-if [[ -z "$target" && -f "$map" ]]; then
-    # Every host stores the same exchange bars, so the first mapped host is enough.
-    while IFS=$'\t' read -r host _ || [[ -n "$host" ]]; do
-        [[ "$host" =~ ^[[:space:]]*(#|$) ]] || { target=$host; break; }
-    done < "$map"
-fi
-exec python3 -B - "$target" <<'PY'
+exec python3 -B - "$target" "$map" <<'PY'
 import base64
 import json
 import os
@@ -27,6 +21,7 @@ from pathlib import Path
 
 import schema
 import store
+from ingest import source_labels
 
 MAX_COMMAND = 8000  # cmd.exe, the default Windows SSH shell, stops at 8191 characters.
 MAX_REPLY = 16 * 1024 * 1024
@@ -128,7 +123,8 @@ def run(target):
 
 
 try:
-    sys.exit(run(sys.argv[1]))
+    target = sys.argv[1] or next((row[0] for row in source_labels(sys.argv[2], pull=True)), "")
+    sys.exit(run(target))
 except Exception:
     # A missing Python package or an unwritable folder. Diagnostics may name private paths.
     print('{"ok": false, "error": "unavailable"}')

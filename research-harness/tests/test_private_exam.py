@@ -34,7 +34,7 @@ def generate_events(grid, inst, params):
 """
 
 
-def make_synthetic_feeds(root: Path, *, native=False) -> tuple[Path, Path]:
+def make_synthetic_feeds(root: Path, *, native=False, rally=25) -> tuple[Path, Path]:
     """Small positive, causal synthetic fixture spanning warm-up, both passes and both exam halves."""
     root.mkdir(parents=True, exist_ok=True)
     sessions = []
@@ -54,7 +54,7 @@ def make_synthetic_feeds(root: Path, *, native=False) -> tuple[Path, Path]:
         # After a pre-cash rally, break the opening range at 960 and the prior range at 1110.
         minute = np.tile(m, len(sessions))
         price = 16000.0 + np.select([minute == 905, (minute >= 960) & (minute <= 963),
-                                     (minute >= 1110) & (minute <= 1112)], [25, 8, 60], 0)
+                                     (minute >= 1110) & (minute <= 1112)], [rally, 8, 60], 0)
         bars = pd.DataFrame(dict(open=price, high=price + 1, low=price - 1, close=price, volume=100.0))
         bars.loc[minute == 963, "high"] += 20
     u_src, n_src = root / data.UNADJ_DEV.name, root / data.NT_BACKADJ_DEV.name
@@ -898,10 +898,13 @@ def generate_events(g, inst, params):
 
     @unittest.skipUnless(os.environ.get("PHASE1_HOST_TEST") == "1", "Set PHASE1_HOST_TEST=1 for host bwrap isolation proof")
     def test_dev_train_and_private_exam_sandbox_boundaries(self):
-        from harness import context
+        import fcntl
+        from datetime import datetime, timedelta, timezone
+        from harness import context, registry, stats, studies
         from test_papers import stage_synthetic_papers
         from test_phase1_frontier import seed_synthetic
         from test_phase1_orchestration import HostFlow
+        from test_tbbo import synthetic_deployment_receipt, synthetic_deployment_physics
 
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
@@ -919,11 +922,12 @@ def generate_events(g, inst, params):
             sandbox.write_text(sandbox.read_text().replace(f'DEFAULT_STATE="{data._DEFAULT_STATE}"',
                                                           f'DEFAULT_STATE="{default}"'))
             git = root / "git"
-            git.write_text('#!/bin/sh\ncase "$3" in log) echo ' + 'a' * 40 + ';; status) ;; *) exit 2;; esac\n')
+            git.write_text('#!/bin/sh\ncase "$3" in log|rev-parse) echo ' + 'a' * 40 + ';; status) ;; *) exit 2;; esac\n')
             git.chmod(0o700)
             env = {**os.environ, "HARNESS_STATE": str(state), "HARNESS_BACKTESTS_DIR": str(legacy),
                    "MARKET_DATA_ROOT": str(raw), "MARKET_DATA_HUB": str(hub), "PATH": f"{root}:{os.environ['PATH']}",
-                   "PYTHONPATH": str(ws / "src"), "HARNESS_CODE_VERSION": ""}
+                   "PYTHONPATH": str(ws / "src"), "HARNESS_CODE_VERSION": "", "HARNESS_LOCK_DIR": str(state / ".locks"),
+                   "HARNESS_DEPLOYMENT_VALIDATION": "1", "HARNESS_DEPLOYMENT_OWNER_PID": "123"}
             with patch.dict(os.environ, env), patch.object(data, "STATE_ROOT", state):
                 seed_synthetic(root)
                 stage_synthetic_papers(root / "library", state / "inputs")
@@ -938,23 +942,96 @@ def generate_events(g, inst, params):
 
             private = Path("registry/private_exam/phase1_private_exam.jsonl")
             default.mkdir()
+            # /tmp and /mnt/data are already hidden from workers. Keep a visible sibling as a control.
+            external = Path(self.enterContext(tempfile.TemporaryDirectory(dir="/var/tmp")))
+            publication = external / "publication"
+            publication.mkdir()
+            publication_alias = external / "alias"
+            publication_alias.symlink_to(publication, target_is_directory=True)
+            (publication / "control").touch()
+            (publication / "legacy").mkdir()
+            (publication / "legacy/execution_physics.json").symlink_to(publication / "previous/aggregate.json")
+            promotion = {
+                "ATS_EXECUTION_PHYSICS_DIR": str(publication_alias / "inputs"),
+                "ATS_DEPLOYMENT_DIR": str(publication_alias / "deployment"),
+                "ATS_EXECUTION_PHYSICS_OUT": str(publication_alias / "legacy/execution_physics.json"),
+                "ATS_EXECUTION_PHYSICS_BROKER_SIM_OUT": str(publication_alias / "sim/snapshot.json"),
+                "ATS_EXECUTION_PHYSICS_REAL_MONEY_OUT": str(publication_alias / "live/snapshot.json"),
+                "ATS_RESEARCH_HARNESS_DIR": str(ws),
+            }
+            env.update(promotion, ATS_TELEMETRY_ENV=str(root / "unused"))
+            service_env = external / "environment"
+            service_env.write_text(
+                f"UNRELATED_SERVICE_SETTING=$(touch {external / 'sourced'})\n"
+                f"ATS_EXECUTION_PHYSICS_DIR='{publication_alias / 'inputs'}'\n"
+                f'ATS_DEPLOYMENT_DIR="{publication_alias / "deployment"}"\n'
+                + "\n".join(f"{key}={value}" for key, value in promotion.items() if key.endswith("_OUT"))
+            )
+            roots = (state, default, ws, publication)
+            deployment = [str(base / name) for base in roots for name in (
+                "inputs/execution_physics_broker_sim.json", "inputs/execution_physics_real_money.json",
+                "deployment/deployment_broker_sim.json", "deployment/promotion_broker_sim.json",
+                "deployment/ready_broker_sim.json", "deployment/decision_private.json", "deployment/trials.jsonl",
+            )]
+            legacy_physics = [str(base / "inputs/execution_physics.json") for base in roots]
             late = [base / private.parent / "late" for base in (state, default)]
-            script = f"""
+            updates = ("inputs/execution_physics_real_money.json", "deployment/ready_real_money.json",
+                       "previous/aggregate.json", "sim/snapshot.json", "live/snapshot.json")
+            configured = [str(base / name) for base in (publication, publication_alias)
+                          for name in (*updates, "inputs/execution_physics.json", "legacy/execution_physics.json")]
+            publications = [publication / name for name in updates]
+
+            def probe(mode, script, *options, active_state=state, initial=(), omit=None):
+                hidden = deployment + configured
+                probe_env = dict(env, HARNESS_STATE=str(active_state))
+                if initial:
+                    hidden += list(map(str, late))
+                if "--dev-train" in options or "--private-exam" in options:
+                    hidden += legacy_physics
+                    for key in list(probe_env):
+                        if key.startswith(("ATS_EXECUTION_PHYSICS_", "ATS_DEPLOYMENT_")) or key == "ATS_RESEARCH_HARNESS_DIR":
+                            del probe_env[key]
+                    probe_env["ATS_TELEMETRY_ENV"] = str(service_env)
+                checks = f"""
+import os
 from pathlib import Path
+assert "HARNESS_DEPLOYMENT_VALIDATION" not in os.environ and "HARNESS_DEPLOYMENT_OWNER_PID" not in os.environ
+assert os.environ.keys().isdisjoint({[*promotion, 'ATS_TELEMETRY_ENV', 'UNRELATED_SERVICE_SETTING']!r})
+assert not Path("{probe_env['ATS_TELEMETRY_ENV']}").is_file()
+assert Path("{publication_alias / 'control'}").is_file()
 print("ready", flush=True)
 input()
-assert not any(Path(p).exists() for p in {[str(p) for p in late]!r})
+assert not Path("{default / private}").exists()
+for path in {hidden!r}:
+    assert not Path(path).exists(), path
 """
-            with subprocess.Popen([sandbox, "--mode=build", "--", "python3", "-B", "-c", script],
-                                  cwd=ws, env=env, text=True, stdin=subprocess.PIPE,
-                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
-                self.assertEqual(proc.stdout.readline().strip(), "ready")
-                for marker in late:
-                    marker.parent.mkdir(parents=True, exist_ok=True)
-                    marker.write_text("first private record")
-                _, error = proc.communicate("\n", timeout=30)
-                self.assertEqual(proc.returncode, 0, error)
+                cmd = [sandbox, f"--mode={mode}", "--phase", "phase1", "--allow-high-load", *options,
+                       "--", "python3", "-B", "-c", checks + script]
+                if omit:
+                    probe_env.pop(omit)
+                if "--private-exam" in options:
+                    probe_env["ACADEMIC_PAPERS_DB"] = deployment[0]
+                with subprocess.Popen(cmd, cwd=ws, env=probe_env, text=True, stdin=subprocess.PIPE,
+                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
+                    ready = proc.stdout.readline().strip()
+                    if ready == "ready":
+                        for marker in (*initial, *publications):
+                            marker.parent.mkdir(parents=True, exist_ok=True)
+                            pending = marker.with_suffix(".pending")
+                            pending.touch()
+                            pending.replace(marker)
+                    _, error = proc.communicate("\n", timeout=60)
+                    self.assertEqual((ready, proc.returncode), ("ready", 0), error)
+                self.assertFalse((external / "sourced").exists())
+                for marker in publications:
+                    marker.unlink()
+
+            probe("build", "", initial=late + list(map(Path, deployment)))
+            for path in legacy_physics:
+                Path(path).write_text("historical aggregate")
             (default / private).write_text("synthetic default marker")
+            alias_state = root / "state_alias"
+            alias_state.symlink_to(state, target_is_directory=True)
             raw.mkdir()
             markers = [raw / "raw_marker", hub / "hub_marker"]
             for alias in ("equities/alpaca", "futures/cme-1s"):
@@ -970,17 +1047,12 @@ assert not any(Path(p).exists() for p in {[str(p) for p in late]!r})
             legacy_bar.parent.mkdir(parents=True)
             shutil.copyfile(n_src, legacy_bar)
 
-            def probe(mode, script, *options):
-                cmd = [sandbox, f"--mode={mode}", "--phase", "phase1", "--allow-high-load", *options,
-                       "--", "python3", "-B", "-c", script]
-                proc = subprocess.run(cmd, cwd=ws, env=env, text=True, capture_output=True)
-                self.assertEqual(proc.returncode, 0, proc.stderr)
-
-            for seq in (1, 2):
+            for seq, worker in enumerate(((), ("--worker-pack", "private_probe")), 1):
                 probe("sweep", f"""
-from harness import private_exam
+from harness import private_exam, tbbo
+assert tbbo.archive_fixtures()["VORB_P90"] == 24
 private_exam.freeze_exam_batch({{"synthetic_{seq}": "a" * 64}})
-""", "--private-exam")
+""", "--private-exam", *worker, active_state=alias_state if worker else state)
                 self.assertEqual(len(private_exam._read_ledger_rows(state / private)), seq)
             private_exam.verify_private_exam_chain(state / private)
 
@@ -996,8 +1068,9 @@ assert not Path("{default / private}").exists()
 assert not any(Path(p).exists() for p in {[str(p) for p in markers]!r})
 assert not Path("{legacy_bar}").is_file()
 """
-            for mode in ("quick", "sweep"):
-                probe(mode, masked + raw_hidden)
+            probe("quick", masked + raw_hidden, omit="ATS_DEPLOYMENT_DIR")
+            probe("agent", masked, "--worker-pack", "synthetic_probe", omit="ATS_EXECUTION_PHYSICS_DIR")
+            probe("sweep", masked + raw_hidden)
             probe("build", masked + f"""
 assert all(Path(p).is_file() for p in {[str(p) for p in markers]!r})
 assert data.load_nt_backadj("parity").dates[-1] == "2026-07-31"
@@ -1012,6 +1085,54 @@ assert not data.UNADJ_TRAIN.exists() and not data.NT_BACKADJ_TRAIN.exists()
 assert not Path("{state / "data" / datasets.MNQ_QUOTES[0]}").exists()
 """, "--worker-pack", "probe", "--dev-train", "--pass1-only", "--unscored",
                   "--mechanism", "isolation probe", "--params-json", '{"inputs":["close"],"components":["trend"]}')
+
+            now = datetime.now(timezone.utc)
+            receipt = synthetic_deployment_receipt(frozen_utc=(now - timedelta(days=30)).isoformat(),
+                                                   calibration_start_utc=(now - timedelta(days=1)).isoformat())
+            snapshot = state / "inputs/execution_physics_broker_sim.json"
+            snapshot.write_text(json.dumps(synthetic_deployment_physics(receipt, tiers=("1-5",))))
+            digest = _digest(snapshot)
+            folder = state / "deployment"
+            (folder / "deployment_broker_sim.json").write_bytes(receipt)
+            binding = {"deployment_id": hashlib.sha256(receipt).hexdigest()}
+            (folder / "promotion_broker_sim.json").write_text(json.dumps(dict(binding, reservation_id="missing")))
+            (folder / "ready_broker_sim.json").write_text(json.dumps(dict(
+                binding, deployment_mode="broker_sim", snapshot_sha256=digest, published_utc=now.isoformat(),
+                evidence_session=studies._deployment_session(now))))
+            launch = [sandbox, "--mode=sweep", "--phase", "phase1", "--deployment-validation", "--allow-high-load"]
+            args = ["--", "env", "PYTHONPATH=src", "python3", "-B", "-m", "harness.studies", "deployment-cost",
+                    "--deployment-mode", "broker_sim", "--snapshot-sha256", digest]
+            for invalid in (["--", "true"], ["--private-exam", *args], ["--worker-pack", "probe", *args],
+                            [*args, "--out", "extra"]):
+                proc = subprocess.run(launch + invalid, cwd=ws, env=env, text=True, capture_output=True)
+                self.assertEqual(proc.returncode, 2, proc.stderr)
+            # Hold admission while staging a stranded trial with the actual supervisor's process ID.
+            reg = registry.Phase1Registry(state / "registry/phase1_lucid_mnq.jsonl")
+            ledger = stats.TrialLedger(folder / "trials.jsonl")
+            ledger.seed_prior_trials(registry.PRIOR_MNQ_TRIALS)
+            with (state / ".locks/sweep_slot_0.lock").open("a") as gate:
+                fcntl.flock(gate, fcntl.LOCK_EX)
+                with subprocess.Popen(launch + args, cwd=ws, env=env, text=True, stdout=subprocess.PIPE,
+                                      stderr=subprocess.PIPE) as proc:
+                    try:
+                        reservation = reg.reserve(
+                            "interrupted validation", {"validation_sha256": digest},
+                            pack_id="probe", dataset_hashes={"fixture": digest}, code_version="a" * 40,
+                            delta_min=1., max_ruin_prob=.01, max_outlay=100., pack_ledger_path=ledger.path,
+                            owner_pid=proc.pid,
+                        )
+                        tid = ledger.preregister("deployment-fixture", "test", {}, digest, "a" * 40)
+                        reg.bind_trials(reservation["reservation_id"], ledger.path, [tid])
+                    finally:
+                        fcntl.flock(gate, fcntl.LOCK_UN)
+                    _, error = proc.communicate(timeout=60)
+            # The real rescore can read the selected deployment but cannot invent a completed study.
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("completed Phase 1 study", error)
+            self.assertFalse(reg.status()["open_reservations"])
+            terminal = json.loads(ledger.path.read_text().splitlines()[-1])
+            self.assertEqual((terminal["trial_id"], terminal["status"]), (tid, "FAILED"))
+            self.assertEqual(ledger.verify_chain(), terminal["entry_hash"])
 
 
 if __name__ == "__main__":

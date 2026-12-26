@@ -35,6 +35,7 @@ ARCHIVE_NAME = "post2023_archive_fixtures.json"
 DRIFT = STATE_ROOT / "inputs" / "drift_latest.json"
 PHYSICS = STATE_ROOT / "inputs" / "execution_physics.json"
 PHYSICS_SCHEMA = "execution_physics.v1"
+DEPLOYMENT_SCHEMA = "execution_physics.v2"
 PUBLIC_BATCH_SIZE = 30
 MAX_CLOCK_OFFSET_BOUND_MS = 50.0
 _ENTRY_DISPATCH_STAGES = ("barToSub", "watch", "recon", "total", "save", "brackets", "check", "enter")
@@ -61,6 +62,9 @@ _PHYSICS_TOP_KEYS = frozenset(
         "latency_ms",
     )
 )
+_LEGACY_COUNTS = ("total_booked_trades", "pre_v48_trades", "unverified_trades")
+_DEPLOYMENT_KEYS = (_PHYSICS_TOP_KEYS - {"generated_utc", "source_sha256", *_LEGACY_COUNTS}
+                    | {"deployment_mode", "deployment_id", "verified_rt_fee_n"})
 _STAT_KEYS = frozenset(("n", "mean", "p50", "p95"))
 _FORBIDDEN_PHYSICS_KEYS = frozenset({
     "pnl", "net", "profit", "win", "loss", "side", "price", "room", "equity", "ev", "balance", "cash", "floor",
@@ -548,13 +552,22 @@ def is_calibrated_build(bot, build):
     return min_ver is not None and num >= min_ver
 
 
+def _check_calibration_access(*, deployment=False):
+    research_horizon(dev_train=False)
+    if os.getenv("HARNESS_PRIVATE_EXAM") == "1":
+        raise PermissionError("Live calibration is unavailable during private exams")
+    if deployment != (os.getenv("HARNESS_DEPLOYMENT_VALIDATION") == "1"):
+        raise PermissionError("Deployment validation and historical inspection require separate operations")
+
+
 def read_live_calibration(path=None, min_required=30):
-    """Whether enough distinct, settled v48+ trades exist to calibrate slippage on live fills.
+    """Legacy host diagnostic. It cannot qualify a deployment.
 
     Deduplicates across synchronized accounts by (tradingDate, slot, signalBar) so identical
     signals across sibling accounts count once. Only explicit bot-qualified v48+ MATCHED+CONFIRMED
     fills count toward v48_distinct_trades.
     """
+    _check_calibration_access()
     path = DRIFT if path is None else path
     booked, v48, pre_v48 = set(), set(), set()
     for session in json.loads(Path(path).read_text(encoding="utf-8"))["sessions"]:
@@ -611,7 +624,7 @@ def _assert_outcome_blind(obj, trail=""):
                 or any(tok in low for tok in ("pnl", "profit", "win_rate", "winrate", "equity", "room", "balance", "price"))
                 or low in ("net", "win", "loss", "side", "ev", "stop", "target", "timed", "fpx")
             ):
-                raise ValueError(f"Forbidden outcome key in execution_physics.v1: {trail}{k}")
+                raise ValueError(f"Forbidden outcome key in execution physics: {trail}{k}")
             _assert_outcome_blind(v, f"{trail}{k}.")
     elif isinstance(obj, list):
         for i, item in enumerate(obj):
@@ -637,15 +650,51 @@ def _validate_stat_dict(stat, label_path):
 def _validate_execution_physics(doc, *, batch_size=PUBLIC_BATCH_SIZE):
     if not isinstance(doc, dict) or set(doc.keys()) != _PHYSICS_TOP_KEYS:
         raise ValueError("Invalid execution_physics.v1 top-level keys")
-    _assert_outcome_blind(doc)
     if doc["schema_version"] != PHYSICS_SCHEMA:
         raise ValueError(f"Expected {PHYSICS_SCHEMA}, got {doc['schema_version']!r}")
+    _validate_physics_statistics(doc, batch_size=batch_size, deployment=False)
+
+
+def _validate_deployment_physics(doc):
+    if not isinstance(doc, dict) or set(doc) != _DEPLOYMENT_KEYS or doc["schema_version"] != DEPLOYMENT_SCHEMA:
+        raise ValueError("Deployment requires a closed execution_physics.v2 snapshot")
+    if doc["deployment_mode"] not in ("broker_sim", "real_money"):
+        raise ValueError("Invalid deployment mode")
+    if not isinstance(doc["deployment_id"], str) or not re.fullmatch("[0-9a-f]{64}", doc["deployment_id"]):
+        raise ValueError("Invalid deployment identifier")
+    _validate_physics_statistics(doc, batch_size=PUBLIC_BATCH_SIZE, deployment=True)
+    n = doc["v48_distinct_trades"]
+    if (doc["min_required"], doc["min_slot_required"], doc["min_bucket_required"]) != (PUBLIC_BATCH_SIZE, 10, 10):
+        raise ValueError("Invalid deployment disclosure thresholds")
+    if set(doc["slot_strata"]) != set(_ALLOWED_SLOTS):
+        raise ValueError("Deployment snapshots require fixed slot keys")
+    for key in ("slot_strata", "size_strata"):
+        released = 0
+        for name, group in doc[key].items():
+            count = group["distinct_signals"]
+            if 0 < count < 10:
+                raise ValueError(f"Undersupported activity in {key}")
+            if key == "size_strata":
+                low, high = map(int, name.split("-"))
+                if not low * count <= group["total_contracts"] <= high * count:
+                    raise ValueError("Invalid or unsuppressed contract total")
+            released += count
+        if released > n or 0 < n - released < 10:
+            raise ValueError(f"Complementary suppression violated on {key} activity")
+    contributors = doc["verified_rt_fee_n"]
+    if contributors > n or 0 < contributors < 10 or (contributors == 0) != (doc["mean_verified_rt_fee_usd"] is None):
+        raise ValueError("Invalid verified fee disclosure")
+    for group in doc["latency_ms"].values():
+        if not group or any(stat["n"] < 10 for stat in group.values()):
+            raise ValueError("Undersupported latency disclosure")
+
+
+def _validate_physics_statistics(doc, *, batch_size, deployment):
+    _assert_outcome_blind(doc)
     if doc["status"] not in ("CALIBRATED", "UNCALIBRATED"):
         raise ValueError("Invalid calibration status")
-    for k in (
-        "v48_distinct_trades", "total_booked_trades", "pre_v48_trades", "unverified_trades",
-        "min_required", "min_slot_required", "min_bucket_required",
-    ):
+    counts = ("verified_rt_fee_n",) if deployment else _LEGACY_COUNTS
+    for k in ("v48_distinct_trades", "min_required", "min_slot_required", "min_bucket_required", *counts):
         v = doc[k]
         if isinstance(v, bool) or not isinstance(v, int) or v < 0:
             raise ValueError(f"Invalid integer field {k}")
@@ -688,7 +737,7 @@ def _validate_execution_physics(doc, *, batch_size=PUBLIC_BATCH_SIZE):
             raise ValueError(f"Slot contributor count exceeds distinct_signals for {sk}")
         if 0 < sv["entry_slip_ticks"]["n"] < min_slot or 0 < sv["exit_slip_ticks"]["n"] < min_slot:
             raise ValueError(f"Undersupported slot distribution leaked for {sk}")
-    if sum(sv["distinct_signals"] for sv in slots.values()) != n_pub:
+    if not deployment and sum(sv["distinct_signals"] for sv in slots.values()) != n_pub:
         raise ValueError("slot_strata distinct_signals sum disagrees with v48_distinct_trades")
     for metric in ("entry_slip_ticks", "exit_slip_ticks"):
         tot = legs["entry" if metric == "entry_slip_ticks" else "exit"]["n"]
@@ -743,6 +792,8 @@ def _validate_execution_physics(doc, *, batch_size=PUBLIC_BATCH_SIZE):
             _validate_stat_dict(fl[fk], f"latency_ms.fill_latency.{fk}")
         if fl["submit_to_fill"]["n"] != fl["bar_close_to_fill"]["n"] or fl["submit_to_fill"]["n"] > n_pub:
             raise ValueError("Inconsistent fill_latency sample counts")
+    if deployment:
+        return
     if n_pub == 0:
         if (
             doc["generated_utc"] is not None
@@ -886,6 +937,7 @@ def build_execution_physics(
     trading_mode=None,
 ):
     """Host/Slot-11 ONLY: build strictly outcome-blind execution_physics.v1 from cumulative drift JSON."""
+    _check_calibration_access()
     raw_bytes = Path(drift_path).read_bytes()
     payload = json.loads(raw_bytes.decode("utf-8"))
 
@@ -1196,7 +1248,8 @@ def write_execution_physics(
 
 
 def read_execution_physics(path=None, min_required=30, min_slot_required=10, min_bucket_required=10):
-    """Read validated outcome-blind execution_physics.v1 (research consumer entry point)."""
+    """Inspect a historical v1 aggregate. Only a deployment-bound v2 snapshot can price validation."""
+    _check_calibration_access()
     target = PHYSICS if path is None else Path(path)
     min_req = max(PUBLIC_BATCH_SIZE, int(min_required))
     min_slot = max(10, int(min_slot_required))
@@ -1205,7 +1258,7 @@ def read_execution_physics(path=None, min_required=30, min_slot_required=10, min
         return _canonical_empty_physics(
             min_required=min_req, min_slot_required=min_slot, min_bucket_required=min_bkt
         )
-    doc = json.loads(target.read_text(encoding="utf-8"))
+    doc = json.loads(target.read_text(encoding="utf-8"), object_pairs_hook=_unique_json_fields)
     _validate_execution_physics(doc, batch_size=PUBLIC_BATCH_SIZE)
     v48_count = int(doc["v48_distinct_trades"])
     req = max(min_req, int(doc["min_required"]))
@@ -1238,6 +1291,85 @@ def read_execution_physics(path=None, min_required=30, min_slot_required=10, min
             bv["entry_slip_ticks"] = dict(empty)
     _validate_execution_physics(doc, batch_size=PUBLIC_BATCH_SIZE)
     return doc
+
+
+def _unique_json_fields(pairs):
+    values = dict(pairs)
+    if len(values) != len(pairs):
+        raise ValueError("Duplicate execution evidence field")
+    return values
+
+
+def _deployment_provenance(receipt: bytes):
+    fields = {"candidate_commit", "registration_sha256", "locked_params", "execution_config", "max_units_per_slot",
+              "deployment_mode", "frozen_utc", "calibration_start_utc", "sources", "mode"}
+    doc = json.loads(receipt, object_pairs_hook=_unique_json_fields)
+    incumbent = isinstance(doc, dict) and doc.get("mode") == "incumbent"
+    if not incumbent:
+        fields.update(("pack_id", "strategy_sha256", "eval_mode"))
+    if not isinstance(doc, dict) or set(doc) != fields or doc["deployment_mode"] not in ("broker_sim", "real_money"):
+        raise ValueError("Invalid deployment provenance")
+    for key, length in (("candidate_commit", 40), ("registration_sha256", 64)):
+        if not isinstance(doc[key], str) or not re.fullmatch(rf"[0-9a-f]{{{length}}}", doc[key]):
+            raise ValueError(f"Invalid {key}")
+    units = doc["max_units_per_slot"]
+    if incumbent:
+        if doc["locked_params"] or doc["execution_config"] != dict(modify_native_events=False, max_fills_per_day=0, fill_sleeves=[]):
+            raise ValueError("Incumbent receipt cannot override strategy settings")
+    elif (not isinstance(doc["pack_id"], str) or not re.fullmatch(r"[A-Za-z0-9_-]+", doc["pack_id"])
+          or not isinstance(doc["strategy_sha256"], str) or not re.fullmatch("[0-9a-f]{64}", doc["strategy_sha256"])
+          or doc["mode"] not in ("standalone", "composite")
+          or doc["eval_mode"] not in ("same", "incumbent_v48", "challenger_eval_only")):
+        raise ValueError("Invalid candidate binding")
+    if (not isinstance(doc["locked_params"], dict) or not isinstance(doc["execution_config"], dict)
+            or not doc["execution_config"] or type(units) is not int or not 1 <= units <= 40):
+        raise ValueError("Invalid deployment settings")
+    json.dumps(doc, allow_nan=False)
+    for key in ("frozen_utc", "calibration_start_utc"):
+        if not isinstance(doc[key], str) or not re.fullmatch(
+            r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|\+00:00)", doc[key]
+        ):
+            raise ValueError(f"Invalid {key}")
+    if datetime.fromisoformat(doc["calibration_start_utc"]) < datetime.fromisoformat(doc["frozen_utc"]):
+        raise ValueError("Calibration predates the candidate freeze")
+    if not isinstance(doc["sources"], list) or not doc["sources"]:
+        raise ValueError("Missing deployment sources")
+    sources = set()
+    for source in doc["sources"]:
+        if (not isinstance(source, dict) or set(source) != {"firm", "alias", "bot", "build"}
+                or not all(isinstance(v, str) and v == v.strip() and re.fullmatch(r"[A-Za-z0-9_.+ /:@-]{1,96}", v)
+                           for v in source.values())
+                or not is_calibrated_build(source["bot"], source["build"])):
+            raise ValueError("Invalid deployment source")
+        sources.add(tuple(sorted(source.items())))
+    if len(sources) != len(doc["sources"]):
+        raise ValueError("Duplicate deployment source")
+    return doc
+
+
+def _read_deployment_profile(snapshot: Path, expected_sha256: str, receipt: bytes):
+    """Read exactly the bytes pinned at publication, for the registered deployment rescore only."""
+    _check_calibration_access(deployment=True)
+    snapshot = Path(snapshot)
+    if snapshot.is_symlink() or not snapshot.is_file():
+        raise ValueError("Missing or invalid deployment snapshot")
+    payload = snapshot.read_bytes()
+    if hashlib.sha256(payload).hexdigest() != expected_sha256:
+        raise ValueError("Deployment snapshot SHA-256 mismatch")
+    doc = json.loads(payload, object_pairs_hook=_unique_json_fields)
+    _validate_deployment_physics(doc)
+    provenance = _deployment_provenance(receipt)
+    if (doc["deployment_mode"] != provenance["deployment_mode"]
+            or doc["deployment_id"] != hashlib.sha256(receipt).hexdigest()):
+        raise ValueError("Deployment mode or provenance mismatch")
+    if doc["status"] != "CALIBRATED" or not doc["verified_rt_fee_n"] or not doc["leg_slippage_ticks"]["exit"]["n"]:
+        raise ValueError("Deployment requires 30 qualified signals, verified fees and pooled exit slippage")
+    entries = {tier: max(0, math.ceil(group["entry_slip_ticks"]["mean"]))
+               for tier, group in doc["size_strata"].items() if group["entry_slip_ticks"]["n"]}
+    if not entries:
+        raise ValueError("Missing verified deployment entry slippage")
+    return {"rt_fee": float(doc["mean_verified_rt_fee_usd"]), "entry_ticks": entries,
+            "exit_ticks": max(0, math.ceil(doc["leg_slippage_ticks"]["exit"]["mean"]))}
 
 
 def _finite_float(value):

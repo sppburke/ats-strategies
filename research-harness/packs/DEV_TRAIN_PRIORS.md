@@ -4,6 +4,10 @@
 
 **Historical trial accounting.** F11 is `PARTIAL/OPEN_TRIALS` with 63 preregistered, 21 completed and 42 open. Preserve that status until independent reconciliation. F02 retains its historical ledger format and separate unlogged search evidence. Its rows do not establish prospective preregistration.
 
+## Additional context
+
+Use `context.load_minute_context(grid, name, columns)` for `vix_1m.price` at the stamped minute and `daily_breadth_vol_context` fields such as `ret_spy`, `spread_qqq_spy`, `eod_vxtlt` and `diff_vxtlt`. The daily values become available on the next regular session at minute 931, never overnight. Preserve gaps. VXTLT is separate from VIXTLT. TYVIX ends in May 2020. COR1M starts in March 2022. Its later availability cannot change the frozen strategy. Use only verified finite inputs for this pass and test truncation for every sleeve and side. Deployment evidence stays hidden.
+
 ## 0. How Our Live Alpha Works (Verified Pre-2022 Alpha Anatomy)
 
 Evidence: every stock trade on 2011-2018 NQ ("11-18") and 2020-2021 MNQ, unadjusted and back-adjusted ("20-21 u / nt"). Results are 1 micro, in R of the trade's own stop, after 1 tick per market leg and $1 round trip (2011-2018 costs rescaled to a 195-point yardstick). Full tables: `sr_a01_alpha_anatomy_pre2022/ALPHA_ANATOMY.md` (strictly `<= 2021-12-31`, `2022–2023` unopened).

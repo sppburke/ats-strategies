@@ -11,7 +11,8 @@ map="${ATS_TELEMETRY_PULL_MAP:-$ATS_TELEMETRY_DIR/pull_map.tsv}"
 snapshots="$ATS_TELEMETRY_DIR/snapshots"
 name='[A-Za-z][A-Za-z0-9_-]{0,62}'
 row="^($name)"$'\t'"(lucid|boxcar|mffu|fundednext)"$'\t'"($name)"$'\t'
-row+='(FastEval50K|FastFunded50K|FastEval50K_MFFU|FastFunded50K_MFFU)$'
+row+='(FastEval50K|FastFunded50K|FastEval50K_MFFU|FastFunded50K_MFFU)'
+row+="("$'\t'"(broker_sim|real_money))?$"
 
 # Print one guarded log. Exit 65 when the reply is refused, otherwise the SSH or remote exit code.
 fetch() {
@@ -189,6 +190,7 @@ for i in "${!rows[@]}"; do
         continue
     fi
     target=${BASH_REMATCH[1]} firm=${BASH_REMATCH[2]} alias=${BASH_REMATCH[3]} bot=${BASH_REMATCH[4]}
+    mode=${BASH_REMATCH[6]}
     # Two hosts must never take turns overwriting one snapshot.
     if [[ -n "${seen[$alias/$bot]:-}" ]]; then
         printf '{"error":"duplicate alias and bot","row":%d}\n' "$((i + 1))"
@@ -210,7 +212,9 @@ for i in "${!rows[@]}"; do
     fi
     # An earlier snapshot is still local evidence while the host is unreachable.
     if [[ -f "$snapshot" ]]; then
-        python3 -B ingest.py --strategy-log "$snapshot" --firm "$firm" --alias "$alias" --bot "$bot" --json || errors=1
+        args=(--strategy-log "$snapshot" --firm "$firm" --alias "$alias" --bot "$bot")
+        [[ -z "$mode" ]] || args+=(--trading-mode "$mode")
+        python3 -B ingest.py "${args[@]}" --json || errors=1
     fi
 done
 exit "$errors"

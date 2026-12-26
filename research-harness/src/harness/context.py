@@ -31,6 +31,16 @@ from . import data, datasets
 TZ_ET = ZoneInfo("America/New_York")
 TZ_CT = data.CHICAGO
 
+HUB_STOCKS = ("SPY", "QQQ", "XLK", "SMH", "SOXX", "IWM", "RSP", "HYG", "TLT")
+HUB_SPREADS = (("QQQ", "SPY"), ("SMH", "QQQ"), ("XLK", "RSP"), ("HYG", "TLT"), ("IWM", "SPY"))
+HUB_INDICES = ("VXTLT", "TYVIX", "COR1M", "COR3M", "TNX", "OVX", "GVZ", "RVX")
+HUB_DAILY = datasets.HUB_DAILY
+HUB_FIELDS = (
+    *(f"ret_{s.lower()}" for s in HUB_STOCKS),
+    *(f"spread_{a.lower()}_{b.lower()}" for a, b in HUB_SPREADS),
+    *(f"{prefix}_{s.lower()}" for s in HUB_INDICES for prefix in ("eod", "diff")),
+)
+
 # Minute-context feed specifications: (filename, time_col, timezone, bar_open_shift_min, default_cols)
 MINUTE_CONTEXT_SPECS: dict[str, tuple[str, str, str, int, tuple[str, ...]]] = {
     "cross_zn_1m": ("cross_zn_1m.parquet", "time", "CT", 0, ("open", "high", "low", "close", "volume")),
@@ -51,6 +61,9 @@ MINUTE_CONTEXT_SPECS: dict[str, tuple[str, str, str, int, tuple[str, ...]]] = {
     "qqq_ohlcv_1m": ("qqq_ohlcv_1m.parquet", "timestamp", "ET", 1, ("open", "high", "low", "close", "volume", "vwap")),
     "vxn_1m": ("vxn_1m.parquet", "timestamp", "ET", 0, ("price",)),
     "vvix_1m": ("vvix_1m.parquet", "timestamp", "ET", 0, ("price",)),
+    "vix_1m": ("vix_1m.parquet", "timestamp", "ET", 0, ("price",)),
+    # An evening publication misses the overnight open. Expose it only on the next cash session's bars.
+    HUB_DAILY: (f"{HUB_DAILY}.parquet", "available_et", "ET", 1, HUB_FIELDS),
 }
 
 
@@ -197,11 +210,34 @@ def check_context_bounds(path: Path, horizon: tuple[str, str]) -> None:
         data.check_parquet_bounds(path, horizon, date_col="date")
         return
     time_col, zone, shift = _minute_spec(path)
+    horizon = datasets.context_horizon(path.stem, horizon)
     pre2019 = path.name == _PRE2019_FILE
     data.check_parquet_bounds(
         path, _PRE2019_LIMIT if pre2019 else horizon, date_col="trade_date" if pre2019 else "date",
         time_col=time_col, source_zone=TZ_ET if zone == "ET" else TZ_CT, timestamp_mode="open" if shift else "close",
     )
+
+
+def check_hub_clock(df: pd.DataFrame, name: str) -> None:
+    """Verify exact Eastern snapshots and the single allowed publication date on the pinned cash calendar."""
+    if name not in datasets.HUB_CONTEXT:
+        return
+    stamp = df[MINUTE_CONTEXT_SPECS[name][1]]
+    if stamp.dt.tz is not None or stamp.isna().any() or stamp.duplicated().any():
+        raise ValueError(f"{name}: expected unique naive Eastern timestamps")
+    dates = stamp.dt.normalize()
+    if not (dates.dt.strftime("%Y-%m-%d") == df["date"]).all():
+        raise ValueError(f"{name}: timestamp and date disagree")
+    cal = data.load_calendar("us_equities_nyse")
+    opened = dates + pd.Timedelta(minutes=cal.open_minute_of_day())
+    if name == "vix_1m":
+        end = opened + pd.Timedelta(minutes=cal.regular_session_length_min)
+        if not (stamp.between(opened, end) & (stamp == stamp.dt.floor("min"))).all():
+            raise ValueError("VIX requires exact minute snapshots from 09:30 through 16:00 ET")
+    else:
+        prior = np.busday_offset(dates.to_numpy(dtype="datetime64[D]"), -1, holidays=sorted(cal.full_holidays))
+        if not (stamp == opened).all() or not np.array_equal(df["prior_hub_eod_date"], prior.astype(str)):
+            raise ValueError("Expected the previous cash session's report at the next regular open")
 
 
 def extract_pass1_context() -> dict[str, str]:
@@ -222,6 +258,7 @@ def extract_pass1_context() -> dict[str, str]:
             _check_daily_publication(df, path)
         else:
             column, zone, shift = _minute_spec(path)
+            check_hub_clock(df, path.stem)
             closed = _to_naive_ct_bar_close(df[column], zone, shift)
             days = data._closed_local_trading_days(closed, data.load_calendar("cme_equity_index"))
             keep &= closed.notna() & (days <= np.datetime64(limit, "D").astype(np.int64))
@@ -249,6 +286,8 @@ def load_minute_context(
         raise ValueError(f"Unknown minute context {name!r}; expected one of {sorted(MINUTE_CONTEXT_SPECS)}")
     fname, time_col, tz_name, shift_min, default_cols = MINUTE_CONTEXT_SPECS[name]
     cols = tuple(default_cols) if columns is None else tuple(columns)
+    if name in datasets.HUB_CONTEXT and not set(cols).issubset(default_cols):
+        raise ValueError(f"Unknown {name} columns: {cols}")
     root = context_root(dev_train=dev_train, dev_only=dev_only, context_dir=context_dir)
     path = root / fname
     if not path.is_file():
@@ -256,9 +295,12 @@ def load_minute_context(
 
     horizon = data.research_horizon(dev_train=dev_train, dev_only=dev_only)
     check_context_bounds(path, horizon)
-    read_cols = sorted({time_col, "date", *cols})
-    df = pd.read_parquet(path, columns=read_cols)
-    _enforce_date_cutoff(df["date"], str(path), horizon[0])
+    read_cols = {time_col, "date", *cols}
+    if name == HUB_DAILY:
+        read_cols.add("prior_hub_eod_date")
+    df = pd.read_parquet(path, columns=sorted(read_cols))
+    _enforce_date_cutoff(df["date"], str(path), datasets.context_horizon(name, horizon)[0])
+    check_hub_clock(df, name)
 
     closed_ct = _to_naive_ct_bar_close(df[time_col], tz_name, shift_min)
     valid_ts = closed_ct.notna().to_numpy()
@@ -286,7 +328,10 @@ def load_minute_context(
     for col in cols:
         arr = np.full(grid.C.shape, np.nan, dtype=np.float64)
         vals = src_valid[col].to_numpy(dtype=np.float64)[in_bounds]
-        arr[rows, m_cols] = vals
+        if name == HUB_DAILY:
+            arr[rows, 931:] = vals[:, None]
+        else:
+            arr[rows, m_cols] = vals
         # Propagate BarGrid NaN-truncation so verify_causality_suite catches intraday context peeking.
         arr[~finite_mask] = np.nan
         out[col] = arr

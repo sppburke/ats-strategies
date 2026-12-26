@@ -13,6 +13,7 @@ MASK = "[redacted]"
 MARKER = "TELEMETRY_V1 "
 SCHEMA = "telemetry.v1"
 SLOTS = ("VORB", "VBreak2", "Night", "Drill")
+GENERIC_SLOT = re.compile(r"GEN_[1-9][0-9]*")
 SIDES = ("LONG", "SHORT")
 TRADING_MODES = ("broker_sim", "real_money")
 EXITS = ("StopLoss", "ProfitTarget", "FPX", "NewsFlatten", "SessionClose")
@@ -424,7 +425,9 @@ def validate(event, *, legacy=False):
             continue
         if key in clean:
             continue
-        if key in ENUM and kind in WIRE and val not in ENUM[key]:
+        if key in ENUM and kind in WIRE and val not in ENUM[key] and not (
+            key == "slot" and isinstance(val, str) and GENERIC_SLOT.fullmatch(val)
+        ):
             raise ValueError("unknown enumeration")
         if key in BOOLS:
             if not isinstance(val, bool):
@@ -457,7 +460,7 @@ def validate(event, *, legacy=False):
             if (
                 not measured
                 or not measured <= FILL_LATENCY_FIELDS
-                or clean.get("slot") not in SLOTS
+                or clean.get("slot") not in SLOTS and not GENERIC_SLOT.fullmatch(clean.get("slot") or "")
                 or ("submitToFillMs" not in clean and "barCloseToFillMs" not in clean)
             ):
                 raise ValueError("inconsistent timing")
@@ -478,16 +481,18 @@ def parse_wire(line, context):
     if name not in WIRE:
         raise ValueError("missing wire fields")
     optional = OPTIONAL_WIRE.get(name, set())
-    if (
-        context.get("tradingMode") is not None
-        and data.get("tradingMode") is not None
-        and data["tradingMode"] != context["tradingMode"]
-    ):
-        raise ValueError("conflicting tradingMode")
+    if data.get("tradingMode") is not None and data["tradingMode"] not in TRADING_MODES:
+        raise ValueError("invalid tradingMode")
+    if context.get("tradingMode") is not None:
+        for key in ("tradingMode", "firm", "alias", "bot", "build"):
+            if data.get(key) is not None and context.get(key) is not None and data[key] != context[key]:
+                raise ValueError("conflicting source identity")
     merged = {
-        **{k: context.get(k) for k in ("alias", "firm", "tradingMode") if context.get(k) is not None},
         **data,
         "firm": context.get("firm"),
+        "alias": data.get("alias", context.get("alias")),
+        # A wire claim alone cannot establish the execution venue.
+        "tradingMode": context.get("tradingMode"),
         "event": name,
     }
     if any(key not in merged for key in WIRE[name] if key not in optional):

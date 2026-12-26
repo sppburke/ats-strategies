@@ -1,10 +1,11 @@
 """Synthetic Phase 1 fill limits and simultaneous-account exposure."""
 
 import unittest
+from types import SimpleNamespace
 
 import numpy as np
 
-from harness import fleet_sim as fleet
+from harness import fleet_sim as fleet, lucid_bridge as lucid
 from test_fleet_sim import Bars, policy
 
 
@@ -19,6 +20,131 @@ def _tables(bars, evaluation, funded=None, *, stop_first=True, **limits):
     ev = fleet.precompute_generic_eval_outcomes(*inputs(evaluation), stop_first=stop_first, **limits)
     args = inputs(evaluation if funded is None else funded)
     return (*args[5:8], fleet.precompute_generic_funded_paths(*args, stop_first=stop_first), ev)
+
+
+class DeploymentPricingCases:
+    """Shared by the deployment-validation integration suite."""
+
+    @staticmethod
+    def _pricing_grid(bars):
+        return SimpleNamespace(O=bars.bars[0], H=bars.bars[1], L=bars.bars[2], C=bars.bars[3],
+                               days=bars.A, session_end=bars.end)
+
+    def _price(self, bars, rows, scenario, p, **limits):
+        grid = self._pricing_grid(bars)
+        tape = lucid.build_phase1_tape(grid, bars.A, np.array(rows), mode="standalone")
+        return bars.A, *lucid.price_roles(
+            grid, bars.A, None, tape, scenario, p, eval_mode="same",
+            strategy_fn=SimpleNamespace(**limits), warmup_end_date="2020-01-01",
+        )
+
+    @staticmethod
+    def _costs(cap, *, low_only=False):
+        entries = {"1-5": 1} if low_only else {"1-5": 1, "6-19": 3, "20-40": 5}
+        profile = dict(rt_fee=1.50, entry_ticks=entries, exit_ticks=2)
+        return lucid.deployment_cost_scenarios(profile, max_units_per_slot=cap)["base"]
+
+    def test_simultaneous_mixed_tiers_and_exact_legacy_results(self):
+        for continuing in (False, True):
+            last = 2 if continuing else 1
+            bars = Bars(last + 1)
+            seq = np.arange(last + 1)
+            bars.bar(0, 10)
+            bars.bar(0, 11, high=10500.)
+            # Slot 0 passes on 4 or 5 units. Only slot 1 has funds to launch next.
+            rows = [(0, 10, 1, 1, 760, 0, 11)]
+            if continuing:
+                # Positive evaluation cash, unchanged room, too wide for funded.
+                bars.bar(1, 10)
+                bars.bar(1, 11, high=10005.)
+                bars.bars[3, 1, 11] = 10005.
+                rows.append((1, 10, 1, 1, 1000, 0, 11))
+            bars.bar(last, 10)
+            bars.bar(last, 11)
+            for cap, stop, evaluation, funded, ticks in (
+                (4, 760, 4, 1, 1), (5, 760, 5, 1, 3),
+                (40, 220, 18, 1, 3), (40, 210, 19, 1, 5),
+                (40, 105, 38, 2, 5), (40, 102, 39, 2, None),
+            ):
+                with self.subTest(continuing=continuing, total=evaluation + funded):
+                    events = rows + [(last, 10, 1, 1, stop, 0, 11)]
+                    p = policy(n_slots=5, stagger=1, opening_wallet=312.20, real_rt_fee=1.50)
+                    args = self._price(bars, events, self._costs(cap), p)
+                    if ticks is None:
+                        with self.assertRaisesRegex(ValueError, "exceeds 40"):
+                            fleet.simulate_fleet_batch(seq[None, :], *args, check_hedging=True)
+                        continue
+                    row = fleet.simulate_fleet_path(seq, *args, check_hedging=True)
+                    self.assertEqual(row.eval_passes, 1)
+                    self.assertEqual(row.retained_account_equity, -funded * (1.50 + 0.50 * (ticks + 2)))
+                    low = self._price(bars, events, self._costs(cap, low_only=True), p)
+                    if evaluation + funded == 5:
+                        np.testing.assert_array_equal(row, fleet.simulate_fleet_batch(
+                            seq[None, :], *low, check_hedging=True)[0])
+                    else:
+                        with self.assertRaisesRegex(ValueError, "Missing measured entry tier"):
+                            fleet.simulate_fleet_path(seq, *low)
+
+            p = policy(n_slots=5, stagger=1, opening_wallet=312.20)
+            events = rows + [(last, 10, 1, 1, 105, 0, 11)]
+            legacy = self._price(bars, events, lucid.SCENARIOS["base"], p)
+            row = fleet.simulate_fleet_path(seq, *legacy, check_hedging=True)
+            expected = dict(net_after_tax_cash=-312.20, total_eval_fees=312.20, zero_payouts=1.,
+                            unused_payout_tickets=5., retained_account_equity=-2., eval_passes=1.,
+                            funded_sessions=float(last))
+            frozen = np.array([expected.get(field, 0.) for field in fleet.FLEET_COLUMNS])
+            self.assertEqual(np.asarray(row).tobytes(), frozen.tobytes())
+            zero = self._price(bars, events, dict(lucid.SCENARIOS["base"], tier_ticks=[0] * 4), p)
+            np.testing.assert_array_equal(row, fleet.simulate_fleet_path(seq, *zero, check_hedging=True))
+
+    def test_mixed_roles_group_same_native_slot_only_and_check_opposing_exposure(self):
+        bars = Bars(2)
+        bars.bar(0, 10)
+        bars.bar(0, 11, high=10500.)
+        for m in (1109, 1110, 1290, 1291):
+            bars.bar(1, m)
+        grid = self._pricing_grid(bars)
+        first = (0, 10, 1, 1, 760, 0, 11)
+        native = np.array([(1, 1109, 3, 1, 0, 0, 33.25)])
+        stock = lucid._assemble_tape(2, native, None)
+        p = policy(n_slots=5, stagger=1, opening_wallet=312.20, real_rt_fee=1.50)
+
+        def replay(challenger, low_only=True):
+            args = lucid.price_roles(
+                grid, bars.A, stock, challenger, self._costs(5, low_only=low_only), p,
+                eval_mode="challenger_eval_only", strategy_fn=None, warmup_end_date="2020-01-01",
+            )
+            return fleet.simulate_fleet_path(np.arange(2), bars.A, *args, check_hedging=True)
+
+        # VBreak2 reaches 3 funded + 5 evaluation contracts. Generic code 3
+        # at the same minute is a separate signal and remains in the first tier.
+        common = lucid._assemble_tape(2, native, np.array([first]))
+        with self.assertRaisesRegex(ValueError, "Missing measured entry tier"):
+            replay(common)
+        self.assertEqual(replay(common, False).retained_account_equity, -12.)
+        for side in (1, -1):
+            distinct = lucid._assemble_tape(2, None, np.array([first, (1, 1109, 3, side, 760, 0, 1291)]))
+            if side == 1:
+                self.assertEqual(replay(distinct).retained_account_equity, -9.)
+            else:
+                with self.assertRaises(fleet.OpposingExposureError):
+                    replay(distinct)
+
+    def test_measured_anchor_pooled_exit_and_subsequent_fill_eligibility(self):
+        bars = Bars()
+        p = policy(n_slots=5, start_funded=True, real_rt_fee=1.50)
+        rows = [(0, 10, 1, 1, 40, 4, 13), (0, 11, 1, 1, 40, 4, 12)]
+        for m in (10, 13):
+            bars.bar(0, m)
+        bars.bar(0, 12, high=10002.)
+        costs = self._costs(1, low_only=True)
+        # One tick of entry moves the target to 10001.25. Touch alone cannot
+        # free the account. Each target hit earns (4-2)*$0.50 minus the fee.
+        for high, cap, equity in ((10001.25, 0, -2.50), (10001.50, 0, -5.), (10001.50, 1, -2.50)):
+            bars.bar(0, 11, high=high)
+            args = self._price(bars, rows, costs, p, max_fills_per_day=cap)
+            row = fleet.simulate_fleet_path(np.array([0]), *args, check_hedging=True)
+            self.assertEqual(row.retained_account_equity, equity)
 
 
 class NativeBracketTests(unittest.TestCase):

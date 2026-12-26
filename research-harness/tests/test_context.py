@@ -3,17 +3,23 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+import json
 import os
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from unittest import mock
 
 import numpy as np
 import pandas as pd
+import pyarrow.parquet as pq
 
 from harness import context, data, datasets, instruments, lucid_bridge
 from harness.optimizer import GENERIC_EVENT_COLUMNS
+
+sys.path.insert(0, str(data.ROOT / "scripts"))
+import build_hub_context_extras as extras
 
 
 def _make_grid(dates: list[str], fill_minutes: tuple[int, ...] = (930, 931, 932, 933)) -> data.BarGrid:
@@ -172,7 +178,9 @@ class ContextLayerTests(unittest.TestCase):
                 "prior_sofr_eod_date": ["2021-12-28", None, "2021-12-30"],
             })
             daily.to_parquet(src / "daily_context.parquet", index=False)
-            for filename, time_col, zone, shift, _ in context.MINUTE_CONTEXT_SPECS.values():
+            # Hub layers enforce their own clocks. Their actual builder is exercised below.
+            legacy = {k: v for k, v in context.MINUTE_CONTEXT_SPECS.items() if k not in ("vix_1m", context.HUB_DAILY)}
+            for filename, time_col, zone, shift, _ in legacy.values():
                 ct = pd.to_datetime(["2021-12-30 08:31", "2021-12-31 08:31",
                                      "2021-12-31 17:01", "2022-01-03 08:31"])
                 times = ct + pd.Timedelta(minutes=(60 if zone == "ET" else 0) - shift)
@@ -202,7 +210,7 @@ class ContextLayerTests(unittest.TestCase):
                 self.assertFalse(any(p.is_relative_to(src) for p in paths))
                 pd.testing.assert_frame_equal(context.load_daily_context(grid), daily.iloc[:2])
                 self.assertEqual(context.load_pre2019_nq_grid().dates, ["2018-06-15"])
-                for name, (filename, *_) in context.MINUTE_CONTEXT_SPECS.items():
+                for name, (filename, *_) in legacy.items():
                     with self.subTest(name=name):
                         staged = pd.read_parquet(dst / filename)
                         pd.testing.assert_frame_equal(staged, pd.read_parquet(src / filename).iloc[:2])
@@ -374,6 +382,211 @@ class ContextLayerTests(unittest.TestCase):
             bad.to_parquet(tmp / "nq_pre2019_ohlcv_1m.parquet", index=False)
             with self.assertRaises(data.QuarantineError):
                 context.load_pre2019_nq_grid(context_dir=tmp)
+
+
+class TestHubContextExtras(unittest.TestCase):
+    dates = ["2021-12-27", "2021-12-28", "2021-12-29", "2021-12-30"]
+
+    def setUp(self):
+        base = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.hub = base / "hub"
+        self.state = base / "state"
+        self.state.mkdir()
+        self.enterContext(mock.patch.object(data, "MARKET_DATA_HUB", self.hub))
+        self.enterContext(mock.patch.object(data, "STATE_ROOT", self.state))
+        self.disk = self.enterContext(mock.patch.object(extras.shutil, "disk_usage"))
+        self.disk.return_value.free = 255 * 2**30
+        self.broad = datasets.context_dir(dev_train=False)
+        self.broad.mkdir(parents=True)
+        self.original = self.broad / "daily_context.parquet"
+        pd.DataFrame({"date": ["2024-01-02"], "eod_vixtlt": [np.nan]}).to_parquet(self.original, index=False)
+        _write_manifest(self.broad, [self.original])
+        self.grid = _make_grid(self.dates, fill_minutes=(1, 930, 931, 932, 933, 1320))
+        self.sources = {}
+        for year, days in {
+            2019: ["2019-01-02"], 2020: ["2020-05-15", "2020-05-18"],
+            2021: ["2021-12-22", "2021-12-23", *self.dates, "2021-12-31"],
+            2022: ["2022-01-03", "2022-03-18"], 2023: ["2023-01-03", "2023-12-29"],
+        }.items():
+            vix = self.hub / f"thetadata-gdrive/index/price_1m/symbol=VIX/year={year}/y{year}.parquet"
+            vix.parent.mkdir(parents=True)
+            self.sources[year, "vix"] = vix
+            stamps = [f"{d} {t}" for d in days for t in ("09:30", "09:31", "09:32", "09:33", "16:00")]
+            pd.DataFrame({"symbol": "VIX", "timestamp": pd.to_datetime(stamps),
+                          "price": [17., 18., 19., 0., 20.] * len(days)}).to_parquet(vix, index=False)
+            for family, symbols in (("index_eod_all", ("VXTLT", "VIXTLT", "TYVIX", "COR1M")),
+                                    ("stock_eod", context.HUB_STOCKS)):
+                path = self.hub / f"thetadata/bundles/{family}/year={year}/bundle.parquet"
+                self.sources[year, family] = path
+                path.parent.mkdir(parents=True)
+                rows = []
+                for j, symbol in enumerate(symbols):
+                    for i, day in enumerate(days):
+                        if ((symbol == "TYVIX" and day != "2020-05-15")
+                                or (symbol == "COR1M" and day < "2022-03-18")
+                                or (symbol == "SPY" and day == "2021-12-27")):
+                            continue
+                        rows.append((symbol, pd.Timestamp(day + " 19:03:17.375"), pd.Timestamp(day + " 16:59:38"),
+                                     float(100 + 10 * j + i)))
+                pd.DataFrame(rows, columns=["symbol", "created", "last_trade", "close"]).to_parquet(
+                    path, index=False, row_group_size=2)
+
+    def test_repeatable_staging_and_cash_session_alignment(self):
+        original = self.original.read_bytes()
+        receipt = extras.build()
+        self.assertEqual(receipt, extras.build())
+        self.assertEqual(receipt, json.loads((self.state / "data/hub_context_extras.json").read_text()))
+        self.assertEqual(len(receipt["sources"]), 15)
+        for path in self.sources.values():
+            self.assertEqual(receipt["sources"][str(path.relative_to(self.hub))], hashlib.sha256(path.read_bytes()).hexdigest())
+        self.assertEqual(self.original.read_bytes(), original)
+        self.assertEqual(len(receipt["outputs"]), 6)
+        first = datasets.verified_context_hashes(dev_train=True, pass1_only=True)
+        self.assertEqual(context.extract_pass1_context(), first)
+        full = datasets.verified_context_hashes(dev_train=True)
+        broad = datasets.verified_context_hashes(dev_train=False)
+        self.assertEqual(broad, {**full, self.original.name: hashlib.sha256(original).hexdigest()})
+        self.assertNotEqual(first, full)
+        for rel, output in receipt["outputs"].items():
+            path = self.state / "data" / rel
+            self.assertEqual(output["sha256"], hashlib.sha256(path.read_bytes()).hexdigest())
+            self.assertLessEqual(pd.read_parquet(path)["date"].max(), output["cutoff"])
+            if path.stem == context.HUB_DAILY:
+                first_cor = None if output["cutoff"] == "2021-12-31" else "2022-03-21"
+                self.assertEqual(output["coverage"]["eod_cor1m"]["first"], first_cor)
+        with context.development_only(pass1_only=True):
+            daily = pd.read_parquet(context.context_root() / f"{context.HUB_DAILY}.parquet")
+            self.assertEqual(list(daily.columns[3:]), list(context.HUB_FIELDS))
+            self.assertEqual(daily.set_index("date").at["2021-12-27", "prior_hub_eod_date"], "2021-12-23")
+            self.assertTrue(daily["eod_cor1m"].isna().all())
+            self.assertEqual(daily["eod_tyvix"].count(), 1)
+            self.assertEqual(daily.loc[daily["eod_tyvix"].notna(), "date"].item(), "2020-05-18")
+            self.assertNotIn("eod_vixtlt", daily)
+            vix = context.load_minute_context(self.grid, "vix_1m")["price"]
+            np.testing.assert_equal(vix[0, [1, 930, 931, 932, 933, 1320]], [np.nan, 17., 18., 19., np.nan, 20.])
+            values = context.load_minute_context(self.grid, context.HUB_DAILY)
+            for arr in values.values():
+                self.assertTrue(np.isnan(arr[:, :931]).all())
+                self.assertTrue(np.isnan(arr[~np.isfinite(self.grid.C)]).all())
+            self.assertEqual(values["eod_vxtlt"][0, 931], 101.)
+            self.assertEqual(values["diff_vxtlt"][0, 932], 1.)
+            self.assertAlmostEqual(values["ret_spy"][0, 931], np.log(101 / 100))
+            self.assertAlmostEqual(values["spread_qqq_spy"][0, 931], np.log(111 / 110) - np.log(101 / 100))
+            self.assertTrue(np.isnan(values["ret_spy"][1:3]).all())
+            self.assertTrue(np.isnan(values["spread_qqq_spy"][1:3]).all())
+        later = _make_grid(["2022-01-03", "2022-03-21", "2024-01-02"])
+        values = context.load_minute_context(later, context.HUB_DAILY, ["eod_cor1m", "eod_vxtlt"])
+        self.assertEqual(values["eod_vxtlt"][0, 931], 106.)
+        self.assertTrue(np.isfinite(values["eod_cor1m"][1, 931]))
+        self.assertTrue(np.isnan(values["eod_cor1m"][2]).all())
+
+    def test_broader_context_rejects_later_additions_before_payload(self):
+        extras.build()
+        for name, col in (("vix_1m", "timestamp"), (context.HUB_DAILY, "date"),
+                          (context.HUB_DAILY, "prior_hub_eod_date"), (context.HUB_DAILY, "available_et")):
+            with self.subTest(name=name, col=col):
+                path = self.broad / f"{name}.parquet"
+                good = path.read_bytes()
+                bad = pd.read_parquet(path)
+                bad.loc[bad.index[-1], col] = ("2024-01-02" if col.endswith("date")
+                                                else pd.Timestamp("2024-01-02 09:30"))
+                bad.to_parquet(path, index=False)
+                _write_manifest(self.broad, list(self.broad.glob("*.parquet")))
+                with mock.patch.object(pd, "read_parquet", side_effect=AssertionError("payload read")):
+                    with self.assertRaises(data.QuarantineError):
+                        datasets.verified_context_hashes(dev_train=False)
+                    with self.assertRaises(data.QuarantineError):
+                        context.load_minute_context(self.grid, name)
+                path.write_bytes(good)
+
+    def test_source_and_publication_guards(self):
+        self.disk.return_value.free -= 1
+        with self.assertRaisesRegex(RuntimeError, "255 GiB"):
+            extras.build()
+        self.disk.return_value.free += 1
+        with context.development_only(), self.assertRaises(PermissionError):
+            extras.build()
+        for stamp, error in (("2024-01-02 09:30", data.QuarantineError), ("2023-01-03 09:30:01", ValueError)):
+            pd.DataFrame({"symbol": ["VIX"], "timestamp": [pd.Timestamp(stamp)], "price": [1.]}).to_parquet(
+                self.sources[2023, "vix"], index=False)
+            with self.assertRaises(error):
+                extras.build()
+        self.assertEqual(list(datasets.verified_context_hashes(dev_train=False)), [self.original.name])
+        source = self.sources[2019, "stock_eod"]
+        df = pq.ParquetFile(source).read().to_pandas()
+        df.loc[0, "created"] = pd.Timestamp("2019-01-02 15:30")
+        df.to_parquet(source, index=False)
+        with self.assertRaisesRegex(ValueError, "publication"):
+            extras.build()
+
+    def test_reader_refuses_tampered_release_clocks(self):
+        extras.build()
+        path = self.broad / f"{context.HUB_DAILY}.parquet"
+        original = pd.read_parquet(path)
+        for col, value in (("prior_hub_eod_date", "2019-01-03"),
+                           ("available_et", pd.Timestamp("2019-01-03 09:29"))):
+            changed = original.copy()
+            changed.loc[0, col] = value
+            changed.to_parquet(path, index=False)
+            with self.subTest(col=col), self.assertRaisesRegex(ValueError, "next regular open"):
+                context.load_minute_context(self.grid, context.HUB_DAILY, ["ret_spy"])
+
+    def test_failed_manifest_install_restores_previous_verified_layers(self):
+        replace = os.replace
+
+        def fail_once(src, dst):
+            if dst == self.broad / "MANIFEST.sha256" and src.name == dst.name:
+                raise OSError("interrupted admission")
+            replace(src, dst)
+
+        def snapshot():
+            return {p: p.read_bytes() if p.is_file() else None for p in self.state.rglob("*")}
+
+        def check_rollback():
+            before = snapshot()
+            with mock.patch.object(os, "replace", side_effect=fail_once), self.assertRaisesRegex(OSError, "interrupted"):
+                extras.build()
+            self.assertEqual(snapshot(), before)
+            datasets.verified_context_hashes(dev_train=False)
+
+        check_rollback()
+        extras.build()
+        path = self.sources[2021, "vix"]
+        pd.DataFrame({"symbol": ["VIX"], "timestamp": [pd.Timestamp("2021-12-27 09:30")], "price": [5.]}).to_parquet(
+            path, index=False)
+        check_rollback()
+
+    def test_future_perturbation_and_truncation_each_sleeve_and_side(self):
+        extras.build()
+        mnq = instruments.load_instrument("MNQ")
+
+        def strategy(grid, instrument, params):
+            daily = context.load_minute_context(grid, context.HUB_DAILY, ["eod_vxtlt"])["eod_vxtlt"]
+            vix = context.load_minute_context(grid, "vix_1m")["price"]
+            events = []
+            for d, (sleeve, side) in enumerate(((1, -1), (1, 1), (2, -1), (2, 1))):
+                m = 932 if params.get("peek") == d else 931
+                if np.isfinite(daily[d, m] + vix[d, m]):
+                    events.append((d, 931, sleeve, side, int(vix[d, m]), int(daily[d, m]), 933))
+            return np.array(events, dtype=np.int64).reshape(-1, 7)
+
+        expected = strategy(self.grid, mnq, {})
+        self.assertEqual(len(expected), 4)
+        result = lucid_bridge.verify_causality_suite(self.grid, mnq, strategy, {})
+        self.assertGreaterEqual(result["perturbation_probes"], 5)
+        self.assertEqual(result["perturbation_probes"], result["nan_truncated_probes"])
+        for d in range(4):
+            with self.subTest(day=d), self.assertRaisesRegex(AssertionError, "Truncated-future"):
+                lucid_bridge.verify_causality_suite(self.grid, mnq, strategy, {"peek": d})
+        for family, clock, value in (("vix", "timestamp", "price"), ("index_eod_all", "created", "close")):
+            src = self.sources[2021, family]
+            frame = pq.ParquetFile(src).read().to_pandas()
+            frame.loc[frame[clock] > pd.Timestamp("2021-12-29 09:31"), value] *= 2
+            frame.to_parquet(src, index=False)
+        extras.build()
+        after = strategy(self.grid, mnq, {})
+        np.testing.assert_array_equal(after[:3], expected[:3])
+        self.assertTrue((after[3, 4:6] > expected[3, 4:6]).all())
 
 
 if __name__ == "__main__":

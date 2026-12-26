@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import stat
 import sys
 from contextlib import closing
@@ -22,6 +23,35 @@ MAX_SNAPSHOT = 32 * MAX_LINE
 BAD_DATA = (ValueError, TypeError, KeyError, OverflowError, RecursionError)
 FILL_IDENTITY = ("ts", "tradingDate", "firm", "alias", "bot", "slot", "entrySignal")
 FILL_MEASUREMENTS = tuple(sorted(schema.FILL_LATENCY_FIELDS.difference(FILL_IDENTITY)))
+PULL_LABEL = re.compile(r"[A-Za-z][A-Za-z0-9_-]{0,62}")
+PULL_BOT = re.compile(r"Fast(?:Eval|Funded)50K(?:_MFFU)?")
+
+
+def source_labels(path, *, pull=False, mode=None):
+    """Resolve labels for the audit and bar pull. A current map cannot attest archived trades."""
+    try:
+        lines = Path(path).read_bytes().split(b"\n")
+    except OSError:
+        return
+    for raw in lines:
+        if not raw.strip() or raw.lstrip().startswith(b"#"):
+            continue
+        try:
+            row = raw.decode("utf-8").split("\t")
+        except UnicodeError:
+            continue
+        if mode is not None and (len(row) != 5 or row[-1] != mode):
+            continue
+        if len(row) == 5 and row[-1] in schema.TRADING_MODES:
+            row.pop()
+        if len(row) != 4 or not all(row):
+            continue
+        if pull and not (
+            PULL_LABEL.fullmatch(row[0]) and row[1] in ("lucid", "boxcar", "mffu", "fundednext")
+            and PULL_LABEL.fullmatch(row[2]) and PULL_BOT.fullmatch(row[3])
+        ):
+            continue
+        yield row
 
 
 class Parser(argparse.ArgumentParser):
@@ -155,7 +185,12 @@ def snapshot_lines(stream, size):
             yield raw.decode("utf-8-sig")
 
 
-def _insert_event(db, event):
+def _insert_event(db, event, *, known_source=False):
+    if event["event"] == "trade_complete" and event.get("tradingMode"):
+        from drift_audit import deployment_for_trade
+
+        deployment_id = None if event.get("legacy") else deployment_for_trade(event)
+        return store.insert(db, event, deployment_id=deployment_id, known_source=known_source)
     if event["event"] == "exec_timing" and event.get("build") is None:
         fields = ("kind", "ts", "alias", "bot")
         if event["kind"] == "fill_latency":
@@ -354,7 +389,7 @@ def ingest_file(db, path, mode, context, result):
 
     def accept(event):
         nonlocal added, duplicates
-        if _insert_event(db, event):
+        if _insert_event(db, event, known_source=previous is not None):
             added += 1
         else:
             duplicates += 1
@@ -365,9 +400,23 @@ def ingest_file(db, path, mode, context, result):
         size = info.st_size
         db.execute("BEGIN IMMEDIATE")
         previous = db.execute(
-            "SELECT * FROM ingested_sources WHERE source_path_hash=? AND context_hash=?",
-            (path_hash, context_hash),
+            "SELECT * FROM ingested_sources WHERE source_path_hash=?", (path_hash,)
         ).fetchone()
+        if previous and previous["context_hash"] != context_hash:
+            # Adding a source attestation starts at the verified offset. Never replay that prefix
+            # under a new mode or allow an already classified source to switch modes in place.
+            prior = previous["context_hash"]
+            unclassified = {k: v for k, v in context.items() if k != "tradingMode"}
+            if mode == "strategy" and context.get("tradingMode"):
+                if prior != store.digest(store.canonical([mode, unclassified])):
+                    raise ValueError("conflicting source or trading mode")
+            else:
+                if mode == "strategy" and any(
+                    prior == store.digest(store.canonical([mode, {**context, "tradingMode": m}]))
+                    for m in schema.TRADING_MODES
+                ):
+                    raise ValueError("missing source trading mode")
+                previous = None
         checkpoint_offset = size
         held_back = []
         if mode == "strategy":
@@ -404,18 +453,18 @@ def ingest_file(db, path, mode, context, result):
     result["duplicates"] += duplicates
 
 
+def source_context(firm, alias, bot, trading_mode, *, build=None, trading_date=None):
+    context = dict(firm=firm, alias=alias, bot=bot, build=build, tradingDate=trading_date)
+    if trading_mode is not None:
+        context["tradingMode"] = trading_mode
+    return context
+
+
 def main(argv=None):
     os.umask(0o077)
     args = arguments(argv)
-    context = {
-        "firm": args.firm,
-        "alias": args.alias,
-        "bot": args.bot,
-        "build": args.build,
-        "tradingDate": args.trading_date,
-    }
-    if args.trading_mode is not None:
-        context["tradingMode"] = args.trading_mode
+    context = source_context(args.firm, args.alias, args.bot, args.trading_mode,
+                             build=args.build, trading_date=args.trading_date)
     result = dict(files=0, inserted=0, duplicates=0, ignored=0, rejected=0, unchanged=0, errors=0)
     try:
         with closing(store.connect()) as db:

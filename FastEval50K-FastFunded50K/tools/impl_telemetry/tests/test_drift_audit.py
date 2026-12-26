@@ -1,6 +1,7 @@
 """Offline tests for the bar decoder, the contract stitcher and the fill by fill model audit."""
 
 import base64
+import hashlib
 import json
 import os
 import re
@@ -26,12 +27,21 @@ import store
 from test_log_pull import SSH_OPTIONS, PullHarness, powershell, text_log
 from test_telemetry import ROOT, Harness, private_tokens
 
-# Compiled model code is kept between runs, never beside the frozen model files.
-CACHE = ROOT / "__pycache__" / "numba"
-os.environ["NUMBA_CACHE_DIR"] = str(CACHE)
+HARNESS_DIR = os.environ.get("ATS_RESEARCH_HARNESS_DIR")
+
+
+def setUpModule():
+    global CACHE
+    unittest.enterModuleContext(patch.dict(os.environ))
+    for key in list(os.environ):
+        if key.startswith(("ATS_EXECUTION_PHYSICS_", "ATS_DEPLOYMENT_")) or key == "HARNESS_DEPLOYMENT_VALIDATION":
+            del os.environ[key]
+    CACHE = Path(unittest.enterModuleContext(tempfile.TemporaryDirectory(prefix="audit_cache_")))
+    os.environ["NUMBA_CACHE_DIR"] = str(CACHE)
+
+
 DAY = "2026-12-21"
 SAMPLE = "ATS_TELEMETRY_TEST_NCD"  # Optional folder of real .ncd files for a full parity run.
-HAS_HISTORY = Path(ncd_bars.HIST).is_file()
 HAS_MODEL = (Path(drift_audit.MODEL) / "twin.py").is_file()
 # The first 36 bars of a real NinjaTrader file, 7 December 2026, MNQ 12-26.
 GOLDEN = base64.b64decode(
@@ -174,21 +184,25 @@ class NcdFormat(unittest.TestCase):
             ],
         )
 
-    @unittest.skipUnless(HAS_HISTORY, "history parquet not present")
     def test_parity_with_history(self):
+        directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        source = directory / "history.parquet"
+        expected = pd.concat([bars("2026-12-07 00:01", 960), bars("2026-12-07 17:01", 420)], ignore_index=True)
+        expected.to_parquet(source, index=False)
+
         def history(first, last):
             limits = [("time", ">=", pd.Timestamp(first)), ("time", "<=", pd.Timestamp(last))]
-            frame = pd.read_parquet(ncd_bars.HIST, columns=list(ncd_bars.FIELDS), filters=limits)
+            frame = pd.read_parquet(source, columns=list(ncd_bars.FIELDS), filters=limits)
             return frame.reset_index(drop=True)
 
-        excerpt = ncd_bars.decode_ncd_bytes(GOLDEN)
+        excerpt = ncd_bars.decode_ncd_bytes(encode(expected.iloc[:36]))
         pd.testing.assert_frame_equal(excerpt, history("2026-12-07 00:01", "2026-12-07 00:36"))
         whole = history("2026-12-07 00:01", "2026-12-08 00:00")
         self.assertEqual(len(whole), 1380)
         pd.testing.assert_frame_equal(ncd_bars.decode_ncd_bytes(encode(whole)), whole)
 
     @unittest.skipUnless(
-        os.environ.get(SAMPLE) and HAS_HISTORY, f"set {SAMPLE} to a folder of real files"
+        os.environ.get(SAMPLE) and Path(ncd_bars.HIST).is_file(), f"set {SAMPLE} to a folder of real files"
     )
     def test_every_real_file(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -968,8 +982,9 @@ class Unmatched(AuditHarness):
             if status == "PENDING_LIVE_LOG":
                 self.assertNotIn("build", self.only(doc))
                 self.assertEqual(
-                    doc["summary"]["gate_d"]["excluded_rows"],
-                    {"before_v48": 0, "uncalibrated_build": 0, "pending": 1, "not_settled": 0},
+                    doc["summary"]["gate_d"]["broker_sim"]["excluded_rows"],
+                    {"before_v48": 0, "uncalibrated_build": 0, "pending": 1, "not_settled": 0,
+                     "unclassified_trading_mode": 0, "wrong_trading_mode": 0},
                 )
         self.assertEqual(doc["summary"]["flags"], ["MISSED_UNEXPLAINED"])
 
@@ -1525,14 +1540,20 @@ class OtherBots(AuditHarness):
         self.assertEqual(start(), (0, -2000, "default"))
 
 
-@unittest.skipUnless(HAS_MODEL and HAS_HISTORY, "backtest model or history not present")
+@unittest.skipUnless(HAS_MODEL, "backtest model not present")
 class ModelParity(unittest.TestCase):
-    """The session replay against the simulators it restates, on the last 200 real sessions."""
+    """Compare 200 generated sessions with both reference simulators and their own bar loader."""
 
     @classmethod
     def setUpClass(cls):
-        limits = [("time", ">=", pd.Timestamp("2025-06-01"))]
-        frame = pd.read_parquet(ncd_bars.HIST, filters=limits)
+        cls.root = Path(cls.enterClassContext(tempfile.TemporaryDirectory()))
+        (cls.root / "ctx").mkdir()
+        patterns = [SCRIPTS[f"2026-12-{day}"] for day in (29, 21, 22, 29, 23)]
+        frame = pd.concat(
+            [session(day, i, *patterns[i % len(patterns)]) for i, day in enumerate(pd.bdate_range("2025-06-02", periods=330))],
+            ignore_index=True,
+        )
+        frame.to_parquet(cls.root / "MNQ.parquet", index=False)
         cls.twin = drift_audit.Twin(frame)
         cls.model, cls.funded = drift_audit.load_model()
         d = cls.twin.data
@@ -1558,16 +1579,10 @@ class ModelParity(unittest.TestCase):
         self.assertNotIn(drift_audit.MODEL, sys.path)
 
     def test_matrix_equals_the_model_cache(self):
-        cache = Path(drift_audit.MODEL).parent / "ctx" / "rawV_MNQ.npz"
-        if not cache.is_file():
-            self.skipTest("model cache not present")
-        with np.load(cache) as known:
-            days = known["days"]
-            mine = self.twin.data
-            first = int(np.searchsorted(days, mine["days"][1]))  # The filter may cut the first session.
-            count = len(days) - first
-            for key in ("O", "H", "L", "C", "V", "ref", "days"):
-                np.testing.assert_array_equal(mine[key][1 : 1 + count], known[key][first:], key)
+        with patch.multiple(self.model.SV, FP=self.root, BARS=str(self.root / "%s.parquet")):
+            known = self.model.SV.raw("MNQ")
+        for key in ("O", "H", "L", "C", "V", "ref", "days"):
+            np.testing.assert_array_equal(self.twin.data[key], known[key], key)
 
     def test_eval_replay_equals_twin_run(self):
         log = np.zeros((20000, 15))
@@ -2086,10 +2101,17 @@ class Commands(BarHarness):
 
     def test_daily_sync_pulls_bars_then_audits(self):
         self.rows(self.ROW)
+        private, public = self.root / "deployment", self.root / "inputs"
+        private.mkdir()
+        for mode in schema.TRADING_MODES:
+            (private / f"deployment_{mode}.json").write_text(json.dumps(deployment_fixture(mode, ["lane-a"])))
+        self.env.update(ATS_DEPLOYMENT_DIR=str(private), ATS_EXECUTION_PHYSICS_DIR=str(public))
         (self.remote / "reply").write_text(text_log("HOLD: one"))
         self.send({"MNQ 12-26/20261208.Last.ncd": encode(bars("2026-12-08 17:01", 30, 26000))})
         (self.snapshots / "lane-a_v46.log").write_text(first_trade().replace(DAY, self.today))
-        report = self.sync()
+        output = self.invoke("bash", "telemetry_sync.sh")
+        self.assertIn("skipped_stale_bars", output)
+        report = (self.state / "reports" / f"{self.today}.md").read_text()
         self.assertTrue(self.live.is_file())
         doc = json.loads((self.state / "drift_latest.json").read_text())
         self.assertEqual(
@@ -2098,6 +2120,10 @@ class Commands(BarHarness):
         self.assertEqual([t["status"] for s in doc["sessions"] for t in s["trades"]], ["PENDING"])
         self.assertIn("**Parity OK** · 0 of", report)
         self.assertIn("bars through 2026-12-08T17:30", report)
+        for mode in schema.TRADING_MODES:
+            self.assertIn(f"{mode} · 0/30", report)
+            self.assertFalse((public / f"execution_physics_{mode}.json").exists())
+            self.assertFalse((private / f"ready_{mode}.json").exists())
         self.assertNotIn("Incomplete evidence", report)
         self.assertEqual(len(self.calls()), 2)
 
@@ -2422,6 +2448,24 @@ class BuildAndPhysicsTests(unittest.TestCase):
         pmix = drift_audit.build_execution_physics(mixed, min_required=4, min_slot_required=2, min_bucket_required=2, batch_size=4)
         self.assertEqual(pmix["v48_distinct_trades"], 4)
         self.assertEqual(pmix["status"], "CALIBRATED")
+
+
+def deployment_fixture(deployment_mode, aliases, **changes):
+    return {
+        "candidate_commit": "a" * 40,
+        "registration_sha256": "b" * 64,
+        "mode": "incumbent", "locked_params": {},
+        "execution_config": {"modify_native_events": False, "max_fills_per_day": 0, "fill_sleeves": []},
+        "max_units_per_slot": 1,
+        "deployment_mode": deployment_mode,
+        "frozen_utc": "2026-12-23T13:00:00Z",
+        "calibration_start_utc": "2026-12-28T15:00:00Z",
+        "sources": [
+            {"firm": "lucid", "alias": alias, "bot": "FastEval50K", "build": "v48"}
+            for alias in aliases
+        ],
+        **changes,
+    }
 
 
 class Spd074And075Tests(unittest.TestCase):
@@ -3005,7 +3049,7 @@ class Spd074And075Tests(unittest.TestCase):
 
             env = {
                 k: v for k, v in os.environ.items()
-                if not k.startswith("ATS_TELEMETRY_") and k != "ATS_EXECUTION_PHYSICS_OUT"
+                if not k.startswith(("ATS_TELEMETRY_", "ATS_EXECUTION_PHYSICS_", "ATS_DEPLOYMENT_"))
             }
             user_site = site.getusersitepackages()
             py_path = os.pathsep.join(p for p in (env.get("PYTHONPATH", ""), user_site) if p)
@@ -3028,9 +3072,18 @@ class Spd074And075Tests(unittest.TestCase):
                 self.assertEqual(r.returncode, 0, f"{argv}\nstdout={r.stdout}\nstderr={r.stderr}")
                 return r.stdout
 
-            r_log1 = json.loads(run_cli("ingest.py", "--strategy-log", str(log_path), "--firm", "lucid", "--alias", "lucid_e1", "--bot", "FastEval50K", "--json"))
+            private = tdir / "deployment"
+            private.mkdir()
+            receipt = private / "deployment_broker_sim.json"
+            receipt.write_text(json.dumps(deployment_fixture("broker_sim", ["lucid_e1"], max_units_per_slot=5)))
+            env["ATS_DEPLOYMENT_DIR"] = str(private)
+            command = [
+                "ingest.py", "--strategy-log", str(log_path), "--firm", "lucid", "--alias", "lucid_e1",
+                "--bot", "FastEval50K", "--trading-mode", "broker_sim", "--json",
+            ]
+            r_log1 = json.loads(run_cli(*command))
             self.assertEqual((r_log1["errors"], r_log1["rejected"]), (0, 0))
-            r_log2 = json.loads(run_cli("ingest.py", "--strategy-log", str(log_path), "--firm", "lucid", "--alias", "lucid_e1", "--bot", "FastEval50K", "--json"))
+            r_log2 = json.loads(run_cli(*command))
             self.assertEqual(r_log2["inserted"], 0)
             r_fl1 = json.loads(run_cli("ingest.py", "--fleet-dir", str(tdir / "fleet_checks"), "--json"))
             self.assertEqual((r_fl1["errors"], r_fl1["rejected"], r_fl1["inserted"]), (0, 0, 1))
@@ -3063,6 +3116,16 @@ class Spd074And075Tests(unittest.TestCase):
                 if t.get("status") == "MATCHED" and t.get("settlement") == "CONFIRMED"
             ]
             self.assertEqual(len(eligible), 31)
+            self.assertEqual(drift_doc["summary"]["gate_d"]["broker_sim"]["qualified"], 31)
+            self.assertEqual(drift_doc["summary"]["gate_d"]["real_money"]["qualified"], 0)
+            with patch.dict(os.environ, {"ATS_DEPLOYMENT_DIR": str(private)}):
+                physics_v2 = drift_audit.build_execution_physics(
+                    drift_doc, trading_mode="broker_sim", deployment=drift_audit._deployment("broker_sim")
+                )
+            self.assertEqual(physics_v2["verified_rt_fee_n"], 30)
+            self.assertEqual(physics_v2["latency_ms"]["fill_latency"]["submit_to_fill"]["n"], 30)
+            self.assertEqual(physics_v2["size_strata"]["1-5"]["total_contracts"], 150)
+            self.assertEqual(physics_v2["deployment_id"], hashlib.sha256(receipt.read_bytes()).hexdigest())
             first_trade = eligible[0]
             self.assertEqual((first_trade["liveExitReason"], first_trade["twinExitReason"]), ("FPX", "FPX"))
             self.assertEqual((first_trade["exitSlipTicks"], first_trade["exitVsExpectedTicks"]), (0, 2))
@@ -3089,6 +3152,7 @@ class Spd074And075Tests(unittest.TestCase):
             self.assertEqual((timings["fill_latency_samples"], timings["missing_working_stops"]), (31, 0))
             self.assertEqual((timings["fill_to_stop_ms"]["max"], timings["exit_to_fill_ms"]["max"]), (35, 75))
             rep_sum = rep_doc["drift"]["summary"]
+            self.assertEqual(rep_doc["gate_d_cumulative"]["by_mode"]["broker_sim"]["qualified"], 31)
             self.assertEqual(rep_sum["counts"]["MATCHED"], 31)
             self.assertEqual((rep_sum["exit_slip_usd"], rep_sum["path_residual_usd"]), (5, 0))
             self.assertEqual(
@@ -3194,7 +3258,7 @@ class Spd074And075Tests(unittest.TestCase):
             user_site = site.getusersitepackages()
             base_env = {
                 k: v for k, v in os.environ.items()
-                if not k.startswith("ATS_TELEMETRY_") and k != "ATS_EXECUTION_PHYSICS_OUT"
+                if not k.startswith(("ATS_TELEMETRY_", "ATS_EXECUTION_PHYSICS_", "ATS_DEPLOYMENT_"))
             }
             base_env["PYTHONPATH"] = os.pathsep.join(p for p in (base_env.get("PYTHONPATH", ""), user_site) if p)
             base_env["NUMBA_CACHE_DIR"] = str(CACHE)
@@ -4228,9 +4292,7 @@ class Cycle20HardeningTests(unittest.TestCase):
             self.assertEqual(ev_s3.trades[0]["clockOffsetBoundMs"], 11.0)
 
 
-class Issue30HardeningTests(AuditHarness):
-    """End-to-end synthetic coverage for split slippage alarms, idle sessions, Gate D progress, and macro calendar tagging."""
-
+class SyntheticAuditHarness(AuditHarness):
     def _synthetic_doc(self, trade_specs, *, scope_from=None, through="2027-01-31"):
         sessions = []
         base_day = date(2026, 12, 28)
@@ -4283,6 +4345,9 @@ class Issue30HardeningTests(AuditHarness):
             "summary": drift_audit.summarize(sessions),
             "sessions": sessions,
         }
+
+class Issue30HardeningTests(SyntheticAuditHarness):
+    """End-to-end synthetic coverage for split slippage alarms, idle sessions, Gate D progress, and macro calendar tagging."""
 
     def test_split_slippage_bands_legacy_fallback_and_vbreak2_alarms(self):
         # Interpolation check across split bands.
@@ -4353,11 +4418,12 @@ class Issue30HardeningTests(AuditHarness):
                 for i in range(n_qual)
             ]
             doc = self._synthetic_doc(specs, scope_from=None, through="2027-02-15")
-            gd = doc["summary"]["gate_d"]
-            self.assertEqual((gd["qualified"], gd["required"], gd["published_batch"]), (n_qual, 30, exp_pub))
+            gd = doc["summary"]["gate_d"]["broker_sim"]
+            self.assertEqual((gd["qualified"], gd["required"], gd["published_batch"]), (0, 30, 0))
             self.assertEqual(
                 gd["excluded_rows"],
-                {"before_v48": 2, "uncalibrated_build": 1, "pending": 2, "not_settled": 1},
+                {"before_v48": 2, "uncalibrated_build": 1, "pending": 2, "not_settled": 1,
+                 "unclassified_trading_mode": n_qual, "wrong_trading_mode": 0},
             )
             phys_path = self.state / f"physics_{n_qual}.json"
             phys = drift_audit.write_execution_physics(doc, phys_path)
@@ -4366,7 +4432,7 @@ class Issue30HardeningTests(AuditHarness):
             self.assertNotIn("gate_d", phys_path.read_text(encoding="utf-8"))
 
             # Verify real research-harness consumer reads the exported physics cleanly.
-            rh_src = Path("/mnt/data/ats-strategies/research-harness/src")
+            rh_src = Path(HARNESS_DIR or "/mnt/data/ats-strategies/research-harness") / "src"
             if rh_src.is_dir():
                 if str(rh_src) not in sys.path:
                     sys.path.insert(0, str(rh_src))
@@ -4387,7 +4453,7 @@ class Issue30HardeningTests(AuditHarness):
             cum_path.unlink()
         rep_unavail = self.report("--days", "all", "--through", "2027-01-31")
         self.assertEqual(rep_unavail["gate_d_cumulative"]["status"], "unavailable")
-        self.assertIsNone(rep_unavail["gate_d_cumulative"]["qualified"])
+        self.assertEqual(rep_unavail["gate_d_cumulative"]["by_mode"], {})
 
         # Missing explicit scope.from key must be rejected as unavailable rather than treated as None.
         doc_missing_from = self._synthetic_doc(
@@ -4410,9 +4476,12 @@ class Issue30HardeningTests(AuditHarness):
         rep_cum = self.report("--days", "30", "--through", "2027-01-31")
         self.assertEqual(rep_cum["gate_d_cumulative"]["status"], "stale")
         self.assertEqual(rep_cum["gate_d_cumulative"]["through"], "2027-01-30")
-        self.assertEqual((rep_cum["gate_d_cumulative"]["qualified"], rep_cum["gate_d_cumulative"]["published_batch"]), (31, 30))
+        for mode in schema.TRADING_MODES:
+            progress = rep_cum["gate_d_cumulative"]["by_mode"][mode]
+            self.assertEqual((progress["qualified"], progress["published_batch"]), (0, 0))
+            self.assertEqual(progress["excluded_rows"]["unclassified_trading_mode"], 31)
         md_cum = self.report("--days", "30", "--through", "2027-01-31", md=True)
-        self.assertIn("Gate D cumulative calibration through 2027-01-30 [STALE]: 31/30", md_cum)
+        self.assertIn("Gate D cumulative calibration through 2027-01-30 [STALE] · broker_sim · 0/30", md_cum)
 
     def test_idle_sessions_evidence_exclusion_affirmative_stop_and_macro_tagging(self):
         # Build synthetic bars with 120 history days + 4 post-history weekdays (day0=2026-12-21..day3=2026-12-24 shortened..day4=2026-12-28).
@@ -4836,11 +4905,16 @@ class Issue30HardeningTests(AuditHarness):
             )
             audit_json = self.state / "audit_sim.json"
             phys_out = self.state / "phys_sim.json"
-            # Without --trading-mode, mixed warehouse fails closed in summarize().
+            # Legacy v1 still refuses a mixed export. Private mixed monitoring remains available.
             self.assertEqual(
                 drift_audit.main(["--days", "all", "--through", "2027-01-10", "--bars", str(self.state / "no_bars.parquet"), "--write-physics", str(phys_out), "--json"]),
                 1,
             )
+            self.assertEqual(
+                drift_audit.main(["--days", "all", "--through", "2027-01-10", "--write-json", str(audit_json)]),
+                0,
+            )
+            self.assertEqual(set(drift_audit.load(audit_json)["summary"]["gate_d"]), set(schema.TRADING_MODES))
             # With --trading-mode broker_sim, audit/summarize/write_execution_physics succeeds and preserves tradingMode.
             self.assertEqual(
                 drift_audit.main(["--days", "all", "--through", "2027-01-10", "--bars", str(self.state / "no_bars.parquet"), "--trading-mode", "broker_sim", "--write-json", str(audit_json), "--write-physics", str(phys_out), "--json"]),
@@ -4868,6 +4942,577 @@ class Issue30HardeningTests(AuditHarness):
                 os.environ.pop("ATS_TELEMETRY_DIR", None)
             else:
                 os.environ["ATS_TELEMETRY_DIR"] = old_env
+
+
+class DeploymentTests(SyntheticAuditHarness):
+    def setUp(self):
+        super().setUp()
+        self.private = self.root / "harness-state" / "deployment"
+        self.public = self.private.parent / "inputs"
+        self.private.mkdir(parents=True)
+        self.public.mkdir()
+        self.env.update(
+            ATS_DEPLOYMENT_DIR=str(self.private),
+            ATS_EXECUTION_PHYSICS_DIR=str(self.public),
+            ATS_RESEARCH_HARNESS_DIR=str(self.root / "scratch-harness"),
+        )
+        Path(self.env["ATS_RESEARCH_HARNESS_DIR"]).mkdir()
+        os.environ.update(self.env)
+        self.sim = self.receipt("broker_sim")
+        self.real = self.receipt("real_money")
+        self.validators = [drift_audit._validate_execution_physics]
+        if HARNESS_DIR:
+            sys.path.insert(0, str(Path(HARNESS_DIR) / "src"))
+            try:
+                from harness import tbbo
+
+                self.assertTrue(Path(tbbo.__file__).resolve().is_relative_to(Path(HARNESS_DIR).resolve()))
+                self.validators.append(tbbo._validate_deployment_physics)
+            finally:
+                sys.path.pop(0)
+
+    def receipt(self, deployment_mode, **changes):
+        data = deployment_fixture(deployment_mode, (deployment_mode + "-a", deployment_mode + "-b"), **changes)
+        path = self.private / f"deployment_{deployment_mode}.json"
+        path.write_text(json.dumps(data))
+        receipt = drift_audit._deployment(deployment_mode)
+        self.assertEqual(receipt.digest, hashlib.sha256(path.read_bytes()).hexdigest())
+        return receipt
+
+    def signals(self, deployment, count, *, lane="a", qty=1, filled=None):
+        specs = [{"slot": "VORB", "signalBar": "09:00", "qty": qty, "entry": 1.0}] * count
+        rows = self._synthetic_doc(specs)["sessions"]
+        for session in rows:
+            session["alias"] = deployment.mode + "-" + lane
+            trade = session["trades"][0]
+            if filled is not None:
+                trade["liveQty"] = filled
+            trade.update(
+                liveEntryTime=session["tradingDate"] + "T09:00:00.500-06:00",
+                **dict.fromkeys(drift_audit.MISMATCHES, True),
+                tradingMode=deployment.mode,
+                deploymentId=[deployment.digest[:32], deployment.digest[32:]],
+                liveActualFeeUSD=1.25 * trade["liveQty"],
+                entryDispatchMs={"watch": 2, "total": 4, "barLag": 20},
+                submitToFillMs=300, barCloseToFillMs=500,
+                clockOffsetBoundMs=50, clockOffsetMinMs=-20, clockOffsetMaxMs=50,
+            )
+        return rows
+
+    def profile(self, rows, deployment=None):
+        active = deployment or self.sim
+        physics = drift_audit.build_execution_physics(
+            {"sessions": rows}, trading_mode=active.mode, deployment=active
+        )
+        for validate in self.validators:
+            validate(physics)
+        return physics
+
+    def write_audit(self, rows, *, incomplete=0):
+        doc = self._synthetic_doc([])
+        doc["bars"].update(last_complete_session="2027-01-29", through="2027-01-29T16:00")
+        doc.update(sessions=rows, summary=drift_audit.summarize(rows), incomplete_trades=incomplete)
+        store.write_private(self.state / "drift_cumulative.json", store.canonical(doc).encode())
+
+    def test_same_slot_pairing_requires_entry_parity_but_ignores_exit_outcome(self):
+        rows = self.signals(self.sim, 30)
+        last = rows[-1]["trades"][0]
+        for field in drift_audit.MISMATCHES:
+            for value in (False, None):
+                with self.subTest(field=field, value=value), patch.dict(last, {field: value}):
+                    self.assertEqual(drift_audit.summarize(rows)["gate_d"]["broker_sim"]["qualified"], 29)
+                    self.assertEqual(self.profile(rows)["status"], "UNCALIBRATED")
+        last.update(exitBarMatch=False, exitReasonMatch=False, pathDivergence=True)
+        self.assertEqual(self.profile(rows)["status"], "CALIBRATED")
+
+    def test_candidate_cannot_inherit_incumbent_matches(self):
+        for change in ({"locked_params": {"target": 60}}, {"execution_config": {"max_fills_per_day": 1}},
+                       {"mode": "composite"}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.receipt("broker_sim", **change)
+        candidate = self.receipt("broker_sim", pack_id="fixture", strategy_sha256="c" * 64,
+                                 mode="composite", eval_mode="same", locked_params={"target": 60})
+        rows = self.signals(candidate, 30)
+        self.assertEqual(self.profile(rows, candidate)["status"], "UNCALIBRATED")
+        wire = trade("2026-12-29", "08:00:00", "08:10:00", "GEN_4", "LONG", 100, 110, 1, 40, 60, build="v48")
+        event = schema.parse_wire(wire, dict(firm="lucid", bot="FastEval50K", alias="broker_sim-a"))
+        self.assertEqual(event["slot"], "GEN_4")
+
+    @unittest.skipUnless(HAS_MODEL and HARNESS_DIR, "requires the model and research harness")
+    def test_missing_entry_on_booked_trade_stops_one_fill_candidate(self):
+        from harness import studies
+
+        pack = Path(self.env["ATS_RESEARCH_HARNESS_DIR"]) / "packs/fixture"
+        pack.mkdir(parents=True)
+        (pack / "strategy.py").write_text(
+            'MODE = "standalone"\nEVAL_MODE = "same"\nPARAM_GRID = {"base": {}}\nMAX_FILLS_PER_DAY = 1\n'
+            'def generate_events(grid, instrument, params):\n'
+            '    d = grid.dates.index("2026-12-29")\n'
+            '    return [[d, 945, 4, 1, 40, 60, 955], [d, 960, 4, 1, 40, 60, 990]]\n'
+        )
+        (pack / "REGISTRATION.md").write_text("One fill per day")
+        (pack / "DEV_ADMISSION_RECEIPT.json").write_text(json.dumps(dict(pack=pack.name, code_version="a" * 40)))
+        hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in pack.iterdir()}
+        manifest = "".join(f"{digest}  {name}\n" for name, digest in sorted(hashes.items()))
+        (pack / "REGISTRATION.sha256").write_text(manifest)
+        candidate = self.receipt(
+            "broker_sim", pack_id=pack.name, mode="standalone", eval_mode="same",
+            registration_sha256=hashlib.sha256(manifest.encode()).hexdigest(), strategy_sha256=hashes["strategy.py"],
+            execution_config=dict(modify_native_events=False, max_fills_per_day=1, fill_sleeves=[]),
+        )
+        day = "2026-12-29"
+        first = trade(day, "08:45:00", "08:50:00", "GEN_4", "LONG", 28080, 28070, 1, 40, 60,
+                      build="v48", holdSeconds=None)
+        second = trade(day, "09:00:00", "09:05:00", "GEN_4", "LONG", 28028, 28018, 1, 40, 60, build="v48")
+        log = self.snapshot(f"{first}\n{second}\n{day} 09:05:01.000 {CLEARED}\n", "broker_sim-a_FastEval50K.log")
+        self.ingest("--strategy-log", log, "--firm", "lucid", "--alias", "broker_sim-a",
+                    "--bot", "FastEval50K", "--trading-mode", "broker_sim")
+        with patch.object(studies, "_deployment_checkout"), patch.object(studies, "code_version", return_value="a" * 40):
+            doc = self.audit()
+            self.assertEqual(doc["unavailable_candidates"], [])
+            trades = doc["sessions"][0]["trades"]
+            earlier, later = [t for t in trades if t["slot"] == "GEN_4"]
+            self.assertEqual((earlier["settlement"], earlier["liveEntryTime"]), ("CONFIRMED", None))
+            self.assertNotIn("candidateEntry", later)
+            self.assertEqual(doc["summary"]["gate_d"]["broker_sim"]["qualified"], 0)
+            trades.remove(earlier)
+            drift_audit._candidate_entries(twin(), doc["sessions"], candidate)
+            self.assertEqual(drift_audit.summarize(doc["sessions"])["gate_d"]["broker_sim"]["qualified"], 1)
+
+    def test_submission_must_follow_decision_within_clock_bound(self):
+        candidate = self.receipt("broker_sim", pack_id="fixture", strategy_sha256="c" * 64,
+                                 mode="composite", eval_mode="same")
+        rows = self.signals(candidate, 30)
+        for row in rows:
+            expected = dict(bot=row["bot"], slot="VORB", side="SHORT", signalBar="09:00", fill=961,
+                            qty=1, stop=40, target=60, entryVsNextOpenTicks=1)
+            row["trades"][0].update(candidateEntry=expected, liveStopTicks=40, liveTargetTicks=60)
+        first = rows[0]["trades"][0]
+        first.update(submitToFillMs=1300, clockOffsetBoundMs=5, clockOffsetMinMs=-5, clockOffsetMaxMs=5)
+        self.assertEqual(self.profile(rows, candidate)["status"], "UNCALIBRATED")
+        for latency, bound, eligible in ((505.0, 5, True), (506, 5, False), (501, None, False), (500, -1, True)):
+            with self.subTest(latency=latency), patch.dict(first, submitToFillMs=latency, clockOffsetBoundMs=bound):
+                self.assertEqual(candidate.matches(rows[0], first), eligible)
+
+    def test_partial_fill_cannot_bypass_requested_quantity_cap(self):
+        rows = self.signals(self.sim, 30)
+        last = rows[-1]["trades"][0]
+        for requested in (2, None, True, 1.0, 0):
+            with self.subTest(requested=requested), patch.dict(last, liveQtyRequested=requested):
+                self.assertEqual(drift_audit.summarize(rows)["gate_d"]["broker_sim"]["qualified"], 29)
+                self.assertEqual(self.profile(rows)["status"], "UNCALIBRATED")
+
+    def test_synchronized_tier_uses_requests_but_fee_uses_fills(self):
+        deployment = self.receipt("broker_sim", max_units_per_slot=3)
+        rows = self.signals(deployment, 30, qty=3) + self.signals(deployment, 30, lane="b", qty=3, filled=2)
+        out = self.profile(rows, deployment)
+        self.assertEqual(out["size_strata"]["1-5"]["distinct_signals"], 0)
+        tier = out["size_strata"]["6-19"]
+        self.assertEqual(
+            (tier["distinct_signals"], tier["total_contracts"], tier["entry_slip_ticks"]["n"]), (30, 180, 30)
+        )
+        self.assertEqual((out["verified_rt_fee_n"], out["mean_verified_rt_fee_usd"]), (30, 1.25))
+
+    @unittest.skipUnless(HAS_MODEL, "backtest model not present")
+    def test_audited_partial_sibling_waits_for_durable_settlement(self):
+        day = "2026-12-29"
+        deployment = self.receipt("broker_sim", max_units_per_slot=3)
+        for alias, filled, marker in (("broker_sim-a", 3, CLEARED), ("broker_sim-b", 2, FAILED)):
+            wire = trade(
+                day, "09:00:00.5", "11:15:00", "VORB", "SHORT", 28028, 28000, filled, 400, 500,
+                build="v48", qtyRequested=3, reason="FPX",
+            )
+            log = self.snapshot(
+                start_lines(day, f"{day} 08:25:00.000", 3, "v48")
+                + f"{day} 11:15:00.100 waiting: {wire}\n{day} 11:15:00.200 {marker}\n",
+                f"{alias}_FastEval50K.log",
+            )
+            result = self.ingest("--strategy-log", log, "--firm", "lucid", "--alias", alias,
+                                 "--bot", "FastEval50K", "--trading-mode", "broker_sim")
+            self.assertEqual(result["rejected"], 0)
+        self.assertEqual(self.audit()["summary"]["gate_d"]["broker_sim"]["qualified"], 0)
+        with log.open("a") as stream:
+            stream.write(f"{day} 11:15:30.300 {CLEARED}\n")
+        settled = self.audit()
+        self.assertEqual(settled["summary"]["gate_d"]["broker_sim"]["qualified"], 1)
+        groups, _ = drift_audit._qualify_gate_d_signals(settled, trading_mode="broker_sim", deployment=deployment)
+        self.assertEqual([group["quantity"] for group in groups], [6])
+
+    @unittest.skipUnless(HAS_MODEL, "backtest model not present")
+    def test_plain_fill_without_completion_blocks_synchronized_signal(self):
+        day = "2026-12-29"
+        deployment = self.receipt("broker_sim", max_units_per_slot=3)
+        (self.state / "pull_map.tsv").write_text(
+            "".join(f"lane\t{firm}\t{alias}\t{bot}\tbroker_sim\n" for firm, alias, bot, _ in deployment.sources)
+        )
+        plain = (first_trade("v48", cash=False).replace(DAY, day).replace("MaxMicros 1", "MaxMicros 3")
+                 .replace("qty 1", "qty 3").replace("short 1 micros", "short 3 micros")
+                 .replace("-200.00", "-600.00").replace("-202.00", "-606.00"))
+        wire = trade(day, "09:00:00.621", "09:49:08.559", "VORB", "SHORT", 28032, 28132, 3, 400, 500, build="v48")
+        for alias, completion in (("broker_sim-a", wire), ("broker_sim-b", "")):
+            log = self.snapshot(plain + f"{completion}\n{day} 11:20:00.000 {CLEARED}\n", f"{alias}_FastEval50K.log")
+            self.assertEqual(drift_audit.read_log(log, "lucid", alias)["trades"][0]["qtyFilled"], 3)
+            result = self.ingest("--strategy-log", log, "--firm", "lucid", "--alias", alias,
+                                 "--bot", "FastEval50K", "--trading-mode", "broker_sim")
+            self.assertEqual(result["rejected"], 0)
+        doc = self.audit()
+        self.assertEqual([t["status"] for s in doc["sessions"] for t in s["trades"] if t["slot"] == "VORB"],
+                         ["MATCHED", "MISSED_UNEXPLAINED"])
+        groups, excluded = drift_audit._qualify_gate_d_signals(doc, trading_mode="broker_sim", deployment=deployment)
+        self.assertEqual((len(groups), excluded["incomplete_group"]), (0, 1))
+        # A rolling snapshot can retain the fill after its session header has rotated away.
+        log.write_text(plain[plain.index(f"{day} 09:00:00.141"):])
+        groups, excluded = drift_audit._qualify_gate_d_signals(self.audit(), trading_mode="broker_sim", deployment=deployment)
+        self.assertEqual((len(groups), excluded["incomplete_group"]), (0, 1))
+
+    def test_unresolved_sibling_withholds_entire_signal(self):
+        deployment = self.receipt("broker_sim", max_units_per_slot=3)
+        rows = self.signals(deployment, 30, qty=3)
+        siblings = self.signals(deployment, 30, lane="b", qty=3)
+        for changes in (
+            {"settlement": "UNSETTLED"}, {"settlement": "UNPROVEN"}, {"liveQtyRequested": None},
+            {"build": "v47"}, {"tradingMode": None}, {"deploymentId": None}, {"qtyMatch": False},
+            {"status": "PENDING_LIVE_LOG", "tradingMode": None}, {"status": "PENDING", "signalBar": None},
+            {"status": "MISSED_BLOCKED", "source": "live_log", "signalBar": None, "tradingMode": None},
+        ):
+            with self.subTest(changes=changes), patch.dict(siblings[-1]["trades"][0], changes):
+                data = siblings + rows
+                self.assertEqual(drift_audit.summarize(data)["gate_d"]["broker_sim"]["qualified"], 29)
+                self.assertEqual(self.profile(data, deployment)["status"], "UNCALIBRATED")
+
+    def test_unsupported_synchronized_size_never_contributes(self):
+        deployment = self.receipt("broker_sim", max_units_per_slot=25)
+        rows = self.signals(deployment, 40, qty=25)
+        siblings = self.signals(deployment, 30, lane="b", qty=20)[20:]
+        for session in siblings:
+            session["trades"][0].update(liveActualFeeUSD=99, exitVsExpectedTicks=99)
+        data = rows[:30] + siblings
+        self.assertEqual(drift_audit.summarize(data)["gate_d"]["broker_sim"]["qualified"], 20)
+        out = self.profile(data, deployment)
+        self.assertEqual((out["status"], out["verified_rt_fee_n"]), ("UNCALIBRATED", 0))
+        self.assertEqual(out["leg_slippage_ticks"]["exit"]["n"], 0)
+        self.assertEqual(self.profile(rows + siblings, deployment), self.profile(rows[:20] + rows[30:], deployment))
+        for requested in (16, 15):
+            with self.subTest(requested=requested):
+                partial = self.signals(deployment, 30, lane="b", qty=requested, filled=15)
+                out = self.profile(rows[:30] + partial, deployment)
+                self.assertEqual(out["size_strata"]["20-40"]["total_contracts"], 1200 if requested == 15 else 0)
+
+    def test_mixed_progress_freeze_boundary_and_candidate_reset(self):
+        rows = self.signals(self.sim, 32)[1:]
+        extras = self.signals(self.sim, 2, lane="b")[1:] + self.signals(self.real, 29)
+        for field, value in (
+            ("liveEntryTime", "2026-12-28T08:59:59-06:00"), ("signalBar", "08:59"),
+            ("deploymentId", None), ("build", "v47"), ("liveQty", 2),
+            ("settlement", "UNSETTLED"), ("tradingMode", None),
+        ):
+            bad = self.signals(self.sim, 1)[0]
+            bad["trades"][0][field] = value
+            extras.append(bad)
+        for n, batch in ((29, 0), (30, 30), (31, 30)):
+            with self.subTest(n=n):
+                data = rows[:n] + extras
+                self.write_audit(data)
+                report = self.report("--days", "all", "--through", "2027-01-31")
+                for gd in (report["gate_d_cumulative"]["by_mode"], report["drift"]["summary"]["gate_d"]):
+                    self.assertEqual(gd["broker_sim"]["qualified"], n)
+                    self.assertEqual(gd["broker_sim"]["published_batch"], batch)
+                    self.assertEqual(gd["real_money"]["qualified"], 29)
+                sim = self.profile(data)
+                self.assertEqual(sim["v48_distinct_trades"], batch)
+                self.assertEqual(sim["size_strata"]["1-5"]["total_contracts"], 31 if batch else 0)
+                self.assertEqual(self.profile(data, self.real)["v48_distinct_trades"], 0)
+                if n == 30:
+                    frozen = sim
+                if n == 31:
+                    self.assertEqual(sim, frozen)
+        for changes in (
+            {"candidate_commit": "c" * 40}, {"registration_sha256": "d" * 64},
+            {"max_units_per_slot": 2},
+        ):
+            replacement = self.receipt("broker_sim", **changes)
+            self.assertEqual(self.profile(rows, replacement)["status"], "UNCALIBRATED")
+            self.assertEqual(drift_audit.summarize(rows)["gate_d"]["broker_sim"]["qualified"], 0)
+
+    def test_finite_distinct_disclosure_floors_and_closed_schemas(self):
+        for n in (0, 1, 9, 10):
+            rows = self.signals(self.sim, 30)
+            for session in rows[n:]:
+                session["trades"][0].update(
+                    liveActualFeeUSD=float("nan"), entryDispatchMs={"watch": float("inf")},
+                    clockOffsetMaxMs=50.001, clockOffsetBoundMs=50.001,
+                )
+            if n:
+                rows.extend(self.signals(self.sim, 1, lane="b"))
+            out = self.profile(rows)
+            self.assertEqual(out["verified_rt_fee_n"], n if n >= 10 else 0)
+            self.assertEqual(out["mean_verified_rt_fee_usd"], 1.25 if n >= 10 else None)
+            if n < 10:
+                self.assertEqual(out["latency_ms"], {})
+            else:
+                self.assertEqual(set(out["latency_ms"]["entry_dispatch"]), {"watch", "total"})
+                for group in out["latency_ms"].values():
+                    self.assertTrue(all(v["n"] == n for v in group.values()))
+        for key in ("alias", "generated_utc", "source_sha256", "candidate_commit", "build", "liveNetActualUSD"):
+            self.assertNotIn(key, json.dumps(out))
+        bad_dispatch = {"entry_dispatch": {"watch": dict(out["latency_ms"]["entry_dispatch"]["watch"], n=9)}}
+        bad_fill = {"fill_latency": {
+            key: dict(stat, n=9) for key, stat in out["latency_ms"]["fill_latency"].items()
+        }}
+        for changes in (
+            {"verified_rt_fee_n": 9}, {"verified_rt_fee_n": 0}, {"verified_rt_fee_n": 31},
+            {"mean_verified_rt_fee_usd": None}, {"latency_ms": bad_dispatch}, {"latency_ms": bad_fill},
+            {"generated_utc": None}, {"deployment_mode": "sim"}, {"deployment_id": None},
+        ):
+            for validate in self.validators:
+                with self.assertRaises(ValueError):
+                    validate({**out, **changes})
+
+    def test_activity_and_complementary_suppression(self):
+        deployment = self.receipt("broker_sim", max_units_per_slot=6)
+        rows = self.signals(deployment, 30)
+        rows[0]["trades"][0].update(liveQty=6, liveQtyRequested=6, slot="Night")
+        profile = self.profile(rows, deployment)
+        for group in profile["slot_strata"].values():
+            self.assertEqual((group["distinct_signals"], group["sufficient"]), (0, False))
+        for group in profile["size_strata"].values():
+            self.assertEqual((group["distinct_signals"], group["total_contracts"]), (0, 0))
+        for group, key, changes in (
+            ("slot_strata", "Night", {"distinct_signals": 1}),
+            ("slot_strata", "VORB", {"distinct_signals": 29, "sufficient": True}),
+            ("size_strata", "6-19", {"total_contracts": 6}),
+            ("size_strata", "1-5", {"distinct_signals": 29, "sufficient": True, "total_contracts": 29}),
+        ):
+            forged = json.loads(json.dumps(profile))
+            forged[group][key].update(changes)
+            for validate in self.validators:
+                with self.assertRaises(ValueError):
+                    validate(forged)
+
+    def test_calendar_confirms_last_short_session_over_holiday_weekend(self):
+        calendar = Path(self.env["ATS_RESEARCH_HARNESS_DIR"]) / "configs/calendars/cme_equity_index.json"
+        calendar.parent.mkdir(parents=True)
+        calendar.write_text(json.dumps({"full_holidays": ["2026-12-25"],
+                                        "early_closes": {"2026-04-03": 915, "2026-12-24": 1155}}))
+        bars = dict(last_complete_session="2026-12-24", through="2026-12-24T12:15")
+        for day in range(24, 28):
+            today = date(2026, 12, day)
+            self.assertEqual(drift_audit._current_bar_session(bars, today), date(2026, 12, 24))
+            self.assertIsNone(drift_audit._current_bar_session(dict(bars, through="2026-12-24T12:14"), today))
+        self.assertIsNone(drift_audit._current_bar_session(bars, date(2026, 12, 28)))
+        friday = date(2026, 4, 3)
+        short = dict(last_complete_session="2026-04-03", through="2026-04-03T08:15")
+        self.assertEqual(drift_audit._current_bar_session(short, friday), friday)
+        self.assertIsNone(drift_audit._current_bar_session(dict(short, last_complete_session="2026-04-02"), friday))
+        self.assertIsNone(drift_audit._current_bar_session(dict(last_complete_session="2026-04-02"), friday))
+
+    @unittest.skipUnless(HAS_MODEL, "backtest model not present")
+    def test_publication_requires_current_log_activity_and_complete_bars(self):
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return cls(2027, 3, 9, 21, 15, tzinfo=timezone.utc).astimezone(tz)
+
+        self.enterContext(patch.object(drift_audit, "datetime", Clock))
+        started = int(Clock.now().timestamp()) - 60
+        refresh = dict(ok=True, pulled=1, skipped=0, bars_through="2027-03-09T15:00")
+        (self.state / "pull_map.tsv").write_text(
+            "".join(f"lane\t{firm}\t{alias}\t{bot}\tbroker_sim\n" for firm, alias, bot, _ in self.sim.sources)
+        )
+        (self.private / "promotion_broker_sim.json").write_text(json.dumps({"deployment_id": self.sim.digest}))
+        ready = self.private / "ready_broker_sim.json"
+
+        def pull(day):
+            for firm, alias, bot, _ in self.sim.sources:
+                log = self.snapshot(f"{day} 15:05:00.000 status trading\n", f"{alias}_{bot}.log")
+                os.utime(log, (started,) * 2)
+                result = self.ingest("--strategy-log", log, "--firm", firm, "--alias", alias,
+                                     "--bot", bot, "--trading-mode", "broker_sim")
+                self.assertEqual(result["inserted"], 0)
+            with closing(store.connect()) as db, db:
+                db.execute("UPDATE ingested_sources SET updated_utc='2027-03-09T21:14:30+00:00'")
+
+        history = pd.concat([session(d, i) for i, d in enumerate(pd.bdate_range(end="2027-03-08", periods=125))])
+        today = session("2027-03-09", 125, last=1320)
+        with closing(store.connect()) as db, db:
+            store.insert(db, schema.parse_line(closed("2027-03-08"), {"firm": "lucid", "alias": "lane-a"}))
+
+        def publish(frame, expected):
+            pd.concat([history, frame]).to_parquet(self.bars, index=False)
+            with closing(store.connect(readonly=True)) as db:
+                doc = drift_audit.audit(db, bars=self.bars)
+            self.assertIsNone(doc["problem"])
+            doc["sessions"] = self.signals(self.sim, 30)
+            store.write_private(self.state / "drift_cumulative.json", store.canonical(doc).encode())
+            with patch("builtins.print") as output, patch.object(subprocess, "run") as dispatch:
+                self.assertEqual(drift_audit.publish_current(started, refresh), 0)
+            status = json.loads(output.call_args.args[0])["publication"]
+            self.assertEqual(status["broker_sim"] if isinstance(status, dict) else status, expected)
+            self.assertEqual(dispatch.called, expected == "published_validation_queued")
+            self.assertEqual(ready.exists(), dispatch.called)
+
+        pull("2027-02-16")
+        pull("2027-02-16")
+        publish(today, "skipped_stale_sources")
+        pull("2027-03-09")
+        for missing in (1, 931, 1100):
+            with self.subTest(missing=missing):
+                publish(today.drop(missing), "skipped_stale_bars")
+        refresh["bars_through"] = "2027-03-09T17:01"
+        publish(pd.concat([today.loc[:1155], session("2027-03-10", 126, last=1)]), "skipped_stale_bars")
+        refresh["bars_through"] = "2027-03-09T15:00"
+        publish(today, "published_validation_queued")
+        self.assertEqual(json.loads(ready.read_bytes())["evidence_session"], "2027-03-09")
+
+        # Pending bar coverage on any deployment session (such as an unconfirmed early close) withholds readiness.
+        ready.unlink()
+        with closing(store.connect(readonly=True)) as db:
+            doc = drift_audit.audit(db, bars=self.bars)
+        firm, alias, bot, _ = sorted(self.sim.sources)[0]
+        doc["sessions"] = self.signals(self.sim, 30) + [
+            {"firm": firm, "alias": alias, "bot": bot, "tradingDate": "2027-03-09",
+             "bar_status": "PENDING_BAR_FLUSH", "trades": []}
+        ]
+        store.write_private(self.state / "drift_cumulative.json", store.canonical(doc).encode())
+        with patch("builtins.print") as output, patch.object(subprocess, "run") as dispatch:
+            self.assertEqual(drift_audit.publish_current(started, refresh), 0)
+        self.assertEqual(json.loads(output.call_args.args[0])["publication"]["broker_sim"], "skipped_stale_bars")
+        self.assertFalse(dispatch.called)
+        self.assertFalse(ready.exists())
+
+    def test_separate_publication_handoff_and_stale_or_failed_runs(self):
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return cls(2027, 1, 31, 21, 1, tzinfo=timezone.utc).astimezone(tz)
+
+        started = int(Clock.now().timestamp()) - 65
+        refresh = dict(ok=True, pulled=0, skipped=2, bars_through="2027-01-29T16:00")
+        fake = self.root / "systemd-run"
+        invoked = self.root / "invoked"
+        fake.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$HOME/invoked"\n')
+        fake.chmod(0o700)
+        os.environ["PATH"] = self.env["PATH"] = str(self.root) + os.pathsep + os.environ["PATH"]
+        self.enterContext(patch.object(drift_audit, "datetime", Clock))
+        sim, real = (self.public / f"execution_physics_{mode}.json" for mode in schema.TRADING_MODES)
+        promotion = self.private / "promotion_broker_sim.json"
+        ready = self.private / "ready_broker_sim.json"
+        self.write_audit(self.signals(self.sim, 31) + self.signals(self.real, 30), incomplete=1)
+        mapping = self.root / "mapped.tsv"
+        os.environ["ATS_TELEMETRY_SOURCES"] = str(mapping)
+        sources = []
+        for deployment in (self.sim, self.real):
+            for firm, alias, bot, _ in sorted(deployment.sources):
+                log = self.root / f"{alias}.log"
+                log.write_text("2027-01-29 15:05:00.000 session ended\n")
+                os.utime(log, (started,) * 2)
+                self.ingest("--strategy-log", log, "--firm", firm, "--alias", alias,
+                            "--bot", bot, "--trading-mode", deployment.mode)
+                sources.append("\t".join((str(log), firm, alias, bot, deployment.mode)))
+        with closing(store.connect()) as db, db:
+            db.execute("UPDATE ingested_sources SET updated_utc='2027-01-31T20:59:59+00:00'")
+        mapping.write_text("\n".join(sources))
+        promotion.write_text(json.dumps({"deployment_id": self.real.digest}))
+        self.assertEqual(drift_audit.publish_current(started, refresh), 0)
+        self.assertFalse(invoked.exists())
+        self.assertFalse(ready.exists())
+        for deployment, target in ((self.sim, sim), (self.real, real)):
+            self.assertEqual(target.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(json.loads(target.read_bytes()), self.profile(self.signals(deployment, 30), deployment))
+        promotion.write_text(json.dumps({"deployment_id": self.sim.digest}))
+        self.assertEqual(drift_audit.publish_current(started, refresh), 0)
+        digest = hashlib.sha256(sim.read_bytes()).hexdigest()
+        if HARNESS_DIR:
+            from harness import tbbo
+
+            receipt = (self.private / "deployment_broker_sim.json").read_bytes()
+            with patch.dict(os.environ, {"HARNESS_DEPLOYMENT_VALIDATION": "1"}):
+                profile = tbbo._read_deployment_profile(sim, digest, receipt)
+            self.assertEqual(profile, {"rt_fee": 1.25, "entry_ticks": {"1-5": 1}, "exit_ticks": 0})
+        self.assertEqual(json.loads(ready.read_bytes()), {
+            "snapshot_sha256": digest, "deployment_id": self.sim.digest, "deployment_mode": "broker_sim",
+            "published_utc": "2027-01-31T21:01:00+00:00", "evidence_session": "2027-01-29",
+        })
+        args = invoked.read_text().splitlines()
+        self.assertIn("--no-block", args)
+        self.assertIn(f"--setenv=HARNESS_STATE={self.private.parent}", args)
+        self.assertEqual(args[args.index("--mode=sweep"):], [
+            "--mode=sweep", "--phase", "phase1", "--deployment-validation", "--allow-high-load",
+            "--", "env", "PYTHONPATH=src", "python3", "-B", "-m", "harness.studies", "deployment-cost",
+            "--deployment-mode", "broker_sim", "--snapshot-sha256", digest,
+        ])
+
+        invoked.unlink()
+        original = sim.read_bytes()
+        # No fresh cumulative replay, even though a complete prior audit remains on disk.
+        output = self.invoke("bash", "telemetry_sync.sh")
+        self.assertIn("skipped_incomplete_or_timeout", output)
+        self.assertFalse(ready.exists())
+        self.assertEqual(drift_audit.publish_current(started + 15, refresh), 1)
+        self.assertFalse(invoked.exists())
+        self.assertEqual(sim.read_bytes(), original)
+
+        # A new promotion cannot bless cached trades without both current source and bar evidence.
+        def skipped(bar_refresh):
+            self.assertEqual(drift_audit.publish_current(started, bar_refresh), 0)
+            self.assertFalse(invoked.exists())
+            self.assertFalse(ready.exists())
+            self.assertEqual(sim.read_bytes(), original)
+
+        skipped(None)
+        skipped(dict(refresh, skipped=0))
+        cumulative = self.state / "drift_cumulative.json"
+        current = cumulative.read_bytes()
+        stale = json.loads(current)
+        stale["bars"].update(last_complete_session="2020-01-29", through="2020-01-29T16:00")
+        cumulative.write_text(json.dumps(stale))
+        skipped(dict(refresh, bars_through=stale["bars"]["through"]))
+        cumulative.write_bytes(current)
+        mapping.unlink()
+        skipped(refresh)
+        mapping.write_text("\n".join(sources[1:]))
+        skipped(refresh)
+        mapping.write_text("\n".join(sources).replace("broker_sim-a.log", "broker_sim-b.log"))
+        skipped(refresh)
+        mapping.write_text("\n".join(sources))
+        local = self.root / "broker_sim-a.log"
+        os.utime(local, (started - 7 * 86400,) * 2)
+        skipped(refresh)
+        os.utime(local, (started,) * 2)
+
+        # A failed handoff cannot authorize a later run from a retained snapshot.
+        fake.write_text("#!/bin/sh\nexit 1\n")
+        self.assertEqual(drift_audit.publish_current(started, refresh), 1)
+        self.assertFalse(ready.exists())
+        self.assertEqual(sim.read_bytes(), original)
+
+        # A failed atomic replacement for one mode leaves the other independent.
+        self.write_audit(self.signals(self.sim, 2) + self.signals(self.real, 2))
+        replace = os.replace
+
+        def fail_sim(src, target):
+            if target == sim:
+                raise OSError("fixture")
+            return replace(src, target)
+
+        with patch.object(os, "replace", fail_sim):
+            self.assertEqual(drift_audit.publish_current(started, refresh), 1)
+        self.assertEqual(sim.read_bytes(), original)
+        self.assertEqual(json.loads(real.read_bytes())["status"], "UNCALIBRATED")
+        self.assertFalse(list(self.public.glob(".write.*")))
+
+    def test_unconfigured_promotion_and_receipt_failure_are_monitoring_only(self):
+        self.write_audit(self.signals(self.sim, 30))
+        (self.private / "deployment_broker_sim.json").write_text('{"deployment_mode":"broker_sim"}')
+        report = self.report("--days", "all", "--through", "2027-01-31")
+        self.assertEqual(report["gate_d_cumulative"]["by_mode"]["broker_sim"]["status"], "invalid receipt")
+        self.assertEqual(report["drift"]["summary"]["counts"]["MATCHED"], 30)
+        legacy = self.root / "legacy.json"
+        self.env["ATS_EXECUTION_PHYSICS_OUT"] = str(legacy)
+        self.env.pop("ATS_EXECUTION_PHYSICS_DIR")
+        self.assertIn("skipped_unconfigured", self.invoke("bash", "telemetry_sync.sh"))
+        self.assertFalse(legacy.exists())
+        self.assertFalse(list(self.public.iterdir()))
 
 
 if __name__ == "__main__":

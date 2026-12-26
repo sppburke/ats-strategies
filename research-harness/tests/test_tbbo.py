@@ -59,6 +59,44 @@ def use_synthetic_archive(case, state=None):
     return stage_synthetic_archive(state)
 
 
+def synthetic_deployment_receipt(**overrides):
+    return json.dumps({
+        "candidate_commit": "a" * 40, "registration_sha256": "b" * 64,
+        "pack_id": "fixture", "strategy_sha256": "c" * 64, "mode": "standalone", "eval_mode": "same",
+        "locked_params": {"stop": 40}, "execution_config": {"max_fills_per_day": 1},
+        "max_units_per_slot": 1, "deployment_mode": "broker_sim",
+        "frozen_utc": "2026-12-01T18:00:00Z", "calibration_start_utc": "2026-12-20T18:00:00Z",
+        "sources": [{"firm": "lucid", "alias": "fixture", "bot": "FastEval50K", "build": "v48"}],
+        **overrides,
+    }, sort_keys=True).encode()
+
+
+def synthetic_deployment_physics(receipt, *, tiers=("1-5", "6-19", "20-40"), fee=1.0, entry=1.2, exit_ticks=0.5):
+    def stat(count, value):
+        return tbbo._slip_summary([value] * count)
+
+    sizes = {}
+    for tier in ("1-5", "6-19", "20-40"):
+        count = 30 if tier in tiers else 0
+        sizes[tier] = {"distinct_signals": count, "total_contracts": count * int(tier.split("-")[0]),
+                       "sufficient": bool(count), "entry_slip_ticks": stat(count, entry)}
+    n = 30 * len(tiers)
+    slots = {}
+    for slot in ("VORB", "VBreak2", "Night"):
+        count = n if slot == "VORB" else 0
+        slots[slot] = {"distinct_signals": count, "sufficient": bool(count), "entry_slip_ticks": stat(count, entry),
+                       "exit_slip_ticks": stat(count, exit_ticks)}
+    return {
+        "schema_version": "execution_physics.v2", "deployment_mode": json.loads(receipt)["deployment_mode"],
+        "deployment_id": hashlib.sha256(receipt).hexdigest(), "v48_distinct_trades": n,
+        "status": "CALIBRATED" if n else "UNCALIBRATED",
+        "min_required": 30, "min_slot_required": 10, "min_bucket_required": 10,
+        "leg_slippage_ticks": {"entry": stat(n, entry), "exit": stat(n, exit_ticks)},
+        "slot_strata": slots, "size_strata": sizes, "latency_ms": {},
+        "mean_verified_rt_fee_usd": fee if n else None, "verified_rt_fee_n": n,
+    }
+
+
 def windows(*prints):
     """Window columns from (ts_event, side, price, size, bid_px, ask_px, bid_sz, ask_sz) in file order."""
     frame = pd.DataFrame(list(prints), columns=["ts_event_ns", "side", "price", "size", "bid_px", "ask_px",
@@ -299,6 +337,140 @@ class PinnedFixtureTests(unittest.TestCase):
         self.assertEqual((result["filled_market_pnl_ticks"], result["missed_market_pnl_ticks"]), (4.0, 40.0))
         self.assertEqual(result["missed_to_filled_ratio"], 10.0)
         self.assertTrue(result["adverse_selection_confirmed"])
+
+
+class DeploymentSnapshotTests(unittest.TestCase):
+    def setUp(self):
+        state = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.snapshot = state / "inputs/execution_physics_broker_sim.json"
+        self.snapshot.parent.mkdir()
+        self.receipt = synthetic_deployment_receipt()
+        self.doc = synthetic_deployment_physics(self.receipt, tiers=("1-5",))
+        self.enterContext(mock.patch.dict(os.environ, HARNESS_STATE=str(state), HARNESS_DEPLOYMENT_VALIDATION="1"))
+
+    def read(self, doc, *, receipt=None, digest=None):
+        payload = json.dumps(doc).encode()
+        self.snapshot.write_bytes(payload)
+        return tbbo._read_deployment_profile(self.snapshot, digest or hashlib.sha256(payload).hexdigest(),
+                                              receipt or self.receipt)
+
+    def test_qualified_coverage_and_adverse_rounding(self):
+        for mode in ("broker_sim", "real_money"):
+            receipt = synthetic_deployment_receipt(deployment_mode=mode)
+            doc = synthetic_deployment_physics(receipt, tiers=("1-5",), fee=1.15, entry=1.1, exit_ticks=-2.5)
+            self.assertEqual(self.read(doc, receipt=receipt),
+                             {"rt_fee": 1.15, "entry_ticks": {"1-5": 2}, "exit_ticks": 0})
+        doc = synthetic_deployment_physics(self.receipt)
+        self.assertEqual(self.read(doc)["entry_ticks"], {"1-5": 2, "6-19": 2, "20-40": 2})
+        with self.assertRaises(ValueError):
+            self.read(synthetic_deployment_physics(self.receipt, tiers=()))
+        doc["leg_slippage_ticks"]["exit"] = tbbo._slip_summary([])
+        doc["slot_strata"]["VORB"]["exit_slip_ticks"] = tbbo._slip_summary([])
+        with self.assertRaisesRegex(ValueError, "exit"):
+            self.read(doc)
+
+    def test_fee_and_latency_floor_and_pairing(self):
+        for n in (0, 1, 9, 10, 31):
+            stat = tbbo._slip_summary([10.] * n)
+            disclosures = [
+                {"verified_rt_fee_n": n},
+                {"latency_ms": {"fill_latency": {"submit_to_fill": stat, "bar_close_to_fill": stat}}},
+                *({"latency_ms": {"entry_dispatch": {stage: stat}}} for stage in tbbo._ENTRY_DISPATCH_STAGES),
+            ]
+            for change in disclosures:
+                with self.subTest(n=n, change=change):
+                    doc = self.doc | change
+                    if n == 10:
+                        self.assertEqual(self.read(doc)["rt_fee"], 1.0)
+                    else:
+                        with self.assertRaises(ValueError):
+                            self.read(doc)
+        suppressed = self.doc | {"verified_rt_fee_n": 0, "mean_verified_rt_fee_usd": None}
+        tbbo._validate_deployment_physics(suppressed)
+        with self.assertRaisesRegex(ValueError, "fees"):
+            self.read(suppressed)
+        ten = tbbo._slip_summary([10.] * 10)
+        for lat in ({"entry_dispatch": {}}, {"entry_dispatch": {"unexpected": ten}},
+                    {"fill_latency": {"submit_to_fill": ten}},
+                    {"fill_latency": {"submit_to_fill": ten, "bar_close_to_fill": dict(ten, n=11)}},
+                    {"entry_dispatch": {"barToSub": dict(ten, mean=float("nan"))}}):
+            with self.subTest(lat=lat), self.assertRaises(ValueError):
+                self.read(self.doc | {"latency_ms": lat})
+
+    def test_no_small_activity_contracts_or_revealing_complements(self):
+        for key, name in (("slot_strata", "VORB"), ("size_strata", "1-5")):
+            for n in (0, 1, 9, 10, 20, 21, 29, 30):
+                doc = synthetic_deployment_physics(self.receipt, tiers=("1-5",))
+                group = doc[key][name]
+                group.update(distinct_signals=n, sufficient=n >= 10, entry_slip_ticks=tbbo._slip_summary([]))
+                if key == "size_strata":
+                    group["total_contracts"] = n
+                else:
+                    group["exit_slip_ticks"] = tbbo._slip_summary([])
+                with self.subTest(key=key, n=n):
+                    if n in (0, 10, 20, 30):
+                        tbbo._validate_deployment_physics(doc)
+                    else:
+                        with self.assertRaises(ValueError):
+                            tbbo._validate_deployment_physics(doc)
+            for metric in ("entry_slip_ticks", "exit_slip_ticks") if key == "slot_strata" else ("entry_slip_ticks",):
+                doc[key][name][metric] = tbbo._slip_summary([1.] * 29)
+                with self.assertRaisesRegex(ValueError, "Complementary"):
+                    self.read(doc)
+                doc[key][name][metric] = tbbo._slip_summary([])
+        for tier, contracts in (("6-19", 1), ("1-5", 29), ("1-5", 151)):
+            doc = synthetic_deployment_physics(self.receipt, tiers=("1-5",))
+            doc["size_strata"][tier]["total_contracts"] = contracts
+            with self.assertRaisesRegex(ValueError, "contract"):
+                self.read(doc)
+
+    def test_closed_contract_and_exact_receipt_binding(self):
+        for change in ({"generated_utc": None}, {"total_booked_trades": 30}, {"source_sha256": "a" * 64},
+                       {"deployment_mode": "unclassified"}, {"deployment_mode": "real_money"},
+                       {"min_slot_required": 11}, {"min_required": 29}, {"verified_rt_fee_n": True},
+                       {"deployment_id": "b" * 64}, {"mean_verified_rt_fee_usd": float("inf")}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.read(self.doc | change)
+        for change in ({"max_units_per_slot": True}, {"candidate_commit": "a" * 39}, {"sources": []},
+                       {"pack_id": "../elsewhere"}, {"strategy_sha256": "short"}, {"mode": "incumbent"},
+                       {"eval_mode": "stock"},
+                       {"sources": json.loads(self.receipt)["sources"] * 2},
+                       {"execution_config": {}}, {"locked_params": []}, {"frozen_utc": "2026-12-21T18:00:00Z"},
+                       {"calibration_start_utc": "2026-12-20T18:00:00"}):
+            receipt = synthetic_deployment_receipt(**change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.read(synthetic_deployment_physics(receipt), receipt=receipt)
+        with self.assertRaisesRegex(ValueError, "provenance"):
+            self.read(self.doc, receipt=self.receipt + b" ")
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            self.read(self.doc, digest="0" * 64)
+        payload = b'{"verified_rt_fee_n":1,' + json.dumps(self.doc).encode()[1:]
+        self.snapshot.write_bytes(payload)
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            tbbo._read_deployment_profile(self.snapshot, hashlib.sha256(payload).hexdigest(), self.receipt)
+
+    def test_legacy_diagnostics_and_restricted_modes(self):
+        with mock.patch.dict(os.environ, HARNESS_DEPLOYMENT_VALIDATION="0"):
+            drift = self.snapshot.parent / "drift.json"
+            drift.write_text('{"sessions":[]}')
+            raw = tbbo.read_live_calibration(drift)
+            v1 = tbbo.write_execution_physics(drift, self.snapshot)
+            self.assertEqual(tbbo.read_execution_physics(self.snapshot), v1)
+            with self.assertRaises(PermissionError):
+                self.read(self.doc)
+            with self.assertRaises(ValueError):
+                tbbo.read_execution_physics(self.snapshot)
+        for legacy in (raw, v1):
+            with self.assertRaisesRegex(ValueError, "v2"):
+                self.read(legacy)
+        for flag in ("HARNESS_DEV_TRAIN", "HARNESS_PASS1_ONLY", "HARNESS_PRIVATE_EXAM"):
+            with self.subTest(flag=flag), mock.patch.dict(os.environ, {flag: "1"}):
+                with self.assertRaises(PermissionError):
+                    self.read(self.doc)
+                with mock.patch.dict(os.environ, HARNESS_DEPLOYMENT_VALIDATION="0"):
+                    for reader in (tbbo.read_live_calibration, tbbo.read_execution_physics, tbbo.build_execution_physics):
+                        with self.assertRaises(PermissionError):
+                            reader(self.snapshot)
 
 
 class LiveCalibrationTests(unittest.TestCase):

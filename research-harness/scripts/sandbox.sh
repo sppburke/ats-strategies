@@ -4,7 +4,7 @@
 # Usage:
 #   scripts/sandbox.sh --mode=<quick|build|sweep|agent> [--phase phase1|phase2|phase3] [--allow-high-load] \
 #       [--worker-pack <pack>] [--dev-train [--pass1-only --mechanism <key> --params-json <design> [--unscored]]] \
-#       [--private-exam] [--agent-config-dir <dir>] [--agent-home <dir>] \
+#       [--private-exam | --deployment-validation] [--agent-config-dir <dir>] [--agent-home <dir>] \
 #       [--hide-dir <dir>]... [--code-version <sha>] [--reserve-spec <json|path>] [--] <command...>
 set -euo pipefail
 
@@ -17,6 +17,7 @@ elif [[ ! -d "$WS/data" && -d "$DEFAULT_STATE" ]]; then
 else
     STATE="$WS"
 fi
+STATE=$(realpath -m -- "$STATE")
 
 # Capture host home and incoming credential roots BEFORE any environment cleaning.
 REAL_HOME="$HOME"
@@ -30,6 +31,39 @@ INCOMING_CRED_ROOTS=(
     "${CODEX_HOME:-}"
     "${AGY_HOME:-}"
 )
+PUBLICATION_DIRS=("${ATS_EXECUTION_PHYSICS_DIR:-}" "${ATS_DEPLOYMENT_DIR:-}")
+PUBLICATION_FILES=("${ATS_EXECUTION_PHYSICS_OUT:-}" "${ATS_EXECUTION_PHYSICS_BROKER_SIM_OUT:-}"
+                   "${ATS_EXECUTION_PHYSICS_REAL_MONEY_OUT:-}")
+TELEMETRY_ENV=${ATS_TELEMETRY_ENV:-$HOME/.config/ats_telemetry/environment}
+# The daily service loads its own environment. Read only literal destination paths.
+if [[ -f "$TELEMETRY_ENV" && -r "$TELEMETRY_ENV" ]]; then
+    while IFS=$' \t=' read -r key value || [[ -n "$key" ]]; do
+        case "$key" in
+            ATS_DEPLOYMENT_DIR|ATS_EXECUTION_PHYSICS_DIR|ATS_EXECUTION_PHYSICS_OUT|\
+            ATS_EXECUTION_PHYSICS_BROKER_SIM_OUT|ATS_EXECUTION_PHYSICS_REAL_MONEY_OUT) ;;
+            *) continue ;;
+        esac
+        case "$value" in
+            \"*\"|\'*\') value=${value:1:-1} ;;
+        esac
+        [[ "$value" == /* ]] || continue
+        if [[ "$key" == *_DIR ]]; then
+            PUBLICATION_DIRS+=("$value")
+        else
+            PUBLICATION_FILES+=("$value")
+        fi
+    done < "$TELEMETRY_ENV"
+    unset key value
+fi
+for output in "${PUBLICATION_FILES[@]}"; do
+    [[ -n "$output" ]] || continue
+    PUBLICATION_DIRS+=("$(dirname -- "$output")")
+    if [[ -L "$output" ]]; then
+        target=$(realpath -m -- "$output")
+        PUBLICATION_DIRS+=("$(dirname -- "$target")")
+    fi
+done
+unset "${!ATS_EXECUTION_PHYSICS_@}" "${!ATS_DEPLOYMENT_@}" ATS_RESEARCH_HARNESS_DIR ATS_TELEMETRY_ENV
 
 MODE=""
 PHASE=phase1
@@ -41,6 +75,8 @@ FROZEN=0
 SCREEN=0
 CLAIM_ARGS=()
 PRIVATE_EXAM=0
+DEPLOYMENT_VALIDATION=0
+unset HARNESS_DEPLOYMENT_VALIDATION HARNESS_DEPLOYMENT_OWNER_PID
 AGENT_CONFIG_DIR=""
 AGENT_HOME=""
 HIDE_DIRS=()
@@ -95,6 +131,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --private-exam)
             PRIVATE_EXAM=1
+            shift
+            ;;
+        --deployment-validation)
+            DEPLOYMENT_VALIDATION=1
             shift
             ;;
         --agent-config-dir)
@@ -209,6 +249,20 @@ fi
 if (( PRIVATE_EXAM == 1 )) && [[ "$MODE" != "sweep" || "$PHASE" != "phase1" ]]; then
     echo "ERROR: --private-exam requires --mode=sweep --phase phase1" >&2
     exit 2
+fi
+if (( DEPLOYMENT_VALIDATION )); then
+    if [[ "$MODE" != sweep || "$PHASE" != phase1 || -n "$WORKER_PACK" || "$PRIVATE_EXAM" != 0 \
+        || $# != 11 || "$1" != env || "$2" != PYTHONPATH=src || "$3" != python3 || "$4" != -B || "$5" != -m \
+        || "$6" != harness.studies || "$7" != deployment-cost || "$8" != --deployment-mode \
+        || ! "$9" =~ ^(broker_sim|real_money)$ || "${10}" != --snapshot-sha256 || ! "${11}" =~ ^[a-f0-9]{64}$ ]]; then
+        echo "ERROR: --deployment-validation requires the fixed Phase 1 deployment-cost sweep" >&2
+        exit 2
+    fi
+    SNAPSHOT="$STATE/inputs/execution_physics_$9.json"
+    if [[ ! -f "$SNAPSHOT" || -L "$SNAPSHOT" || -L "$STATE/inputs" || ! -d "$STATE/deployment" || -L "$STATE/deployment" ]]; then
+        echo "ERROR: missing or invalid deployment inputs" >&2
+        exit 2
+    fi
 fi
 if [[ -n "$WORKER_PACK" && ! "$WORKER_PACK" =~ ^[a-z0-9][a-z0-9_-]{0,63}$ ]]; then
     echo "ERROR: invalid --worker-pack name '$WORKER_PACK'" >&2
@@ -509,6 +563,7 @@ _add_mask() {
     fi
 }
 
+_add_mask "$TELEMETRY_ENV"
 BACKTESTS_ROOTS=("/mnt/data/ats-strategies-backtests")
 if [[ -n "${HARNESS_BACKTESTS_DIR:-}" && "$HARNESS_BACKTESTS_DIR" != "/mnt/data/ats-strategies-backtests" ]]; then
     BACKTESTS_ROOTS+=("$HARNESS_BACKTESTS_DIR")
@@ -537,15 +592,54 @@ _hide_directory() {
         HIDDEN_DIRS[$path]=1
     fi
 }
-if (( ! PRIVATE_EXAM )); then
-    for root in "$STATE" "$DEFAULT_STATE"; do
-        # A read-only bind still sees records created after the sandbox starts.
-        if [[ -d "$root" && ! -d "$root/registry/private_exam" ]]; then
-            mkdir -p -m 700 "$root/registry/private_exam"
-        fi
+# A file mask alone would expose the next atomic publication. Hide the directories
+# even before the first receipt, then bind only this operation's permitted inputs.
+for root in "$STATE" "$DEFAULT_STATE" "$WS"; do
+    [[ -d "$root" ]] || continue
+    if (( ! PRIVATE_EXAM && ! DEPLOYMENT_VALIDATION )) || [[ ! "$root" -ef "$STATE" ]]; then
+        mkdir -p -m 700 "$root/registry/private_exam"
         _hide_directory "$root/registry/private_exam"
+    fi
+    if (( ! DEPLOYMENT_VALIDATION )) || [[ ! "$root" -ef "$STATE" ]]; then
+        mkdir -p -m 700 "$root/deployment"
+        _hide_directory "$root/deployment"
+    fi
+    if [[ ! "$root" -ef "$STATE" || -L "$root/inputs" ]]; then
+        mkdir -p -m 700 "$root/inputs"
+        _hide_directory "$root/inputs"
+    fi
+done
+INPUT_BINDS=()
+if (( DEPLOYMENT_VALIDATION )); then
+    INPUT_BINDS+=(--ro-bind "$SNAPSHOT" "$SNAPSHOT")
+else
+    allow_legacy=$(( ! DEV_TRAIN && ! PRIVATE_EXAM ))
+    # Either half of a configured state identifies the sibling publication directory.
+    for path in "${PUBLICATION_DIRS[@]}"; do
+        case "${path%/}" in
+            */inputs) PUBLICATION_DIRS+=("$(dirname -- "$path")/deployment") ;;
+            */deployment) PUBLICATION_DIRS+=("$(dirname -- "$path")/inputs") ;;
+        esac
     done
-    _hide_directory "$WS/registry/private_exam"
+    for path in "${PUBLICATION_DIRS[@]}"; do
+        [[ -n "$path" ]] || continue
+        [[ -d "$path" ]] || (umask 077; mkdir -p -- "$path")
+        if [[ "$path" -ef "$STATE/inputs" ]]; then
+            # The active inputs mount must keep the pass-specific literature or exam archive.
+            allow_legacy=0
+        else
+            _hide_directory "$path"
+        fi
+    done
+    if (( allow_legacy )); then
+        path="$STATE/inputs/execution_physics.json"
+        if [[ -f "$path" && ! -L "$path" ]]; then INPUT_BINDS+=(--ro-bind "$path" "$path"); fi
+    fi
+    if [[ "$MODE" != agent ]]; then
+        for path in "$STATE/inputs/post2023_archive_fixtures.json"{,.sha256}; do
+            if [[ -f "$path" && ! -L "$path" ]]; then INPUT_BINDS+=(--ro-bind "$path" "$path"); fi
+        done
+    fi
 fi
 if (( DEV_TRAIN )) || [[ "$MODE" == quick || ( "$MODE" == sweep && "$PRIVATE_EXAM" == 0 ) ]]; then
     for hub in "${MARKET_DATA_HUBS[@]}"; do
@@ -560,22 +654,27 @@ if (( DEV_TRAIN )) || [[ "$MODE" == quick || ( "$MODE" == sweep && "$PRIVATE_EXA
 fi
 
 HARNESS_REVISION=""
-if (( FROZEN || SCREEN || PRIVATE_EXAM )) || \
+if (( FROZEN || SCREEN || PRIVATE_EXAM || DEPLOYMENT_VALIDATION )) || \
     [[ -n "$RESERVE_SPEC" && "$PHASE" == phase1 && -f "$PACK_DIR/DEV_ADMISSION_RECEIPT.json" ]]; then
     # Pack outputs change between passes. Pin the harness revision independently.
     HARNESS_REVISION=$(PYTHONPATH="$WS/src" python3 -B -c \
         'from harness import studies; print(studies.code_version(harness_only=True))' </dev/null) || exit 45
     if (( FROZEN || SCREEN || PRIVATE_EXAM )); then CODE_VERSION="$HARNESS_REVISION"; fi
+    if (( DEPLOYMENT_VALIDATION )); then
+        CODE_VERSION=$(PYTHONPATH="$WS/src" python3 -B -c \
+            'from harness import studies; print(studies.code_version())' </dev/null) || exit 45
+        [[ "$CODE_VERSION" =~ ^[0-9a-f]{40}$ ]] || { echo "BLOCKED_CODE_DRIFT: dirty deployment checkout" >&2; exit 45; }
+    fi
 fi
 
 PHASE_BINDS=()
 if [[ -n "$WORKER_PACK" || "$MODE" == "sweep" ]]; then
     # Direct sandbox callers also need a verified registry, even without the worker launcher.
-    PHASE_INPUTS=$(PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B - --phase "$PHASE" "$MODE" "${RESERVE_SPEC:+reserved}" "$DEV_TRAIN" "$PASS1_ONLY" "$PRIVATE_EXAM" <<'PY'
+    PHASE_INPUTS=$(PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B - --phase "$PHASE" "$MODE" "${RESERVE_SPEC:+reserved}" "$DEV_TRAIN" "$PASS1_ONLY" "$PRIVATE_EXAM" "$DEPLOYMENT_VALIDATION" <<'PY'
 import sys
 from harness.registry import PHASE_CONFIGS, Phase1Registry
 
-phase, mode, reserved, dev_train, pass1, private = sys.argv[2:]
+phase, mode, reserved, dev_train, pass1, private, deployment = sys.argv[2:]
 pass1 = pass1 == "1"
 Phase1Registry(phase=phase).init()
 for name in PHASE_CONFIGS:
@@ -604,7 +703,7 @@ if mode == "sweep" or (phase == "phase1" and mode in ("quick", "build")):
     if mode == "sweep" and phase != "phase3" and private != "1":
         verified_context_hashes(dev_train=False)
     for path in worker_data_paths(phase):
-        if private == "1" and path.name in MNQ_QUOTES:
+        if (private == "1" or deployment == "1") and path.name in MNQ_QUOTES:
             continue
         if path.is_file() and not path.is_symlink():
             if path.name in MNQ_QUOTES:
@@ -746,20 +845,10 @@ if [[ -n "$WORKER_PACK" ]]; then
     else
         ACAD_DB="${ACADEMIC_PAPERS_DB:-$REAL_HOME/git/academic-papers/rag/academic.db}"
     fi
-    if [[ -f "$ACAD_DB" ]]; then
+    if (( ! PRIVATE_EXAM )) && [[ -f "$ACAD_DB" ]]; then
         BWRAP_ARGS+=(--ro-bind "$ACAD_DB" "$ACAD_DB")
     fi
-    if (( ! DEV_TRAIN )) && [[ -f "$STATE/inputs/execution_physics.json" ]]; then
-        BWRAP_ARGS+=(--ro-bind "$STATE/inputs/execution_physics.json" "$STATE/inputs/execution_physics.json")
-    fi
-    if [[ "$MODE" != agent ]]; then
-        for path in "$STATE/inputs/post2023_archive_fixtures.json"{,.sha256}; do
-            if [[ -f "$path" && ! -L "$path" ]]; then
-                BWRAP_ARGS+=(--ro-bind "$path" "$path")
-            fi
-        done
-    fi
-    BWRAP_ARGS+=("${PHASE_BINDS[@]}")
+    BWRAP_ARGS+=("${INPUT_BINDS[@]}" "${PHASE_BINDS[@]}")
     if (( PRIVATE_EXAM == 1 )); then
         mkdir -p "$STATE/registry/private_exam"
         BWRAP_ARGS+=(--bind "$STATE/registry/private_exam" "$STATE/registry/private_exam")
@@ -1190,9 +1279,15 @@ for raw_dir in "$STATE/inputs" "$DEFAULT_STATE/inputs" "$WS/inputs"; do
 done
 shopt -u nullglob
 
-STATE_BINDS=(--bind "$WS" "$WS")
+STATE_ACCESS=--bind
+if (( DEPLOYMENT_VALIDATION )); then
+    STATE_ACCESS=--ro-bind
+    TMP_BIND=/tmp
+    NUMBA_BIND=/tmp/numba
+fi
+STATE_BINDS=("$STATE_ACCESS" "$WS" "$WS")
 if [[ "$STATE" != "$WS" ]]; then
-    STATE_BINDS+=(--bind "$STATE" "$STATE")
+    STATE_BINDS+=("$STATE_ACCESS" "$STATE" "$STATE")
 fi
 
 GEN_BWRAP_ARGS=(
@@ -1208,9 +1303,17 @@ done
 GEN_BWRAP_ARGS+=(
     "${STATE_BINDS[@]}"
     --tmpfs "$STATE/.build/workers"
+    --tmpfs "$STATE/inputs" "${INPUT_BINDS[@]}"
 )
 if [[ "$MODE" == "sweep" ]]; then
-    GEN_BWRAP_ARGS+=(--tmpfs "$STATE/data" --tmpfs "$STATE/registry" "${PHASE_BINDS[@]}")
+    GEN_BWRAP_ARGS+=(--tmpfs "$STATE/data")
+    if (( ! DEPLOYMENT_VALIDATION )); then GEN_BWRAP_ARGS+=(--tmpfs "$STATE/registry"); fi
+    GEN_BWRAP_ARGS+=("${PHASE_BINDS[@]}")
+    if (( DEPLOYMENT_VALIDATION )); then
+        # Preserve the real registry directory inode for the cross-phase admission lock.
+        phase_ledger="$STATE/registry/phase1_lucid_mnq.jsonl"
+        GEN_BWRAP_ARGS+=(--bind "$phase_ledger" "$phase_ledger" --bind "$STATE/deployment" "$STATE/deployment")
+    fi
     if (( PRIVATE_EXAM == 1 )); then
         mkdir -p "$STATE/registry/private_exam"
         GEN_BWRAP_ARGS+=(--bind "$STATE/registry/private_exam" "$STATE/registry/private_exam")
@@ -1245,8 +1348,13 @@ GEN_BWRAP_ARGS+=(
     --
 )
 
-GEN_ENV=(
-    env -u HARNESS_PRIVATE_EXAM -u HARNESS_PASS1_ONLY -u HARNESS_DEV_TRAIN
+GEN_ENV=(env -u HARNESS_PRIVATE_EXAM -u HARNESS_PASS1_ONLY -u HARNESS_DEV_TRAIN)
+if (( DEPLOYMENT_VALIDATION )); then
+    GEN_ENV=(env -i HOME="$REAL_HOME" PATH=/usr/local/bin:/usr/bin:/bin PYTHONSAFEPATH=1
+        HARNESS_DEPLOYMENT_VALIDATION=1 HARNESS_DEPLOYMENT_OWNER_PID="$$"
+        HARNESS_REVISION="$HARNESS_REVISION" GIT_OPTIONAL_LOCKS=0)
+fi
+GEN_ENV+=(
     HARNESS_STATE="$STATE"
     HARNESS_PHASE="$PHASE"
     HARNESS_CODE_VERSION="$CODE_VERSION"
@@ -1267,7 +1375,17 @@ GEN_ENV=(
 
 (( PRIVATE_EXAM )) && GEN_ENV+=(HARNESS_PRIVATE_EXAM=1)
 if [[ "$MODE" == "sweep" ]]; then
-    _run_supervised_sweep "" bwrap "${GEN_BWRAP_ARGS[@]}" "${GEN_ENV[@]}" "$@"
+    finalizer=""
+    if (( DEPLOYMENT_VALIDATION )); then
+        finalize_deployment() {
+            (( $1 != 0 )) || return 0
+            PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B -c \
+                'import sys; from harness.studies import reconcile_deployment; reconcile_deployment(int(sys.argv[1]))' \
+                "$$" </dev/null
+        }
+        finalizer=finalize_deployment
+    fi
+    _run_supervised_sweep "$finalizer" bwrap "${GEN_BWRAP_ARGS[@]}" "${GEN_ENV[@]}" "$@"
     exit $?
 fi
 
