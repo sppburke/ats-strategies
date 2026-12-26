@@ -171,13 +171,13 @@ PATH_COLUMNS = ("stop_pts", "exit_bar", "raw_pts_per_micro", "exit_reason",
                 "entry_fill_px", "exit_fill_px")
 
 
-@njit
+@njit(cache=True)
 def _check_slip(ticks):
     if ticks.shape != (4,) or not np.all(np.isfinite(ticks)) or np.any(ticks < 0):
         raise ValueError("Expected four nonnegative slippage values")
 
 
-@njit
+@njit(cache=True)
 def _check_inputs(O, H, L, C, end, A, eo, E, entry, timed, stop, shifts):
     nd = len(A)
     if (O.shape != H.shape or O.shape != L.shape or O.shape != C.shape
@@ -192,7 +192,7 @@ def _check_inputs(O, H, L, C, end, A, eo, E, entry, timed, stop, shifts):
         raise ValueError("Expected causal nonnegative entry shifts by day and type")
 
 
-@njit
+@njit(cache=True)
 def _next_open(O, end, d, m):
     if 0 <= m < end and isfinite(O[d, m]):
         for bar in range(m + 1, end + 1):
@@ -201,7 +201,7 @@ def _next_open(O, end, d, m):
     return -1
 
 
-@njit
+@njit(cache=True)
 def _entry(O, end, d, event, slip, shift, incumbent=True, tick_size=TICK, whole_ticks=False):
     m, typ, side = int(event[1]), int(event[2]), int(event[3])
     if incumbent and not ((typ == 2 and 945 <= m + 1 < 1050) or (typ == 3 and 1110 <= m + 1 < 1275)):
@@ -220,7 +220,7 @@ def _entry(O, end, d, event, slip, shift, incumbent=True, tick_size=TICK, whole_
     return bar, fill_px, anchor_px
 
 
-@njit
+@njit(cache=True)
 def _native_bracket(event, typ, side):
     # VBreak2 derives fixed brackets from the direction regardless of the raw row.
     ns, nt = _native_ticks(typ, side, event[4], event[5])
@@ -229,7 +229,7 @@ def _native_bracket(event, typ, side):
     return st, tg, st != ns or tg != nt
 
 
-@njit
+@njit(cache=True)
 def _eval_target_px(anchor, entry, side, tg, native_target, tick):
     """Dynamic evaluation target from shifted entry, clamped at any finite strategy native limit."""
     aim_tgp = entry + side * tg * tick
@@ -239,7 +239,7 @@ def _eval_target_px(anchor, entry, side, tg, native_target, tick):
     return aim_tgp
 
 
-@njit
+@njit(cache=True)
 def _walk(O, H, L, C, end, d, bar, typ, side, anchor, st, tg, timed, stop, touch, target_first=None,
           target_px=np.nan, timed_m=-1):
     """MNQ incumbents flatten on the next callback after their timed signal."""
@@ -261,7 +261,7 @@ def _walk(O, H, L, C, end, d, bar, typ, side, anchor, st, tg, timed, stop, touch
     raise ValueError("Open position at a missing session endpoint")
 
 
-@njit
+@njit(cache=True)
 def _generic_bar(side, stp, tgp, has_tg, o, hi, lo, cl, timed, stop, touch, stop_first, at_end, whole_ticks):
     """Specializes to integer ticks, or legacy MNQ prices with fractional measured slippage."""
     epsilon = 0 if whole_ticks else 1e-12
@@ -283,7 +283,7 @@ def _generic_bar(side, stp, tgp, has_tg, o, hi, lo, cl, timed, stop, touch, stop
     return 0, 0
 
 
-@njit
+@njit(cache=True)
 def precompute_funded_paths(O, H, L, C, session_end, A, eo, E, slip_entry_ticks_by_type,
                             slip_exit_ticks_by_type, slip_stop_ticks_by_type,
                             half_edge_shift_pts, limit_on_touch=False):
@@ -345,6 +345,7 @@ class EvalOutcomes(NamedTuple):
     first_exit: np.ndarray
     max_fills_per_day: int
     fill_sleeves: np.ndarray
+    eval_risk_scale_bps: int = 0
 
 
 class TierPricing(NamedTuple):
@@ -354,14 +355,14 @@ class TierPricing(NamedTuple):
     ticks: np.ndarray
 
 
-@njit
+@njit(cache=True)
 def _gross_dollars(raw_pts_per_micro, tick_size, point_value, whole_ticks):
     if whole_ticks:
         return _to_ticks(raw_pts_per_micro, tick_size) * (tick_size * point_value)
     return raw_pts_per_micro * point_value
 
 
-@njit
+@njit(cache=True)
 def _walk_event(ev, d, k, typ, side, st, tg, native_target=-1.0, be_ticks=0, trail_ticks=0,
                 bracket_changed=False, entry_ticks=0):
     bar, entry, anchor = int(ev.fills[k, 0]), ev.fills[k, 1], ev.anchor_px[k]
@@ -477,7 +478,7 @@ def _walk_event(ev, d, k, typ, side, st, tg, native_target=-1.0, be_ticks=0, tra
     raise ValueError("Missing exit bar at or after scheduled cutoff")
 
 
-@njit
+@njit(cache=True)
 def _eval_walk(ev, d, k, typ, side, st, tg, native_target=-1.0, be_ticks=0, trail_ticks=0,
                bracket_changed=False):
     busy, _, _, pts = _walk_event(ev, d, k, typ, side, st, tg, native_target, be_ticks, trail_ticks,
@@ -497,13 +498,22 @@ def _fill_scope(limit, sleeves):
     return scope
 
 
-@njit
+def eval_scale_bps(value: int | None) -> int:
+    """Zero is reserved for the compiled book's per-event sizing default."""
+    if value is None:
+        return 0
+    if isinstance(value, bool) or not isinstance(value, (int, np.integer)) or not 1 <= value <= 10000:
+        raise ValueError("eval_risk_scale_bps must be an integer in 1..10000")
+    return int(value)
+
+
+@njit(cache=True)
 def _in_fill_scope(controls, sleeve):
     return controls.max_fills_per_day > 0 and (
         len(controls.fill_sleeves) == 0 or sleeve in controls.fill_sleeves)
 
 
-@njit(inline="always")
+@njit(inline="always", cache=True)
 def _record_interval(intervals, entry, exit_bar, side):
     # Row zero holds the number of executed intervals in this session.
     i = intervals[0, 0] + 1
@@ -511,7 +521,7 @@ def _record_interval(intervals, entry, exit_bar, side):
     intervals[0, 0] = i
 
 
-@njit
+@njit(cache=True)
 def _eval_bracket(ev, k, row, yard, equity, floor_rel):
     typ, side = int(row[2]), int(row[3])
     generic = ev.generic_mode and ev.incumbent_flag[k] == 0
@@ -524,15 +534,18 @@ def _eval_bracket(ev, k, row, yard, equity, floor_rel):
     else:
         ns, nt, changed = _native_bracket(row, typ, side)
         wide = yard * (0.30 if typ == 2 else 0.20)
-    scale = row[9] / 10000.0 if len(row) >= 10 else 1.0
+    if ev.eval_risk_scale_bps:
+        scale = ev.eval_risk_scale_bps / 10000.0
+    else:
+        scale = row[9] / 10000.0 if len(row) >= 10 else 1.0
     n, st, tg = _eval_size(wide, ns, nt, equity, floor_rel, _AIM,
                            ev.max_micros, ev.internal, max(ev.internal, ev.real_fee),
                            ev.tick_size, ev.point_value, generic, scale)
     return n, st, tg, nt, changed
 
 
-@njit
-def eval_step_day(d, cash, floor_rel, A, eo, E, ev, intervals=None, cache_first=False):
+@njit(cache=True)
+def eval_step_day(d, cash, floor_rel, A, eo, E, ev, intervals=None, cache_first=False, first_room=None):
     """Advance one v48 evaluation (legacy or generic/composite). Status is +1 pass, -1 fail/replace, 0 open."""
     if cash - floor_rel < _V48.abandon_below:
         return cash, floor_rel, -1
@@ -554,13 +567,17 @@ def eval_step_day(d, cash, floor_rel, A, eo, E, ev, intervals=None, cache_first=
         if n == 0:
             continue
         filled += int(scoped)
-        busy, gross = _eval_walk(ev, d, k, typ, side, st, tg, nt, be_t, tr_t, changed)
+        busy, _, reason, pts = _walk_event(ev, d, k, typ, side, st, tg, nt, be_t, tr_t, changed)
+        gross = _gross_dollars(pts, ev.tick_size, ev.point_value, ev.whole_ticks)
         if cache_first:
             ev.first_exit[k] = busy
         if intervals is not None and len(intervals) > 0:
             _record_interval(intervals, int(ev.fills[k, 0]), busy, side)
         model += n * (gross - ev.internal)
         cash += n * (gross - ev.real_fee)
+        if first_room is not None and np.isnan(first_room[0]):
+            # Only the first executed order of a fresh launch can supply this observation.
+            first_room[0] = cash - floor_rel if reason == 1 else np.inf
         if cash >= _PASS - 1e-6:
             return cash, floor_rel, 1
         if cash <= floor_rel:
@@ -568,7 +585,7 @@ def eval_step_day(d, cash, floor_rel, A, eo, E, ev, intervals=None, cache_first=
     return cash, _ratchet(floor_rel, cash, _DD, _LOCK), 0
 
 
-@njit
+@njit(cache=True)
 def precompute_eval_outcomes(O, H, L, C, session_end, A, eo, E, slip_entry_ticks_by_type,
                              slip_exit_ticks_by_type, slip_stop_ticks_by_type,
                              half_edge_shift_pts, limit_on_touch=False, real_rt_fee=1.0,
@@ -581,7 +598,7 @@ def precompute_eval_outcomes(O, H, L, C, session_end, A, eo, E, slip_entry_ticks
                       limit_on_touch, real_rt_fee, internal_cost_per_micro,
                       False, True, np.ones(len(E), dtype=np.int8), np.full(len(E), -1, dtype=np.int64),
                       TICK, POINT, _MAX_N, False, np.empty(len(E)), np.full(len(E), -1, dtype=np.int64),
-                      eo, E, np.full(len(E), -1, dtype=np.int64), 0, _ALL_SLEEVES)
+                      eo, E, np.full(len(E), -1, dtype=np.int64), 0, _ALL_SLEEVES, 0)
     for d in range(len(A)):
         for k in range(eo[d], eo[d + 1]):
             ev.fills[k, 0], ev.fills[k, 1], ev.anchor_px[k] = _entry(
@@ -591,7 +608,7 @@ def precompute_eval_outcomes(O, H, L, C, session_end, A, eo, E, slip_entry_ticks
     return ev
 
 
-@njit
+@njit(cache=True)
 def _fill_entries(ev, A, eo, E, slip, shift, incumbent_only, generic_only):
     for d in range(len(A)):
         for k in range(eo[d], eo[d + 1]):
@@ -606,7 +623,7 @@ def _fill_entries(ev, A, eo, E, slip, shift, incumbent_only, generic_only):
 def _generic_cache(O, H, L, C, session_end, A, eo, E, incumbent_flag, slip_entry, slip_exit, slip_stop,
                    shift, touch, stop_first, max_exit_m, instrument, max_micros, news_flatten_m,
                    real_rt_fee=None, internal=2.0, incumbent_only=False, generic_only=False,
-                   max_fills_per_day=0, fill_sleeves=()):
+                   max_fills_per_day=0, fill_sleeves=(), eval_risk_scale_bps=None):
     nd = len(A)
     whole_ticks = instrument is not None
     spec = instrument or _MNQ
@@ -668,12 +685,13 @@ def _generic_cache(O, H, L, C, session_end, A, eo, E, incumbent_flag, slip_entry
                       slip_exit.copy(), slip_stop.copy(), touch, fee, internal, True, stop_first,
                       incumbent_flag.copy(), cutoff, spec.tick_size, spec.point_value, int(cap), whole_ticks,
                       np.empty(len(E)), hard_cap, eo, E, np.full(len(E), -1, dtype=np.int64),
-                      max_fills_per_day, _fill_scope(max_fills_per_day, fill_sleeves))
+                      max_fills_per_day, _fill_scope(max_fills_per_day, fill_sleeves),
+                      eval_scale_bps(eval_risk_scale_bps))
     _fill_entries(ev, A, eo, E, slip_entry, shift, incumbent_only, generic_only)
     return ev
 
 
-@njit
+@njit(cache=True)
 def _funded_bracket(ev, k, yard):
     row = ev.E[k]
     if ev.incumbent_flag[k]:
@@ -686,7 +704,7 @@ def _funded_bracket(ev, k, yard):
     return int(row[4]), int(row[5]), False
 
 
-@njit
+@njit(cache=True)
 def _generic_paths(A, eo, E, ev):
     paths = np.zeros((len(E), len(PATH_COLUMNS)))
     for d in range(len(A)):
@@ -718,7 +736,7 @@ def precompute_generic_funded_paths(O, H, L, C, session_end, A, eo, E, incumbent
     return _generic_paths(A, eo, E, ev)
 
 
-@njit
+@njit(cache=True)
 def _cache_first(A, eo, E, ev):
     for d in range(len(A)):
         ev.first[d, 0], ev.first[d, 1], ev.first[d, 2] = eval_step_day(
@@ -731,12 +749,14 @@ def precompute_generic_eval_outcomes(O, H, L, C, session_end, A, eo, E, incumben
                                      internal_cost_per_micro=2.0, max_exit_m=1365,
                                      eval_incumbent_only=False, *, instrument: InstrumentSpec | None = None,
                                      max_micros: int | None = None, news_flatten_m=None,
-                                     max_fills_per_day: int = 0, fill_sleeves: tuple[int, ...] = ()):
+                                     max_fills_per_day: int = 0, fill_sleeves: tuple[int, ...] = (),
+                                     eval_risk_scale_bps: int | None = None):
     """Cache fresh-day evaluations and the execution terms for state-dependent replays."""
     ev = _generic_cache(O, H, L, C, session_end, A, eo, E, incumbent_flag, slip_entry, slip_exit, slip_stop,
                         half_edge_shift_pts, limit_on_touch, stop_first, max_exit_m, instrument,
                         max_micros, news_flatten_m, real_rt_fee, internal_cost_per_micro, eval_incumbent_only,
-                        max_fills_per_day=max_fills_per_day, fill_sleeves=fill_sleeves)
+                        max_fills_per_day=max_fills_per_day, fill_sleeves=fill_sleeves,
+                        eval_risk_scale_bps=eval_risk_scale_bps)
     _cache_first(A, eo, E, ev)
     return ev
 
@@ -753,7 +773,7 @@ class _Account(NamedTuple):
 _NEW = _Account(0., -_DD, 0., 0., 0, 0)
 
 
-@njit
+@njit(cache=True)
 def _retirement_room(yard, policy, tick_size=TICK, point_value=POINT):
     if policy.stuck_room_mode == 0:
         return policy.stuck_room_fixed
@@ -761,7 +781,7 @@ def _retirement_room(yard, policy, tick_size=TICK, point_value=POINT):
     return min(_DD - 0.01, policy.stuck_room_mult * risk)
 
 
-@njit
+@njit(cache=True)
 def _funded_quantity(st, room, risk_frac, scale, policy, max_micros, tick_size, point_value):
     cost = policy.internal_cost_per_micro
     n, _, _ = _funded_size(st, np.inf, 0., room, risk_frac * scale, policy.f_min1_cap_frac * scale,
@@ -769,7 +789,7 @@ def _funded_quantity(st, room, risk_frac, scale, policy, max_micros, tick_size, 
     return n
 
 
-@njit
+@njit(cache=True)
 def _funded_day(d, eo, E, P, state, policy, tick_size=TICK, point_value=POINT, max_micros=_MAX_N,
                 whole_ticks=False, intervals=None, entries=None):
     """Reconcile at the open, size from both books, then settle on firm cash."""
@@ -820,7 +840,7 @@ def _funded_day(d, eo, E, P, state, policy, tick_size=TICK, point_value=POINT, m
     return result, net, amount, vorb_block, vbreak_block, vorb_taken
 
 
-@njit
+@njit(cache=True)
 def _finish_funded(state, policy, cash, model, net):
     floor_rel = _ratchet(state.floor, cash, _DD, _LOCK)
     best = max(state.best, net)
@@ -943,7 +963,7 @@ FLEET_COLUMNS = FleetResult._fields
 _EMPTY, _EVAL, _FUNDED = 0, 1, 2
 
 
-@njit
+@njit(cache=True)
 def _validate(A, eo, E, P, ev, p):
     if (p.n_slots not in (1, 5, 10) or len(p.reserves_5) != len(_CAPS)
             or p.stuck_room_mode not in (0, 1) or not 0 <= p.f_min1_cap_frac <= 1
@@ -979,7 +999,7 @@ def _validate(A, eo, E, P, ev, p):
             raise ValueError("Evaluation outcomes must match the grid and fee scenario")
 
 
-@njit
+@njit(cache=True)
 def _settle(receipt, wallet, settled, fees, escrow, rate, deduct):
     settled += receipt
     # Escrow is non-reinvestable. Later fees can offset future tax, never
@@ -989,7 +1009,7 @@ def _settle(receipt, wallet, settled, fees, escrow, rate, deduct):
     return wallet + receipt - extra, settled, escrow + extra
 
 
-@njit
+@njit(cache=True)
 def _bank_approval(approvals, bank, j, lag, wallet, settled, fees, escrow, tax, tax_deduct, pending):
     due = j + lag
     if due == j:
@@ -1001,7 +1021,7 @@ def _bank_approval(approvals, bank, j, lag, wallet, settled, fees, escrow, tax, 
     return wallet, settled, escrow, pending
 
 
-@njit
+@njit(cache=True)
 def _funded_entries(eo, E, P, ev):
     # The public six-column funded table has no entry bar. Recover it from the
     # shared grid using the same next-open rule, even when the tapes differ.
@@ -1036,7 +1056,7 @@ def _require_clear_exposure(status):
         raise OpposingExposureError("Opposing cross-account exposure")
 
 
-@njit
+@njit(cache=True)
 def _exposure_status(intervals):
     # A slot stays busy through its exit bar, so overlapping intervals are
     # necessarily from different accounts. Boundaries are inclusive.
@@ -1076,7 +1096,7 @@ class _Order(NamedTuple):
 _NO_ORDER = _Order((0, 0, 0), -1, 0, 0, 0, -1., False, False)
 
 
-@njit
+@njit(cache=True)
 def _next_order(tape, d, start, yard, book, state, evaluation, p):
     if book.status:
         return _NO_ORDER
@@ -1113,12 +1133,12 @@ def _next_order(tape, d, start, yard, book, state, evaluation, p):
     return _NO_ORDER
 
 
-@njit
+@njit(cache=True)
 def _pausing(state, unpaid, paused, p):
     return state.paid == 4 and unpaid and paused < p.sync_law3_max_pause
 
 
-@njit
+@njit(cache=True)
 def _tiered_day(d, j, yard, phase, states, ready, unpaid, paused, ev, funded, p, ticks, intervals):
     """Merge each account's next eligible order before walking any fill in its signal."""
     books = [_Book(state.cash, state.cash, 0., 0., -1, 0, 0) for state in states]
@@ -1175,7 +1195,7 @@ def _tiered_day(d, j, yard, phase, states, ready, unpaid, paused, ev, funded, p,
 
 
 @njit(cache=True)
-def _run_fleet(session_seq, A, eo, E, P, ev, p, terms, entries, tier_ticks, funded):
+def _run_fleet(session_seq, A, eo, E, P, ev, p, terms, entries, tier_ticks, funded, diagnostics=None):
     tick_size, point_value, max_micros, whole_ticks, capacity = terms
     horizon, n = len(session_seq), p.n_slots
     opening = p.opening_wallet if p.opening_wallet >= 0 else (2000. if n == 1 else 5000.)
@@ -1276,6 +1296,10 @@ def _run_fleet(session_seq, A, eo, E, P, ev, p, terms, entries, tier_ticks, fund
                 if tier_ticks is not None:
                     cash, status = books[s].cash, books[s].status
                     floor_rel = _ratchet(state.floor, cash, _DD, _LOCK)
+                elif diagnostics is not None:
+                    cash, floor_rel, status = eval_step_day(
+                        d, state.cash, state.floor, A, ev.eo, ev.E, ev, intervals, False,
+                        diagnostics[0][s, launched[s]:launched[s] + 1])
                 elif state.cash == 0. and state.floor == -_DD:
                     cash, floor_rel, status = ev.first[d, 0], ev.first[d, 1], int(ev.first[d, 2])
                     if capacity:
@@ -1347,6 +1371,8 @@ def _run_fleet(session_seq, A, eo, E, P, ev, p, terms, entries, tier_ticks, fund
                     continue
                 resolved[f, start] = 0
                 if outcome > 0:
+                    if diagnostics is not None:
+                        diagnostics[1][f, start] = streak[f]
                     streak[f] = 0
                 else:
                     attempts += 1
@@ -1366,6 +1392,9 @@ def _run_fleet(session_seq, A, eo, E, P, ev, p, terms, entries, tier_ticks, fund
         if approvals > 0:
             wallet, settled, escrow, pending = _bank_approval(
                 approvals, bank, j, p.settlement_lag, wallet, settled, fees, escrow, tax, p.tax_deduct_fees, pending)
+
+    if diagnostics is not None:
+        diagnostics[1][:, horizon] = streak
 
     # Only live funded slots retain tickets and equity. Neither enters cash.
     tickets = 0
@@ -1440,6 +1469,20 @@ def simulate_fleet_path(session_seq, A, eo, E, P, evals, policy, *, instrument: 
     return row
 
 
+def evaluation_diagnostics(session_seq, A, eo, E, P, evals, policy):
+    """Trace first-stop room per launch and consecutive failed launch groups on a historical path."""
+    if isinstance(P, TierPricing) or policy.start_funded:
+        raise ValueError("Expected an evaluation start under historical costs")
+    inputs = _fleet_inputs(session_seq, A, eo, E, P, evals, policy, None, None, True)
+    rooms = np.full((policy.n_slots, len(session_seq)), np.nan)
+    streaks = np.zeros((2, len(session_seq) + 1), dtype=np.int64)
+    row, exposure = _run_fleet(session_seq, A, eo, E, *inputs, (rooms, streaks))
+    _require_clear_exposure(exposure)
+    return dict(fresh_stop_rooms=rooms[np.isfinite(rooms)].tolist(),
+                failure_streaks=streaks[streaks > 0].tolist(),
+                eval_passes=int(row.eval_passes), eval_fails=int(row.eval_fails))
+
+
 def simulate_fleet_batch(session_seqs, A, eo, E, P, evals, policy, *, instrument: InstrumentSpec | None = None,
                          max_micros: int | None = None, check_hedging: bool = False):
     """B independent fleets in FLEET_COLUMNS order. Set NUMBA_NUM_THREADS=4."""
@@ -1460,7 +1503,7 @@ def check_cross_account_hedging(session_seqs, A, eo, E, P, evals, policy, **kwar
     return True
 
 
-@njit(parallel=True)
+@njit(parallel=True, cache=True)
 def _fleet_batch(session_seqs, A, eo, E, P, evals, policy, terms, entries, tier_ticks, funded):
     out = np.empty((len(session_seqs), len(FLEET_COLUMNS)))
     exposure = np.empty(len(session_seqs), np.int8)

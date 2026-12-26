@@ -5,6 +5,7 @@ Eliminates repetitive boilerplate across research packs by providing:
     diagnostics, including volatility-rescaled R/yr for `2011-2018` pre-MNQ NQ ranking.
   - `screen_dev_train(...)`: cached unmodified `incumbent_v9` baseline + paired dual-feed
     LucidPro $50K scoring (`L=21`, `L=63`, Romano-Wolf stepdown FWER, ruin/outlay).
+  - `scout_pass1(...)`: preregistered first-pass screening with a fixed promotion rule.
   - `verify_candidate_full(...)`: one-call pre-registration verification battery (per-sleeve
     causality on both feeds, `+1`-bar delay, all mandatory stresses including `target_first`,
     21-start chronological halves, and multi-seed solvency `p_ruin <= incumbent`).
@@ -27,7 +28,7 @@ from typing import Any
 
 import numpy as np
 
-from . import (context, data, datasets, lucid_bridge, optimizer, phase1_frontier, private_exam, registry, signals,
+from . import (context, data, datasets, fleet_sim, lucid_bridge, optimizer, phase1_frontier, private_exam, registry, signals,
                stats, studies)
 from .instruments import InstrumentSpec, load_instrument
 
@@ -48,6 +49,8 @@ MANDATORY_STRESSES: tuple[str, ...] = (
 _FEEDS = ("unadj", "nt")
 _SEEDS = (42, 1042, 2042)
 _B = 2000
+_SCOUT_B = 200
+_SCOUT_GAIN = 750.0
 _RECEIPT = "DEV_ADMISSION_RECEIPT.json"
 _FREEZE = "FREEZE_TRANSITION.json"
 
@@ -86,11 +89,12 @@ def _bounded_grid(grid: data.BarGrid, cutoff: str) -> data.BarGrid:
     keep = (np.asarray(grid.dates) <= cutoff) & (grid.days <= np.datetime64(cutoff, "D").astype(np.int64))
     if not keep.any():
         raise ValueError(f"No grid sessions through {cutoff}")
-    if keep.all():
-        return grid
-    arrays = {name: getattr(grid, name)[keep] for name in
-              ("days", "O", "H", "L", "C", "V", "ref", "session_end", "is_shortened")}
     until = str(np.datetime64(cutoff, "D") + 1) + "T00:00:00Z"
+    fields = ("days", "O", "H", "L", "C", "V", "ref", "session_end", "is_shortened")
+    if (keep.all() and grid.cutoff_utc <= until
+            and all(getattr(grid, name).base is None for name in fields)):
+        return grid
+    arrays = {name: getattr(grid, name)[keep] for name in fields}
     return replace(grid, dates=np.asarray(grid.dates)[keep].tolist(), cutoff_utc=until, **arrays)
 
 
@@ -433,6 +437,9 @@ def _comparison(cash, row, inc_cash, inc_row, scenario: str) -> dict[str, Any]:
         "delta": float(row["mean"] - inc_row["mean"]),
         "p": private_exam.one_sided_paired_p(cash, inc_cash),
         "incumbent_p_ruin": float(inc_row["p_ruin"]),
+        "paths": cash.size,
+        "cand_ruins": round(row["p_ruin"] * cash.size),
+        "stock_ruins": round(inc_row["p_ruin"] * cash.size),
     }
     return {**cell, "ruin_ok": _solvent(cell, scenario)}
 
@@ -457,6 +464,9 @@ def _screen_dev_train(
     cutoff: str | None = None,
     delay: bool = False,
     chronological: bool = False,
+    full_arms: set[str] | None = None,
+    check_exposure: bool = False,
+    opposing: set[str] | None = None,
 ) -> dict[str, Any]:
     """Screen param_grid on both real dev_train feeds against cached unmodified incumbent_v9."""
     if mode not in ("standalone", "composite"):
@@ -488,47 +498,79 @@ def _screen_dev_train(
         arms_out: dict[str, dict[str, Any]] = {}
         delta_mats: dict[int, list[np.ndarray]] = {int(L): [] for L in blocks}
 
+        measured = []
         for arm in arm_names:
-            tape, preserved[arm] = lucid_bridge.build_challenger_tape(
-                grid, A, strategy_fn, dict(param_grid[arm]), mode=mode, instrument=inst, delay=delay,
-            )
-            sc_out: dict[str, Any] = {}
-            for sc_name in scenarios:
-                baseline = base["scenarios"][sc_name]
-                stock = tuple(baseline[k] for k in ("eo", "E", "P", "ev", "policy"))
-                replay = lucid_bridge.price_roles(
-                    grid, A, None, tape, lucid_bridge.SCENARIOS[sc_name], baseline["policy"],
-                    eval_mode=eval_mode, strategy_fn=strategy_fn, warmup_end_date=warmup_end_date, priced_stock=stock,
+            if opposing is not None and arm in opposing:
+                continue
+            deltas = {}
+            try:
+                tape, preserved[arm] = lucid_bridge.build_challenger_tape(
+                    grid, A, strategy_fn, dict(param_grid[arm]), mode=mode, instrument=inst, delay=delay,
                 )
-                per_L = {}
-                for L in blocks:
-                    yrs = base["years_by_L"][int(L)]
-                    b_cash = baseline["per_L"][int(L)]["cash"]
-                    b_row = baseline["per_L"][int(L)]["row"]
-                    c_cash, c_row = lucid_bridge._simulate_fleet_matrix(yrs, A, *replay)
-                    per_L[int(L)] = _comparison(c_cash, c_row, b_cash, b_row, sc_name)
-                    if sc_name == "base":
-                        delta_mats[int(L)].append((c_cash - b_cash).mean(axis=1))
-                sc_out[sc_name] = per_L
-                if chronological and sc_name == "base":
-                    paired = lucid_bridge._paired_chronological(grid, A, replay, stock, *window)
-                    sc_out.update(chronological_cash=paired["cand"], chronological_delta=paired["delta"],
-                                  chronological=paired)
+                sc_out: dict[str, Any] = {}
+                for sc_name in scenarios:
+                    # Rejected scouts still supply their paired base series to the joint test.
+                    if full_arms is not None and arm not in full_arms and sc_name != "base":
+                        continue
+                    baseline = base["scenarios"][sc_name]
+                    stock = tuple(baseline[k] for k in ("eo", "E", "P", "ev", "policy"))
+                    replay = lucid_bridge.price_roles(
+                        grid, A, None, tape, lucid_bridge.SCENARIOS[sc_name], baseline["policy"],
+                        eval_mode=eval_mode, strategy_fn=strategy_fn, warmup_end_date=warmup_end_date, priced_stock=stock,
+                    )
+                    per_L = {}
+                    for L in blocks:
+                        yrs = base["years_by_L"][int(L)]
+                        b_cash = baseline["per_L"][int(L)]["cash"]
+                        b_row = baseline["per_L"][int(L)]["row"]
+                        c_cash, c_row = lucid_bridge._simulate_fleet_matrix(yrs, A, *replay)
+                        per_L[int(L)] = _comparison(c_cash, c_row, b_cash, b_row, sc_name)
+                        if sc_name == "base":
+                            deltas[int(L)] = (c_cash - b_cash).mean(axis=1)
+                    sc_out[sc_name] = per_L
+                    if chronological and sc_name == "base":
+                        if check_exposure:
+                            paths = lucid_bridge._chronological_paths(grid, *window)
+                            if not fleet_sim.check_cross_account_hedging(paths, A, *replay):
+                                raise fleet_sim.OpposingExposureError("Opposing cross-account exposure")
+                        paired = lucid_bridge._paired_chronological(grid, A, replay, stock, *window)
+                        sc_out.update(chronological_cash=paired["cand"], chronological_delta=paired["delta"],
+                                      chronological=paired)
+            except fleet_sim.OpposingExposureError:
+                if opposing is None:
+                    raise
+                opposing.add(arm)
+                continue
+            for block, values in deltas.items():
+                delta_mats[block].append(values)
+            measured.append(arm)
             arms_out[arm] = sc_out
 
         rw_fwer = {}
-        if arm_names and "base" in scenarios:
+        if measured and "base" in scenarios:
             for L in blocks:
                 mat = np.column_stack(delta_mats[int(L)])
                 rw = stats.romano_wolf_max_t(mat)
-                rw_fwer[int(L)] = {arm: float(rw["p_adj"][i]) for i, arm in enumerate(arm_names)}
+                rw_fwer[int(L)] = {arm: float(rw["p_adj"][i]) for i, arm in enumerate(measured)}
         out_feeds[label] = {"window": window, "arms": arms_out, "romano_wolf_base": rw_fwer}
         if delay:
             out_feeds[label]["preserved_incumbent_entries"] = preserved
     return {"split": split, "mode": mode, "eval_mode": eval_mode, "B": B, "feeds": out_feeds}
 
 
-screen_dev_train = _discovery_only(_screen_dev_train)
+def _host_screen(fn):
+    screened = _discovery_only(fn)
+
+    @wraps(fn)
+    def run(*args, **kwargs):
+        if (os.environ.get("HARNESS_CLAIM_ID") and os.environ.get("HARNESS_DEV_TRAIN") == "1"
+                and not os.environ.get("HARNESS_FROZEN_VALIDATION_MANIFEST")):
+            raise PermissionError("Use scout_pass1 with the entire grid and request host verification")
+        return screened(*args, **kwargs)
+    return run
+
+
+screen_dev_train = _host_screen(_screen_dev_train)
 
 
 @_discovery_only
@@ -573,7 +615,7 @@ def role_attribution_report(grid_u, grid_n, strategy_fn, params, *, mode="compos
     return {"diagnostic_only": True, "scenario": scenario, "window": window, "feeds": feeds}
 
 
-@_discovery_only
+@_host_screen
 def verify_candidate_full(
     grid_u: data.BarGrid,
     grid_n: data.BarGrid,
@@ -590,30 +632,39 @@ def verify_candidate_full(
     stresses: Sequence[str] = MANDATORY_STRESSES,
     pass1_only: bool = False,
     cutoff: str | None = None,
+    arm: str = "cand",
 ) -> dict[str, Any]:
-    """One-call pre-registration check: per-(sleeve, side) causality, +1-bar delay, stresses, halves, 3-seed L21/L63 ruin."""
+    """Host single-arm diagnostics. Worker requests use the joint, preregistered path."""
     last = _cutoff(cutoff, pass1_only)
     return _verify_grid(
-        _bounded_grid(grid_u, last), _bounded_grid(grid_n, last), strategy_fn, {"cand": dict(params)},
+        _bounded_grid(grid_u, last), _bounded_grid(grid_n, last), strategy_fn, {arm: dict(params)},
         mode=mode, eval_mode=eval_mode, warmup_end_date=warmup_end_date, B=B, seeds=seeds, horizon=horizon,
         bootstrap_stride=bootstrap_stride, stresses=stresses, cutoff=last,
-    )["cand"]
+    )[arm]
 
 
 def _verify_grid(grid_u, grid_n, strategy_fn, param_grid, *, mode, eval_mode, warmup_end_date="2019-12-31",
                  B=_B, seeds=_SEEDS, horizon=252, bootstrap_stride=21, stresses=MANDATORY_STRESSES,
-                 cutoff="2023-12-31"):
-    settings = dict(mode=mode, eval_mode=eval_mode, split="2020-2023", warmup_end_date=warmup_end_date,
+                 cutoff="2023-12-31", full_arms=None, opposing=None):
+    split = "2020-2021" if cutoff <= data.PASS1_CUTOFF[0] else "2020-2023"
+    settings = dict(mode=mode, eval_mode=eval_mode, split=split, warmup_end_date=warmup_end_date,
                     B=B, horizon=horizon, bootstrap_stride=bootstrap_stride, cutoff=cutoff)
     screens = {
         int(s): _screen_dev_train(grid_u, grid_n, strategy_fn, param_grid, scenarios=stresses,
-                                  seed=int(s), **settings)
+                                  seed=int(s), full_arms=full_arms, opposing=opposing, **settings)
         for s in seeds
     }
-    return {
-        arm: _verify_arm(grid_u, grid_n, strategy_fn, dict(params), arm, screens, **settings)
-        for arm, params in param_grid.items()
-    }
+    verified = {}
+    for arm, params in param_grid.items():
+        if (full_arms is not None and arm not in full_arms) or (opposing is not None and arm in opposing):
+            continue
+        try:
+            verified[arm] = _verify_arm(grid_u, grid_n, strategy_fn, dict(params), arm, screens, **settings)
+        except fleet_sim.OpposingExposureError:
+            if opposing is None:
+                raise
+            opposing.add(arm)
+    return verified
 
 
 def _verify_arm(grid_u, grid_n, strategy_fn, pdict, arm, screens, *, mode, eval_mode, warmup_end_date,
@@ -652,6 +703,7 @@ def _verify_arm(grid_u, grid_n, strategy_fn, pdict, arm, screens, *, mode, eval_
     halves_out: dict[str, dict[str, Any]] = {}
     delay_symmetric: dict[str, dict[str, Any]] = {}
     annual = {}
+    evaluation = {}
     sc_base = lucid_bridge.SCENARIOS["base"]
     pol_base = lucid_bridge.lucid_phase1_policy(eval_fee=sc_base["eval_fee"], real_rt_fee=sc_base["rt_fee"])
     for label, grid in (("unadj", grid_u), ("nt", grid_n)):
@@ -668,6 +720,10 @@ def _verify_arm(grid_u, grid_n, strategy_fn, pdict, arm, screens, *, mode, eval_
             return stock, lucid_bridge._priced_roles(eval_mode, stock, candidate), candidate
 
         stock, challenger, candidate = price_pair(incumbent, tape)
+        if cutoff == data.PASS1_CUTOFF[0] and B == _B:
+            sessions = lucid_bridge._chronological_paths(grid, *DEV_SPLITS["2020-2021"], max_starts=1)
+            if len(sessions):
+                evaluation[label] = fleet_sim.evaluation_diagnostics(sessions[0], A, *challenger)
         if preserved_counts[label] > 0:
             window = delay_screen["feeds"][label]["window"]
             base = _get_baseline(grid, window, warmup_end_date, ("base",), (21,), B, seed, horizon, bootstrap_stride)
@@ -714,15 +770,28 @@ def _verify_arm(grid_u, grid_n, strategy_fn, pdict, arm, screens, *, mode, eval_
         "halves_21start": halves_out,
         "preserved_counts": preserved_counts,
         "annual": annual,
+        "evaluation": evaluation,
         "seeds": screens,
         "ruin_violations": ruin_violations,
         "solvency_all_ok": len(ruin_violations) == 0,
     }
 
 
+def _check_family(family, mode, eval_mode):
+    if not isinstance(family, str) or not family.strip():
+        raise ValueError("Expected a nonempty hypothesis family")
+    if family != registry.MNQ_FAMILY and (mode != "standalone" or eval_mode != "same"):
+        raise ValueError("An incumbent descendant cannot claim an independent trial family")
+
+
 def _validate_design(design: dict, module) -> None:
     grid, arms = design["param_grid"], design["arms"]
-    if (design["settings"] != {} or design["kill_rule"] != "all_dev_gates"
+    settings = design["settings"]
+    _check_family(settings.get("hypothesis_family", registry.MNQ_FAMILY), module.MODE, module.EVAL_MODE)
+    execution = lucid_bridge.execution_config(getattr(module, "generate_events", None))
+    if (set(settings) - {"hypothesis_family", "eval_risk_scale_bps"}
+            or fleet_sim.eval_scale_bps(settings.get("eval_risk_scale_bps")) != execution.get("eval_risk_scale_bps", 0)
+            or design["kill_rule"] != "all_dev_gates"
             or design["mode"] not in ("standalone", "composite")
             or design["eval_mode"] not in lucid_bridge.VALID_EVAL_MODES
             or (module.MODE, module.EVAL_MODE) != (design["mode"], design["eval_mode"])
@@ -763,50 +832,277 @@ def _check_starts(grids, splits) -> None:
                 raise ValueError(f"Insufficient sessions for 21 chronological starts in {split}")
 
 
-@_discovery_only
-def screen_pass1_chronological(grid_u, grid_n, strategy_fn, param_grid, *, mode, eval_mode) -> dict:
-    """Assess perturbations only on first-pass bars. No perturbed design opens validation."""
-    grids = tuple(_bounded_grid(g, data.PASS1_CUTOFF[0]) for g in (grid_u, grid_n))
+def _nq_durability(nq, strategy_fn, params):
+    if nq is None:
+        return None
+    # These closes are inferred from the last observed print. Only the price replay
+    # may see them, never the decision callback.
+    decisions = replace(nq, is_shortened=np.zeros_like(nq.is_shortened),
+                        session_end=np.full_like(nq.session_end, data.LAST_M))
+    events = optimizer.normalize_generic_events(
+        lucid_bridge._call_strategy(strategy_fn, decisions, params, load_instrument("MNQ"))
+    )
+    if not len(events):
+        return None
+    ends = nq.session_end[events[:, 0]]
+    tradable = events[:, 1] < ends
+    events = events[tradable]
+    events[:, 6] = np.minimum(events[:, 6], ends[tradable])
+    report = one_micro_report(nq, events, start_date="2011-01-01", end_date="2018-12-31",
+                              rescaled_yard_pts=195.0, include_incumbent_overlap=False)
+    return {k: report[k] for k in ("trades", "r_per_year", "positive_years", "total_years")}
+
+
+def _scout_failure(scout):
+    if not scout["zero_cross_account_hedging"]:
+        return "failed_hedging"
+    for feed in scout["feeds"].values():
+        if not (feed["chronological_cash"] > 0 and feed["chronological_delta"] > 0):
+            return "failed_chronology"
+        if any(cell["p_ruin"] != 0 for cell in feed["base"].values()):
+            return "failed_base_ruin"
+        if any(not cell["delta"] >= _SCOUT_GAIN for cell in feed["base"].values()):
+            return "failed_base_ev"
+    return None
+
+
+def _scout(grids, strategy_fn, param_grid, *, mode, eval_mode, nq_grid):
     _check_starts(grids, ("2020-2021",))
+    if nq_grid is not None:
+        nq_grid = _bounded_grid(nq_grid, context._PRE2019_LIMIT[0])
+    instrument = load_instrument("MNQ")
+    probes = {
+        arm: {label: lucid_bridge.verify_causality_suite(g, instrument, strategy_fn, params)
+              for label, g in zip(_FEEDS, grids)}
+        for arm, params in param_grid.items()
+    }
+    if any(min(p["perturbation_probes"], p["nan_truncated_probes"]) < 5
+           for arm in probes.values() for p in arm.values()):
+        raise ValueError("Incomplete Pass-1 causality probes")
 
-    def screen(pair, arms, blocks=()):
-        return _screen_dev_train(
-            *pair, strategy_fn, arms, mode=mode, eval_mode=eval_mode, pass1_only=True,
-            split="2020-2021", blocks=blocks, chronological=True,
-        )["feeds"]
+    opposing = set()
 
-    def deltas(feeds, arm):
-        return {label: feeds[label]["arms"][arm]["chronological_delta"] for label in _FEEDS}
+    def screen(pair, **kwargs):
+        return _screen_dev_train(*pair, strategy_fn, param_grid, mode=mode, eval_mode=eval_mode, opposing=opposing,
+                                 pass1_only=True, split="2020-2021", B=_SCOUT_B, **kwargs)["feeds"]
 
+    base = screen(grids, scenarios=("base", "list_223"), chronological=True, check_exposure=True)
+    delay = screen(grids, blocks=(21,), delay=True)
+    clocks = {str(s): screen(tuple(_shift_clock(g, s) for g in grids), blocks=(), chronological=True)
+              for s in (-1, 1)}
+    results = {}
+    for arm, params in param_grid.items():
+        scout = {
+            "B": _SCOUT_B, "min_gain": _SCOUT_GAIN, "selection_family": sorted(param_grid),
+            "causality": probes[arm], "zero_cross_account_hedging": arm not in opposing,
+        }
+        if arm in opposing:
+            scout["promote_to_full"] = False
+            results[arm] = dict(scout=scout, failure="failed_hedging")
+            continue
+        feeds = {label: base[label]["arms"][arm] for label in _FEEDS}
+        scout.update(nq=_nq_durability(nq_grid, strategy_fn, params), feeds=feeds,
+                     delay={label: delay[label]["arms"][arm]["base"][21] for label in _FEEDS})
+        failure = _scout_failure(scout)
+        scout["promote_to_full"] = failure is None
+        results[arm] = {
+            "scout": scout, "failure": failure,
+            "chronological_delta": {label: feeds[label]["chronological_delta"] for label in _FEEDS},
+            "romano_wolf_base": {
+                label: {str(L): base[label]["romano_wolf_base"][L][arm] for L in stats.BLOCKS}
+                for label in _FEEDS
+            },
+            "clock_shift": {key: {label: clock[label]["arms"][arm]["chronological_delta"] for label in _FEEDS}
+                            for key, clock in clocks.items()},
+        }
+    return results
+
+
+@_discovery_only
+def scout_pass1(grid_u, grid_n, strategy_fn, param_grid, *, pack_dir, mode="standalone", eval_mode="same",
+                hypothesis_family=registry.MNQ_FAMILY, nq_grid=None):
+    """Register the entire tested grid before any callbacks. Promotion only permits full screening."""
+    _check_family(hypothesis_family, mode, eval_mode)
+    pack = Path(pack_dir)
+    worker = os.environ.get("HARNESS_WORKER_PACK")
+    if worker and pack.resolve() != (data.ROOT / "packs" / worker).resolve():
+        raise PermissionError("Use the assigned worker pack for the trial ledger")
     with context.development_only(pass1_only=True):
-        base = screen(grids, param_grid, stats.BLOCKS)
-        clocks = {str(s): screen(tuple(_shift_clock(g, s) for g in grids), param_grid) for s in (-1, 1)}
-        results = {}
+        grids = tuple(_bounded_grid(g, data.PASS1_CUTOFF[0]) for g in (grid_u, grid_n))
+        if (nq_grid is None and os.environ.get("HARNESS_DEV_TRAIN") == "1"
+                and (context.context_root() / context._PRE2019_FILE).is_file()):
+            nq_grid = context.load_pre2019_nq_grid()
+        if nq_grid is not None:
+            nq_grid = _bounded_grid(nq_grid, context._PRE2019_LIMIT[0])
+        inputs = grids if nq_grid is None else (*grids, nq_grid)
+        dataset_id = registry.params_digest([_grid_fingerprint(g) for g in inputs])
+        with _trial_batch(pack, param_grid, dataset_id, optimizer.resolve_code_version(),
+                          family=hypothesis_family) as outcomes:
+            execution = lucid_bridge.execution_config(strategy_fn)
+            identity = dict(mode=mode, eval_mode=eval_mode, execution_config=execution,
+                            hypothesis_family=hypothesis_family)
+            if (pack / "strategy.py").is_file():
+                identity["strategy_sha256"] = phase1_frontier._sha(pack / "strategy.py")
+            _check_scout_identity(pack, identity)
+            results = _scout(grids, strategy_fn, param_grid, mode=mode, eval_mode=eval_mode, nq_grid=nq_grid)
+            for arm, metrics in results.items():
+                metrics["design"] = identity
+                outcomes[arm] = metrics, metrics["scout"]["promote_to_full"]
+    return results
+
+
+def pass1_summary(cells):
+    """Summarize exactly the 84 paired historical measurements. Delays are a separate experiment."""
+    expected = {(feed, scenario, block, seed) for feed in _FEEDS for scenario in MANDATORY_STRESSES
+                for block in stats.BLOCKS for seed in _SEEDS}
+    for row in cells:
+        key = row["feed"], row["scenario"], row["block"], row["seed"]
+        if (key not in expected or type(row["delta"]) not in (int, float) or not math.isfinite(row["delta"])
+                or type(row["paths"]) is not int or row["paths"] <= 0
+                or any(type(row[k]) is not int or not 0 <= row[k] <= row["paths"]
+                       for k in ("cand_ruins", "stock_ruins"))):
+            raise ValueError("Invalid or repeated historical Pass-1 cell")
+        expected.remove(key)
+    if expected:
+        raise ValueError("Incomplete historical Pass-1 cells")
+    base = [r for r in cells if r["scenario"] == "base"]
+    base_ruins = sum(r["cand_ruins"] > 0 for r in base)
+    excess = sum(r["cand_ruins"] > r["stock_ruins"] for r in cells)
+    gain = {label: math.fsum(r["delta"] for r in base if r["feed"] == label) / (len(base) // len(_FEEDS))
+            for label in _FEEDS}
+    return dict(base_gain=math.fsum(r["delta"] for r in base) / len(base), base_ruins=base_ruins,
+                excess_cells=excess, near_miss=not base_ruins and min(gain.values()) >= _SCOUT_GAIN and 1 <= excess <= 12)
+
+
+def _full_pass1(result, arm):
+    def row(feed, scenario, block, seed, cell):
+        return dict(feed=feed, scenario=scenario, block=block, seed=seed,
+                    **{k: cell[k] for k in ("cand_ruins", "stock_ruins", "paths", "delta")})
+
+    cells, delays, adjustment = [], [], {}
+    for seed, screen in result["seeds"].items():
+        adjustment[str(seed)] = {}
+        for label, feed in screen["feeds"].items():
+            if screen["B"] != _B or tuple(feed["window"]) != stats.DEV_PLATEAU_WINDOW:
+                raise ValueError("Expected fixed Pass-1 windows and resampling")
+            adjustment[str(seed)][label] = feed["romano_wolf_base"]
+            for name, blocks in feed["arms"][arm].items():
+                for block, cell in blocks.items():
+                    cells.append(row(label, name, block, seed, cell))
+    for label in _FEEDS:
+        ordinary = result["delay_base"]["feeds"][label]["arms"]["cand"]["base"][21]
+        for name, cell in (("delay_base", ordinary), ("delay_symmetric", result["delay_symmetric"].get(label))):
+            if cell is not None:
+                delays.append(dict(row(label, name, 21, _SEEDS[0], cell), passed=_cell_ok(cell, name)))
+    return dict(cells=cells, **pass1_summary(cells), delay=delays, romano_wolf_base=adjustment,
+                evaluation=result["evaluation"], solvent=result["solvency_all_ok"])
+
+
+def _full_failure(full, metrics, params):
+    if full["base_ruins"]:
+        return "failed_base_ruin"
+    if full["excess_cells"]:
+        return "failed_stress_ruin"
+    if any(not row["passed"] for row in full["delay"]):
+        return "failed_delay"
+    if not full["solvent"]:
+        return "failed_stress_ruin"
+    if any(not value > 0 for shift in metrics["clock_shift"].values() for value in shift.values()):
+        return "failed_clock_invariance"
+    if not stats.dev_plateau_ok(params, metrics["neighbors"], require_positive_stock=True):
+        return "failed_plateau"
+    return None
+
+
+def _evaluation_summary(observations):
+    if observations is None:
+        return None
+    rooms = observations["fresh_stop_rooms"]
+    resolved = observations["eval_passes"] + observations["eval_fails"]
+    return {
+        "fresh_stops": len(rooms),
+        "room_below_300_rate": sum(room < 300 for room in rooms) / len(rooms) if rooms else None,
+        "median_room": float(np.median(rooms)) if rooms else None,
+        "resolved": resolved, "pass_rate": observations["eval_passes"] / resolved if resolved else None,
+        "failure_streaks": observations["failure_streaks"] if resolved else None,
+    }
+
+
+def near_miss_autopsy(pack_dir, metrics):
+    """Write the complete first-pass batch together so one near miss cannot replace its siblings."""
+    if not _pass1():
+        raise PermissionError("Autopsy requires Pass 1 isolation")
+    arms = {}
+    for arm, entry in metrics.items():
+        full = entry.get("full")
+        if not full or not pass1_summary(full["cells"])["near_miss"]:
+            continue
+        failed = [r for r in full["cells"] if r["cand_ruins"] > r["stock_ruins"]]
+        scenarios = {r["scenario"] for r in failed}
+        query = ("futures slippage stop orders liquidity" if any(s.startswith("track2") for s in scenarios)
+                 else "futures drawdown clustered losses position sizing")
+        arms[arm] = {
+            "failed_cells": failed, "historical_count": len(full["cells"]), "base_count": 12,
+            "delay": full["delay"], "delay_count": len(full["delay"]),
+            "evaluation": {k: _evaluation_summary(full["evaluation"].get(k)) for k in _FEEDS},
+            "clock_shift": entry["clock_shift"], "plateau": entry["neighbors"],
+            "paper_query": f'python3 -B scripts/query_papers_ro.py --db "$HARNESS_STATE/inputs/academic_pre2022.db" '
+                           f'query --query "{query}"',
+        }
+    if arms:
+        report = dict(schema="near-miss-autopsy/v1", claim_id=os.environ["HARNESS_CLAIM_ID"], arms=arms)
+        path = Path(pack_dir) / "reports/NEAR_MISS_AUTOPSY.json"
+        with path.open("x", encoding="utf-8") as stream:
+            json.dump(report, stream, sort_keys=True, allow_nan=False)
+            stream.write("\n")
+    return arms
+
+
+@_host_screen
+def screen_pass1_chronological(grid_u, grid_n, strategy_fn, param_grid, *, mode, eval_mode,
+                               verify_promotions=False, nq_grid=None) -> dict:
+    """Assess perturbations only on first-pass bars. No perturbed design opens validation."""
+    with context.development_only(pass1_only=True):
+        grids = tuple(_bounded_grid(g, data.PASS1_CUTOFF[0]) for g in (grid_u, grid_n))
+        results = _scout(grids, strategy_fn, param_grid, mode=mode, eval_mode=eval_mode, nq_grid=nq_grid)
+        promoted = {arm for arm in results if results[arm]["scout"]["promote_to_full"]}
+        verified = {}
+        opposing = {arm for arm, entry in results.items() if entry["failure"] == "failed_hedging"}
+        if verify_promotions and promoted:
+            verified = _verify_grid(*grids, strategy_fn, param_grid, mode=mode, eval_mode=eval_mode,
+                                    B=_B, cutoff=data.PASS1_CUTOFF[0], full_arms=promoted, opposing=opposing)
         for arm, params in param_grid.items():
+            entry = results[arm]
+            if arm in opposing:
+                entry.update(full=None, failure="failed_hedging")
+                continue
+            if verify_promotions and arm not in promoted:
+                entry["full"] = None
+                continue
             neighbors = stats.dev_plateau_neighbors(params)
-            nearby = screen(grids, neighbors) if neighbors else {}
-            results[arm] = {
-                "chronological_delta": deltas(base, arm),
-                "romano_wolf_base": {
-                    label: {str(L): base[label]["romano_wolf_base"][L][arm] for L in stats.BLOCKS}
+            nearby = _screen_dev_train(
+                *grids, strategy_fn, neighbors, mode=mode, eval_mode=eval_mode, pass1_only=True,
+                split="2020-2021", blocks=(), chronological=True,
+            )["feeds"] if neighbors else {}
+            entry["neighbors"] = [
+                {"perturbation": key, "params": settings, "feeds": {
+                    label: {"window": list(nearby[label]["window"]),
+                            "stock": nearby[label]["arms"][key]["chronological_delta"],
+                            "no_trade": nearby[label]["arms"][key]["chronological_cash"]}
                     for label in _FEEDS
-                },
-                "neighbors": [
-                    {"perturbation": key, "params": settings, "feeds": {
-                        label: {"window": list(nearby[label]["window"]),
-                                "stock": nearby[label]["arms"][key]["chronological_delta"],
-                                "no_trade": nearby[label]["arms"][key]["chronological_cash"]}
-                        for label in _FEEDS
-                    }} for key, settings in neighbors.items()
-                ],
-                "clock_shift": {key: deltas(feeds, arm) for key, feeds in clocks.items()},
-            }
+                }} for key, settings in neighbors.items()
+            ]
+            if verify_promotions:
+                entry["full"] = _full_pass1(verified[arm], arm)
+                entry["failure"] = _full_failure(entry["full"], entry, params)
         return results
 
 
 def _first_pass(module, grid, digest, inputs):
+    nq = context.load_pre2019_nq_grid() if context._PRE2019_FILE in inputs.get("context", {}) else None
     results = screen_pass1_chronological(*_train_grids(), module.generate_events, grid,
-                                         mode=module.MODE, eval_mode=module.EVAL_MODE)
+                                         mode=module.MODE, eval_mode=module.EVAL_MODE,
+                                         verify_promotions=True, nq_grid=nq)
     for arm, metrics in results.items():
         metrics["inputs"] = inputs
         metrics["design"] = stats.dev_plateau_design(
@@ -821,7 +1117,8 @@ def _pass1_ok(metrics, params) -> bool:
         return all(math.isfinite(row[label]) and row[label] > 0 for label in _FEEDS)
 
     return (
-        gains(metrics["chronological_delta"])
+        ("full" not in metrics or metrics["full"] is not None and metrics["failure"] is None)
+        and gains(metrics["chronological_delta"])
         and all(gains(metrics["clock_shift"][str(shift)]) for shift in (-1, 1))
         and stats.dev_plateau_ok(params, metrics["neighbors"], require_positive_stock=True)
         and all(0 < metrics["romano_wolf_base"][label][str(L)] <= 1 for label in _FEEDS for L in stats.BLOCKS)
@@ -839,13 +1136,30 @@ def _train_grids():
 
 
 @contextmanager
-def _trial_batch(pack, params, dataset_id, revision):
+def _trial_batch(pack, params, dataset_id, revision, *, family=registry.MNQ_FAMILY):
+    if not params or not isinstance(family, str) or not family.strip():
+        raise ValueError("A nonempty selection family is required")
+    claim = os.environ["HARNESS_CLAIM_ID"]
+    if not claim.strip():
+        raise ValueError("A scored claim is required")
+    rows = phase1_frontier._ledger(pack)
+    if phase1_frontier._snapshot(rows)["open"]:
+        raise ValueError("Reconcile open trials before scoring")
+    if _pass1():
+        for row in rows:
+            if row["status"] == "PRE_REGISTERED":
+                arm = row["hypothesis_id"]
+                if arm not in params or registry.params_digest(row["params"]) != registry.params_digest(params[arm]):
+                    raise ValueError("Pass 1 must include every attempted arm and its exact parameters")
     ledger = stats.TrialLedger(pack / "ledger/trials.jsonl")
+    prior = registry.PRIOR_MNQ_TRIALS if family == registry.MNQ_FAMILY else {}
+    genesis = ledger.seed_prior_trials(prior_trials=prior)
+    registry.check_prior_trials(family, genesis["n_trials"])
     trials = {}
     outcomes = {}
     try:
         for arm, values in params.items():
-            trials[arm] = ledger.preregister(os.environ["HARNESS_CLAIM_ID"], arm, values, dataset_id, revision)
+            trials[arm] = ledger.preregister(claim, arm, values, dataset_id, revision)
         yield outcomes
     finally:
         for arm, tid in trials.items():
@@ -856,6 +1170,15 @@ def _trial_batch(pack, params, dataset_id, revision):
                 ledger.complete(tid, {}, "FAILED", status="FAILED")
 
 
+def _check_scout_identity(pack, identity):
+    for row in phase1_frontier._ledger(pack):
+        metrics = row.get("metrics", {})
+        if "scout" in metrics:
+            for key, value in metrics["design"].items():
+                if key in identity and identity[key] != value:
+                    raise ValueError(f"Scout {key} changed within the selection family")
+
+
 def _screen_request(pack: Path) -> None:
     if not _pass1():
         raise PermissionError("Screening requires Pass 1 isolation")
@@ -863,12 +1186,17 @@ def _screen_request(pack: Path) -> None:
     digest = hashlib.sha256((pack / "strategy.py").read_bytes()).hexdigest()
     with context.development_only(pass1_only=True):
         inputs, dataset_id = _verified_inputs()
-        module = private_exam.load_strategy_bytes(pack, digest)
-        _validate_design(request, module)
         grid = request["param_grid"]
-        with _trial_batch(pack, grid, dataset_id, optimizer.resolve_code_version()) as outcomes:
+        family = request["settings"].get("hypothesis_family", registry.MNQ_FAMILY)
+        with _trial_batch(pack, grid, dataset_id, optimizer.resolve_code_version(), family=family) as outcomes:
+            module = private_exam.load_strategy_bytes(pack, digest)
+            _validate_design(request, module)
+            _check_scout_identity(pack, dict(strategy_sha256=digest, mode=module.MODE, eval_mode=module.EVAL_MODE,
+                                             hypothesis_family=family,
+                                             execution_config=lucid_bridge.execution_config(module.generate_events)))
             metrics = _first_pass(module, grid, digest, inputs)
             outcomes.update({a: (metrics[a], _pass1_ok(metrics[a], grid[a])) for a in grid})
+        near_miss_autopsy(pack, metrics)
         if not all(outcomes[arm][1] for arm in request["arms"]):
             raise DevelopmentRejected("First-pass chronological or stability gate failed")
     evidence = {**request, "strategy_sha256": digest,
@@ -940,6 +1268,9 @@ def _historical_ok(result, arm) -> bool:
     if (result["solvency_all_ok"] is not True or result["ruin_violations"]
             or result["zero_cross_account_hedging"] is not True):
         return False
+    if any(result["seeds"][s]["feeds"][f]["arms"][arm]["base"][L]["p_ruin"] != 0
+           for s in _SEEDS for f in _FEEDS for L in stats.BLOCKS):
+        return False
     for feed in _FEEDS:
         if not _cell_ok(result["delay_base"]["feeds"][feed]["arms"]["cand"]["base"][21], "delay_base"):
             return False
@@ -965,7 +1296,7 @@ def _selection(frozen, module, grid):
     for arm, result in results.items():
         result["lookahead_rejected"] = {k: _reject_lookahead(g, strategy, grid[arm]) for k, g in zip(_FEEDS, grids)}
         passed = result["passed"] = _historical_ok(result, arm)
-        outcomes[arm] = ({"evidence_sha256": registry.params_digest(result)}, passed)
+        outcomes[arm] = ({"evidence_sha256": registry.params_digest(result), **frozen["settings"]}, passed)
         if passed and len(chosen) < 2:
             chosen[arm] = grid[arm]
         screens = result.pop("seeds")
@@ -979,7 +1310,7 @@ def _binding(pack, frozen, revision, inputs, opening):
     rows = phase1_frontier._ledger(pack)
     ledger = phase1_frontier._snapshot(rows)
     start = rows if opening else rows[:-2 * len(frozen["arms"])]
-    registry.check_prior_trials(registry.MNQ_FAMILY, ledger["prior_trials"])
+    registry.check_prior_trials(frozen["settings"].get("hypothesis_family", registry.MNQ_FAMILY), ledger["prior_trials"])
     if (ledger["open"] or not start or start[-1]["entry_hash"] != frozen["trial_head"]
             or frozen["revision"] != revision):
         raise ValueError("Invalid frozen development trial history or outstanding trials")
@@ -997,7 +1328,8 @@ def _binding(pack, frozen, revision, inputs, opening):
                                  "kill_rule", "pass1_data", "trial_head", "trial_count")},
         "settings": {"B": _B, "seeds": _SEEDS, "blocks": stats.BLOCKS, "horizon": stats.HORIZON,
                      "bootstrap_stride": 21, "warmup_end_date": "2019-12-31", "scenarios": MANDATORY_STRESSES,
-                     "clock_shift": [-1, 1], "neighbor_pct": 15, "pass1_B": 500, "chronological_starts": 21},
+                     "clock_shift": [-1, 1], "neighbor_pct": 15, "pass1_B": _B, "scout_B": _SCOUT_B,
+                     "scout_gain": _SCOUT_GAIN, "chronological_starts": 21, **frozen["settings"]},
         "tested_param_grid": grid, "pass1": first, "dataset_hashes": inputs,
     }
 
@@ -1054,10 +1386,11 @@ def build_dev_admission_receipt(pack_dir: str | Path) -> dict:
     with context.development_only():
         inputs, dataset_id = _verified_inputs()
         binding = _binding(pack, frozen, revision, inputs, True)
-        module = private_exam.load_strategy_bytes(pack, frozen["strategy_sha256"])
-        _validate_design(frozen, module)
         params = {a: frozen["param_grid"][a] for a in frozen["arms"]}
-        with _trial_batch(pack, params, dataset_id, revision) as outcomes:
+        family = frozen["settings"].get("hypothesis_family", registry.MNQ_FAMILY)
+        with _trial_batch(pack, params, dataset_id, revision, family=family) as outcomes:
+            module = private_exam.load_strategy_bytes(pack, frozen["strategy_sha256"])
+            _validate_design(frozen, module)
             result, trials = _selection(frozen, module, params)
             outcomes.update(trials)
     ledger = _accounting(pack, frozen, dataset_id, revision, outcomes)

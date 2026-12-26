@@ -9,6 +9,8 @@
 #   scripts/run_phase1_worker.sh [--phase phase1|phase2|phase3] --slot <1..10|12..111> --pack <pack> [--prompt-file <path>] \
 #       [--runner auto|claude|claude-da3|claude-da|multicodex|agy-neon-xhigh] [--dev-train] [--concurrency <N>] [--min-mem-gib <gib>] \
 #       [--pass1-only --mechanism <key> --params-json <design> [--unscored] | --validate-frozen] \
+#       [--pipeline-version <version>] [--mechanism-family <family>] [--idea-source <source>] [--design-id <id>] \
+#       [--component <name>]... [--unlock-cooled --changed-premise <text>] [--unlock-frozen <digest>] [--token-count <n>] \
 #       [--study-script registered|<pack_rel_script.py> --mechanism <key> --params-json <design> --hypothesis-family <family>] \
 #       [--allow-high-load|--strict-load] [--dry-run]
 set -euo pipefail
@@ -39,6 +41,9 @@ FROZEN_OVERRIDE=""
 UNSCORED=0
 MIN_MEM_GIB=""
 CONCURRENCY=1
+IDENTITY_ARGS=()
+DISCOVERY_ARGS=()
+TOKEN_COUNT=""
 
 _require_val() {
     local opt="$1"
@@ -50,7 +55,7 @@ _require_val() {
 
 while [[ $# -gt 0 ]]; do
     case "${1%%=*}" in
-        --phase|--slot|--pack|--dev-train|--validate-frozen|--concurrency|--min-mem-gib|--dry-run) ;;
+        --phase|--slot|--pack|--dev-train|--validate-frozen|--concurrency|--min-mem-gib|--token-count|--dry-run) ;;
         *) FROZEN_OVERRIDE="${1%%=*}" ;;
     esac
     case "$1" in
@@ -68,6 +73,14 @@ while [[ $# -gt 0 ]]; do
         --mechanism=*) MECHANISM_KEY="${1#--mechanism=}"; _require_val --mechanism "$MECHANISM_KEY"; shift ;;
         --params-json) _require_val "$1" "${2:-}"; PARAMS_JSON="$2"; shift 2 ;;
         --params-json=*) PARAMS_JSON="${1#--params-json=}"; _require_val --params-json "$PARAMS_JSON"; shift ;;
+        --pipeline-version|--mechanism-family|--idea-source|--design-id)
+            _require_val "$1" "${2:-}"; IDENTITY_ARGS+=("$1" "$2"); shift 2 ;;
+        --component|--changed-premise|--unlock-frozen)
+            _require_val "$1" "${2:-}"; DISCOVERY_ARGS+=("$1" "$2"); shift 2 ;;
+        --token-count) _require_val "$1" "${2:-}"; TOKEN_COUNT="$2"; shift 2 ;;
+        --pipeline-version=*|--mechanism-family=*|--idea-source=*|--design-id=*|--component=*|--changed-premise=*|--unlock-frozen=*|--token-count=*)
+            opt="${1%%=*}"; value="${1#*=}"; shift; set -- "$opt" "$value" "$@" ;;
+        --unlock-cooled) DISCOVERY_ARGS+=("$1"); shift ;;
         --family-tag) _require_val "$1" "${2:-}"; FAMILY_TAG="$2"; shift 2 ;;
         --family-tag=*) FAMILY_TAG="${1#--family-tag=}"; _require_val --family-tag "$FAMILY_TAG"; shift ;;
         --hypothesis-family) _require_val "$1" "${2:-}"; HYPOTHESIS_FAMILY="$2"; shift 2 ;;
@@ -130,12 +143,16 @@ if (( VALIDATE_FROZEN )); then
         exit 2
     fi
 elif (( DEV_TRAIN )); then
-    if [[ -z "$MECHANISM_KEY" || "$PARAMS_JSON" == "{}" ]]; then
+    if [[ -z "$MECHANISM_KEY" ]]; then
         echo "ERROR: --dev-train discovery requires --mechanism and --params-json" >&2
         exit 2
     fi
-elif (( UNSCORED )); then
-    echo "ERROR: --unscored requires --dev-train discovery" >&2
+elif (( UNSCORED || ${#IDENTITY_ARGS[@]} || ${#DISCOVERY_ARGS[@]} )) || [[ -n "$TOKEN_COUNT" ]]; then
+    echo "ERROR: --unscored or dispatch metadata requires --dev-train" >&2
+    exit 2
+fi
+if [[ -n "$TOKEN_COUNT" && ! "$TOKEN_COUNT" =~ ^[0-9]+$ ]]; then
+    echo "ERROR: --token-count must be a non-negative integer" >&2
     exit 2
 fi
 
@@ -192,12 +209,57 @@ else
     ROLE_BRIEF="Investigate independent non-VORB/non-VBreak2 mechanisms. Measure trade-day overlap, joint downside and incremental bank-settled net payouts per day."
 fi
 
+PACK_DIR="$WS/packs/$PACK"
+TMP_PROMPT=""
+AUTH_TMP=""
+ATTEMPT_ARGS=()
+cleanup() {
+    local rc=$? wall
+    trap '' INT TERM
+    if [[ -n "$TMP_PROMPT" ]]; then rm -f "$TMP_PROMPT"; fi
+    if [[ -n "$AUTH_TMP" && -f "$AUTH_TMP/recorded" ]]; then ATTEMPT_ARGS=(); fi
+    if [[ -n "$AUTH_TMP" ]]; then rm -rf "$AUTH_TMP"; fi
+    if (( ${#ATTEMPT_ARGS[@]} )); then
+        wall=$(python3 -B -P -c 'import sys,time; print(time.monotonic() - float(sys.argv[1]))' "$START_TIME")
+        PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" OPENBLAS_NUM_THREADS=1 python3 -B -P -m harness.phase1_frontier \
+            attempt "$PACK_DIR" "${ATTEMPT_ARGS[@]}" --wall-seconds "$wall" --exit-code "$rc" </dev/null
+    fi
+}
+trap cleanup EXIT
+if (( DEV_TRAIN && ! DRY_RUN )); then
+    START_TIME=$(python3 -B -P -c 'import time; print(time.monotonic())')
+    # Frontier timestamps have second precision. Bind starts between records even on a busy host.
+    FRONTIER="$STATE/registry/phase1_frontier.jsonl"
+    DISPATCH_INDEX=0
+    [[ ! -f "$FRONTIER" ]] || DISPATCH_INDEX=$(wc -l < "$FRONTIER")
+    ATTEMPT_ID=$(< /proc/sys/kernel/random/uuid)
+    ATTEMPT_ARGS=(--attempt-id "$ATTEMPT_ID" --dispatch-index "$DISPATCH_INDEX")
+    if (( VALIDATE_FROZEN )); then
+        ATTEMPT_ARGS+=(--validation)
+    else
+        IDENTITY_ARGS+=(--mechanism "$MECHANISM_KEY" --params-json "$PARAMS_JSON")
+        ATTEMPT_ARGS+=("${IDENTITY_ARGS[@]}")
+    fi
+    [[ -z "$TOKEN_COUNT" ]] || ATTEMPT_ARGS+=(--token-count "$TOKEN_COUNT")
+fi
+
+if (( DEV_TRAIN && ! VALIDATE_FROZEN )) && [[ "$PARAMS_JSON" == "{}" ]]; then
+    echo "ERROR: --dev-train discovery requires --mechanism and --params-json" >&2
+    exit 48
+fi
 if [[ -n "$PROMPT_FILE" && ! -f "$PROMPT_FILE" ]]; then
     echo "ERROR: missing prompt file $PROMPT_FILE" >&2
     exit 2
 fi
+if [[ -n "$PROMPT_FILE" ]]; then
+    PROMPT_FILE=$(realpath -e -- "$PROMPT_FILE")
+    case "$PROMPT_FILE" in
+        */registry/private_exam/*|*/registry/phase1_frontier.jsonl|*/DEV_ADMISSION_RECEIPT.json|*/DEV_REJECTED.json|*/DEV_TRAIN_PRIORS.md)
+            echo "ERROR: validation and private registry files cannot supply development prompts" >&2
+            exit 48 ;;
+    esac
+fi
 
-PACK_DIR="$WS/packs/$PACK"
 SPEC_JSON=""
 if [[ -n "$STUDY_SCRIPT" ]]; then
     if [[ "$PHASE" == phase1 && "$STUDY_SCRIPT" == registered ]]; then
@@ -263,15 +325,17 @@ if (( DRY_RUN == 0 && ! VALIDATE_FROZEN )) && [[ -z "$STUDY_SCRIPT" ]]; then
     if (( DEV_TRAIN )) && [[ -e "$OUT_FILE" || -L "$OUT_FILE" ]] &&
         [[ "$(realpath -m -- "$OUT_FILE")" == "$PACK_DIR"/* || -L "$OUT_FILE" ]]; then
         echo "ERROR: Clean discovery requires a new output file" >&2
-        exit 2
+        exit 47
     fi
     rm -f "$OUT_FILE"
 fi
 
 mkdir -p "$PACK_DIR" "$PACK_DIR/ledger" "$PACK_DIR/reports"
 
-# Development claims consult the host registry before launch. Development workers cannot mount it.
-PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B -m harness.registry --phase "$PHASE" init >/dev/null
+# The development sandbox verifies the registry and active pass together under its resource cap.
+if (( ! DEV_TRAIN )); then
+    PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B -m harness.registry --phase "$PHASE" init >/dev/null
+fi
 
 # Stage 2 only mode: host verifies committed code_version, reserves atomically in Phase1Registry,
 # enforces assigned study_s, runs --mode=sweep (which revalidates code_version post-lock), and finalizes reservation.
@@ -295,33 +359,27 @@ print(v)
     exec env HARNESS_STATE="$STATE" "$WS/scripts/sandbox.sh" "${SWEEP_FLAGS[@]}" --reserve-spec "$SPEC_JSON" -- "${STUDY_CMD[@]}"
 fi
 
-if [[ -n "$MIN_MEM_GIB" ]]; then
-    export HARNESS_AGENT_MIN_MEM_GIB="$MIN_MEM_GIB"
-fi
+export HARNESS_AGENT_MIN_MEM_GIB="${MIN_MEM_GIB:-${HARNESS_AGENT_MIN_MEM_GIB:-8}}"
 
 AGENT_SB_FLAGS=(--mode=agent --phase "$PHASE" --worker-pack "$PACK")
+if (( DEV_TRAIN && ! DRY_RUN )); then
+    AGENT_SB_FLAGS+=(--attempt-id "$ATTEMPT_ID")
+fi
 if (( VALIDATE_FROZEN )); then
     if (( DRY_RUN )); then
         echo "DRY_RUN STAGE1: phase=$PHASE pack=$PACK frozen validation"
         exit 0
     fi
-    exec env HARNESS_STATE="$STATE" "$WS/scripts/sandbox.sh" "${AGENT_SB_FLAGS[@]}" --dev-train -- \
+    HARNESS_STATE="$STATE" "$WS/scripts/sandbox.sh" "${AGENT_SB_FLAGS[@]}" --dev-train -- \
         python3 -B -m harness.research_lab
+    exit 0
 fi
 
 # Stage 1 discovery. Keep the pass contract ahead of every operator prompt.
-TMP_PROMPT=""
-AUTH_TMP=""
-cleanup() {
-    if [[ -n "$TMP_PROMPT" ]]; then rm -f "$TMP_PROMPT"; fi
-    if [[ -n "$AUTH_TMP" ]]; then rm -rf "$AUTH_TMP"; fi
-}
-trap cleanup EXIT
-
 if (( DEV_TRAIN )) || [[ -z "$PROMPT_FILE" ]]; then
     TMP_PROMPT=$(mktemp "/tmp/ats_${PHASE}_slot${SLOT}.XXXXXX.md")
     if (( DEV_TRAIN )); then
-        AGENT_SB_FLAGS+=(--dev-train --pass1-only --mechanism "$MECHANISM_KEY" --params-json "$PARAMS_JSON")
+        AGENT_SB_FLAGS+=(--dev-train --pass1-only "${IDENTITY_ARGS[@]}" "${DISCOVERY_ARGS[@]}")
         (( UNSCORED )) && AGENT_SB_FLAGS+=(--unscored)
         cat > "$TMP_PROMPT" <<EOF
 # Phase 1 research contract — Pass 1 only through 2021-12-31
@@ -336,8 +394,8 @@ EOF
             echo "Explicit unscored work only. Do not score candidates or request a freeze." >> "$TMP_PROMPT"
         else
             cat >> "$TMP_PROMPT" <<EOF
-Preregister every scored trial in ledger/trials.jsonl with harness.stats.TrialLedger using the HARNESS_CLAIM_ID environment value as study_id (or that value followed by a hyphen and label). Use the arm name as hypothesis_id and its exact param_grid entry as params. Reuse the same arm name for retries. Include every tested arm in param_grid, including failures. Record at least one new terminal result and leave zero trials open. Include at least 113,231 prior trials for incumbent descendants.
-To request host screening, write strategy.py and reports/FREEZE.json with param_grid, arms, mode, eval_mode, kill_rule="all_dev_gates", settings={}. The host checks both feeds independently before freezing, then runs one immutable Pass 2 evaluation. Do not open validation, register a winner, or change the design after requesting screening.
+Use harness.research_lab.scout_pass1 with the complete param_grid, retaining rejected arms for joint verification. Use harness.pass1_components where applicable. Preregister every scored trial in ledger/trials.jsonl under HARNESS_CLAIM_ID or that value followed by a hyphen and label. Keep the same arm names and parameters on retries. Use registry.PRIOR_MNQ_TRIALS for incumbent descendants and {} only for verified independent families. Close every trial and record at least one new terminal result.
+To request host screening, write strategy.py and reports/FREEZE.json with the full param_grid, selected arms, mode, eval_mode, kill_rule="all_dev_gates" and settings={}. Include settings.eval_risk_scale_bps matching EVAL_RISK_SCALE_BPS if exported and settings.hypothesis_family for verified independent ancestry. The host checks both feeds before freezing and running one immutable Pass 2 evaluation. Do not open validation, register a winner, or change the design after requesting screening.
 EOF
         fi
         if [[ -n "$PROMPT_FILE" ]]; then
@@ -461,6 +519,11 @@ mkdir -p "$WORKER_BUILD"
 AUTH_TMP=$(mktemp -d "$WORKER_BUILD/auth.XXXXXX")
 chmod 700 "$AUTH_TMP"
 STDERR_TMP="$AUTH_TMP/stderr.log"
+if (( DEV_TRAIN )); then
+    # A refused claim can close its receipt in the already-loaded host interpreter.
+    export HARNESS_DISPATCH_PATH="$AUTH_TMP/dispatch"
+    printf '%s\0' "$START_TIME" "${ATTEMPT_ARGS[@]}" > "$HARNESS_DISPATCH_PATH"
+fi
 
 _is_sandbox_admission_refusal() {
     local rc="$1"

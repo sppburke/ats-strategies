@@ -2,6 +2,8 @@
 
 > **Frozen validation only.** This file covers development through 2023-12-31. Discovery uses only `DEV_TRAIN_PASS1_PRIORS.md`. The host consumes the same claim once via `FREEZE_TRANSITION.json`. Do not change strategy code, arms or settings after seeing the second period.
 
+Preserve the full selection family from `scout_pass1`, including rejected arms wherever applicable to common-path Romano–Wolf correction. Only the frozen shortlist is eligible. Keep all shared component settings, fill limits and any `eval_risk_scale_bps` override fixed. The override applies before sizing challenger evaluations in V10 and V11. Stock evaluations and funded sizing stay unchanged. Check all 84 historical cells, separate delays, both feeds, both blocks and zero opposing minutes. Never promote a scout or near miss on its diagnostic results. Keep validation results out of discovery.
+
 **Historical trial accounting.** F11 is `PARTIAL/OPEN_TRIALS` with 63 preregistered, 21 completed and 42 open. Preserve that status until independent reconciliation. F02 retains its historical ledger format and separate unlogged search evidence. Its rows do not establish prospective preregistration.
 
 ## Additional context

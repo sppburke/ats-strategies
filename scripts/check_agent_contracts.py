@@ -158,6 +158,19 @@ def check_contract_text(path: Path, text: str, errors: list[str]) -> None:
             fail(errors, path, f"secret pattern {label!r} matched")
 
 
+def check_pass1_components(path: Path, errors: list[str]) -> None:
+    if not path.is_file() or path.is_symlink():
+        fail(errors, path, "missing regular Pass 1 component source")
+        return
+    forbidden = re.compile(
+        r"20(?:2[2-9]|[3-9]\d)|(?:private|unseen)[\W_]*exam|(?<![a-z])exam(?:ination)?(?![a-z])"
+        r"|research_yield_scorecard|sr_r2_s02|pass[\W_]*2", re.I
+    )
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if forbidden.search(line):
+            fail(errors, path, f"post-cutoff or private-exam reference on line {number}")
+
+
 def check_workflows(errors: list[str]) -> None:
     for rel in WORKFLOW_FILES:
         p = ROOT / rel
@@ -323,6 +336,7 @@ def validate() -> list[str]:
             if int(year) > cutoff:
                 fail(errors, path, f"year {year} outside the development cutoff {cutoff}")
 
+    check_pass1_components(ROOT / "research-harness/src/harness/pass1_components.py", errors)
     check_workflows(errors)
     return errors
 

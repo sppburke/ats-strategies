@@ -74,6 +74,7 @@ PASS1_ONLY=0
 FROZEN=0
 SCREEN=0
 CLAIM_ARGS=()
+ATTEMPT_ARGS=()
 PRIVATE_EXAM=0
 DEPLOYMENT_VALIDATION=0
 unset HARNESS_DEPLOYMENT_VALIDATION HARNESS_DEPLOYMENT_OWNER_PID
@@ -120,12 +121,17 @@ while [[ $# -gt 0 ]]; do
             PASS1_ONLY=1
             shift
             ;;
-        --mechanism|--params-json)
+        --attempt-id)
+            [[ $# -ge 2 && -n "$2" && "$2" != --* ]] || { echo "ERROR: $1 requires a value" >&2; exit 2; }
+            ATTEMPT_ARGS+=("$1" "$2")
+            shift 2
+            ;;
+        --mechanism|--params-json|--pipeline-version|--mechanism-family|--idea-source|--design-id|--component|--changed-premise|--unlock-frozen)
             [[ $# -ge 2 && -n "$2" && "$2" != --* ]] || { echo "ERROR: $1 requires a value" >&2; exit 2; }
             CLAIM_ARGS+=("$1" "$2")
             shift 2
             ;;
-        --unscored)
+        --unscored|--unlock-cooled)
             CLAIM_ARGS+=("$1")
             shift
             ;;
@@ -246,6 +252,10 @@ if (( ${#CLAIM_ARGS[@]} && (! PASS1_ONLY || SCREEN) )); then
     echo "ERROR: claim arguments require --pass1-only discovery" >&2
     exit 2
 fi
+if (( ${#ATTEMPT_ARGS[@]} && (! DEV_TRAIN || SCREEN) )); then
+    echo "ERROR: --attempt-id requires development discovery or frozen validation" >&2
+    exit 2
+fi
 if (( PRIVATE_EXAM == 1 )) && [[ "$MODE" != "sweep" || "$PHASE" != "phase1" ]]; then
     echo "ERROR: --private-exam requires --mode=sweep --phase phase1" >&2
     exit 2
@@ -276,10 +286,9 @@ if [[ -n "$WORKER_PACK" ]]; then
     done
     mkdir -p "$PACK_DIR" "$PACK_DIR/ledger" "$PACK_DIR/reports"
     WORKER_BUILD="$STATE/.build/workers/$WORKER_PACK"
-    mkdir -p "$WORKER_BUILD/tmp" "$WORKER_BUILD/dotnet" "$WORKER_BUILD/numba" "$STATE/.locks"
+    mkdir -p "$WORKER_BUILD/tmp" "$WORKER_BUILD/dotnet" "$STATE/.locks"
     TMP_BIND="$WORKER_BUILD/tmp"
     DOTNET_HOME_BIND="$WORKER_BUILD/dotnet"
-    NUMBA_BIND="$WORKER_BUILD/numba"
 else
     mkdir -p "$STATE/.build/tmp" "$STATE/.build/dotnet" "$STATE/.build/workers" "$STATE/.cache/numba" "$STATE/.locks"
     chmod 700 "$STATE/.build/workers"
@@ -317,13 +326,15 @@ PY
 
 _check_sweep_headroom() {
     local quiet="${1:-0}"
-    STATE_DIR="$STATE" MEMINFO_PATH="$MEMINFO_PATH" MIN_DISK_GIB="$MIN_DISK_GIB" MIN_MEM_GIB="$MIN_MEM_GIB" QUIET="$quiet" \
+    STATE_DIR="$STATE" MEMINFO_PATH="$MEMINFO_PATH" MIN_DISK_GIB="$MIN_DISK_GIB" MIN_MEM_GIB="$MIN_MEM_GIB" MODE="$MODE" QUIET="$quiet" \
     python3 -B - --phase "$PHASE" <<'PY'
 import os, sys
 
 state_dir = os.environ["STATE_DIR"]
 meminfo_path = os.environ["MEMINFO_PATH"]
 min_disk = float(os.environ["MIN_DISK_GIB"])
+if os.environ["MODE"] == "agent" and sys.argv[2] == "phase1":
+    min_disk = max(255., min_disk)
 min_mem = float(os.environ["MIN_MEM_GIB"])
 quiet = os.environ.get("QUIET") == "1"
 
@@ -379,6 +390,10 @@ if [[ "$MODE" == "sweep" ]]; then
     mkdir -p "$LOCK_DIR"
     exec 9>"$LOCK_DIR/sweep_slot_0.lock"
     flock 9
+elif [[ "$MODE" == agent ]]; then
+    MIN_MEM_GIB="${HARNESS_AGENT_MIN_MEM_GIB:-8}"
+    _validate_headroom_config
+    _check_sweep_headroom 0
 fi
 
 # Disk cap check (< 18 GiB headroom under 20 GiB limit) — checked AFTER admission.
@@ -405,11 +420,6 @@ case "$MODE" in
         LIMIT=240
         ;;
     agent)
-        if [[ -n "${HARNESS_AGENT_MIN_MEM_GIB:-}" ]]; then
-            MIN_MEM_GIB="$HARNESS_AGENT_MIN_MEM_GIB"
-            _validate_headroom_config
-            _check_sweep_headroom 0
-        fi
         AGENT_CONCURRENCY="${HARNESS_AGENT_CONCURRENCY:-$([[ "$DEV_TRAIN" == "1" ]] && echo 1 || echo 4)}"
         if [[ ! "$AGENT_CONCURRENCY" =~ ^[1-9][0-9]*$ ]]; then
             echo "ERROR: HARNESS_AGENT_CONCURRENCY must be a positive integer (got '$AGENT_CONCURRENCY')" >&2
@@ -594,9 +604,18 @@ _hide_directory() {
 }
 # A file mask alone would expose the next atomic publication. Hide the directories
 # even before the first receipt, then bind only this operation's permitted inputs.
-for root in "$STATE" "$DEFAULT_STATE" "$WS"; do
+STATE_ROOTS=("$STATE" "$DEFAULT_STATE" "$WS")
+for path in "${PUBLICATION_DIRS[@]}"; do
+    case "${path%/}" in
+        */inputs|*/deployment)
+            root=$(dirname -- "$path")
+            [[ -d "$root" ]] || (umask 077; mkdir -p -- "$root")
+            STATE_ROOTS+=("$root") ;;
+    esac
+done
+for root in "${STATE_ROOTS[@]}"; do
     [[ -d "$root" ]] || continue
-    if (( ! PRIVATE_EXAM && ! DEPLOYMENT_VALIDATION )) || [[ ! "$root" -ef "$STATE" ]]; then
+    if (( ! PRIVATE_EXAM )) || [[ ! "$root" -ef "$STATE" ]]; then
         mkdir -p -m 700 "$root/registry/private_exam"
         _hide_directory "$root/registry/private_exam"
     fi
@@ -609,6 +628,13 @@ for root in "$STATE" "$DEFAULT_STATE" "$WS"; do
         _hide_directory "$root/inputs"
     fi
 done
+if (( DEPLOYMENT_VALIDATION )); then
+    # The fixed deployment replay verifies prior grades but must never see the host scorecard.
+    EXAM_LEDGER="$STATE/registry/private_exam/phase1_private_exam.jsonl"
+    if [[ -f "$EXAM_LEDGER" && ! -L "$EXAM_LEDGER" ]]; then
+        RESOURCE_MASKS+=(--ro-bind "$EXAM_LEDGER" "$EXAM_LEDGER")
+    fi
+fi
 INPUT_BINDS=()
 if (( DEPLOYMENT_VALIDATION )); then
     INPUT_BINDS+=(--ro-bind "$SNAPSHOT" "$SNAPSHOT")
@@ -668,25 +694,23 @@ if (( FROZEN || SCREEN || PRIVATE_EXAM || DEPLOYMENT_VALIDATION )) || \
 fi
 
 PHASE_BINDS=()
-if [[ -n "$WORKER_PACK" || "$MODE" == "sweep" ]]; then
+if (( ! DEV_TRAIN )) && [[ -n "$WORKER_PACK" || "$MODE" == "sweep" ]]; then
     # Direct sandbox callers also need a verified registry, even without the worker launcher.
-    PHASE_INPUTS=$(PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B - --phase "$PHASE" "$MODE" "${RESERVE_SPEC:+reserved}" "$DEV_TRAIN" "$PASS1_ONLY" "$PRIVATE_EXAM" "$DEPLOYMENT_VALIDATION" <<'PY'
+    PHASE_INPUTS=$(PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B - --phase "$PHASE" "$MODE" "${RESERVE_SPEC:+reserved}" "$PRIVATE_EXAM" "$DEPLOYMENT_VALIDATION" <<'PY'
 import sys
 from harness.registry import PHASE_CONFIGS, Phase1Registry
 
-phase, mode, reserved, dev_train, pass1, private, deployment = sys.argv[2:]
-pass1 = pass1 == "1"
+phase, mode, reserved, private, deployment = sys.argv[2:]
 Phase1Registry(phase=phase).init()
 for name in PHASE_CONFIGS:
     reg = Phase1Registry(phase=name)
     if reg.path.is_file():
         if name != phase:
             reg.verify_chain()
-        if dev_train != "1":
-            print(reg.path)
-if dev_train == "1" or private == "1":
+        print(reg.path)
+if private == "1":
     from harness.datasets import train_data_paths, verified_context_hashes, verified_train_hashes
-    for first in ((True, False) if private == "1" else (pass1,)):
+    for first in (True, False):
         verified_train_hashes(pass1_only=first)
         verified_context_hashes(dev_train=True, pass1_only=first)
         for path in train_data_paths(pass1_only=first):
@@ -716,14 +740,33 @@ PY
     while IFS= read -r path; do
         PHASE_BINDS+=(--ro-bind "$path" "$path")
     done <<< "$PHASE_INPUTS"
-    if (( FROZEN || PRIVATE_EXAM )); then
-        FRONTIER="$STATE/registry/phase1_frontier.jsonl"
-        [[ -f "$FRONTIER" && ! -L "$FRONTIER" ]] || { echo "ERROR: missing phase1 frontier" >&2; exit 2; }
-        PHASE_BINDS+=(--ro-bind "$FRONTIER" "$FRONTIER")
-    fi
+fi
+if (( FROZEN || PRIVATE_EXAM )); then
+    FRONTIER="$STATE/registry/phase1_frontier.jsonl"
+    [[ -f "$FRONTIER" && ! -L "$FRONTIER" ]] || { echo "ERROR: missing phase1 frontier" >&2; exit 2; }
+    PHASE_BINDS+=(--ro-bind "$FRONTIER" "$FRONTIER")
 fi
 
 if [[ -n "$WORKER_PACK" ]]; then
+    # Numba's per-function cache does not track changes to imported simulator dependencies.
+    NUMBA_THREADS="${NUMBA_NUM_THREADS:-${AGENT_NUMBA_THREADS:-4}}"
+    CACHE_KEY=$(python3 -B -P - "$WS" "$NUMBA_THREADS" <<'PY'
+import hashlib, importlib.metadata, platform, sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+digest = hashlib.sha256()
+for source in sorted([*root.glob("src/harness/**/*.py"), *root.glob("configs/firms/*.json")]):
+    digest.update(str(source.relative_to(root)).encode() + b"\0")
+    digest.update(hashlib.sha256(source.read_bytes()).digest())
+for field in (platform.python_version(), importlib.metadata.version("numba"), sys.argv[2]):
+    digest.update(field.encode() + b"\0")
+print(digest.hexdigest())
+PY
+    )
+    NUMBA_BIND="$WORKER_BUILD/numba/$CACHE_KEY"
+    [[ "$(realpath -m -- "$NUMBA_BIND")" == "$NUMBA_BIND" ]] || { echo "ERROR: symlinked worker cache" >&2; exit 2; }
+    mkdir -p -m 700 "$NUMBA_BIND"
     # Positive allowlist confinement over /mnt/data, $REAL_HOME, and custom credential roots.
     REAL_HOME_CANON=$(realpath -e "$REAL_HOME" 2>/dev/null || printf '%s' "$REAL_HOME")
     BWRAP_ARGS=(
@@ -987,7 +1030,7 @@ if [[ -n "$WORKER_PACK" ]]; then
         PYTHONPATH="${PYTHONPATH:-$WS/src:$WS}"
         PYTHONUSERBASE="$REAL_HOME_CANON/.local"
         PYTHONDONTWRITEBYTECODE=1
-        NUMBA_NUM_THREADS="${NUMBA_NUM_THREADS:-${AGENT_NUMBA_THREADS:-4}}"
+        NUMBA_NUM_THREADS="$NUMBA_THREADS"
         OMP_NUM_THREADS=1
         OPENBLAS_NUM_THREADS=1
         DOTNET_ROOT="$REAL_HOME/.dotnet-sdk"
@@ -1027,7 +1070,35 @@ if [[ -n "$WORKER_PACK" ]]; then
                 # Host-side claim checks load the active grids and share the agent's resource tier.
                 "${AGENT_SCOPE[@]}" env PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" HARNESS_PASS1_ONLY="$PASS1_ONLY" \
                     HARNESS_CODE_VERSION="$CODE_VERSION" OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
-                    NUMBA_NUM_THREADS="$AGENT_NUMBA_THREADS" python3 -B -P -m harness.phase1_frontier "$@" </dev/null
+                    NUMBA_NUM_THREADS="$AGENT_NUMBA_THREADS" python3 -B -P - "$@" <<'PY'
+import os, sys, time
+from pathlib import Path
+from harness import phase1_frontier, registry
+
+try:
+    if sys.argv[1] in ("claim", "screen", "consume"):
+        # Enumerate mounts in the same host process that verifies hashes, bounds and finite inputs.
+        from harness.datasets import train_data_paths
+        registry.Phase1Registry().init()
+        for phase in registry.PHASE_CONFIGS:
+            reg = registry.Phase1Registry(phase=phase)
+            if phase != "phase1" and reg.path.is_file():
+                reg.verify_chain()
+        for path in train_data_paths(pass1_only=os.environ["HARNESS_PASS1_ONLY"] == "1"):
+            if not path.is_file() or path.is_symlink():
+                raise SystemExit(f"ERROR: missing or invalid dev_train dataset {path.name}")
+            print(path)
+    phase1_frontier.main()
+except (SystemExit, ValueError, OSError) as exc:
+    if sys.argv[1] == "claim" and os.environ.get("HARNESS_DISPATCH_PATH"):
+        dispatch = Path(os.environ["HARNESS_DISPATCH_PATH"])
+        start, *args = dispatch.read_bytes().decode().split("\0")[:-1]
+        rc = exc.code if isinstance(exc, SystemExit) and isinstance(exc.code, int) else 1
+        phase1_frontier.main(["attempt", sys.argv[2], *args, "--exit-code", str(rc),
+                              "--wall-seconds", str(time.monotonic() - float(start))])
+        dispatch.with_name("recorded").touch(exist_ok=False)
+    raise
+PY
             }
             ACTION=claim
             if (( FROZEN || SCREEN )); then
@@ -1040,7 +1111,8 @@ if [[ -n "$WORKER_PACK" ]]; then
             PENDING_SIG=0
             trap 'PENDING_SIG=130' INT
             trap 'PENDING_SIG=143' TERM
-            CLAIM_ID=$(trap '' INT TERM; _frontier "$ACTION" "$PACK_DIR" "${CLAIM_ARGS[@]}")
+            ADMISSION=$(trap '' INT TERM; _frontier "$ACTION" "$PACK_DIR" "${CLAIM_ARGS[@]}" "${ATTEMPT_ARGS[@]}")
+            CLAIM_ID="${ADMISSION##*$'\n'}"
             _finish_dispatch() {
                 local rc="$1"
                 trap '' INT TERM
@@ -1051,6 +1123,9 @@ if [[ -n "$WORKER_PACK" ]]; then
                 fi
             }
             trap '_finish_dispatch "$?"' EXIT
+            while IFS= read -r path; do
+                BWRAP_ARGS+=(--ro-bind "$path" "$path")
+            done <<< "${ADMISSION%$'\n'*}"
             if (( FROZEN )); then
                 (set -o noclobber; : > "$RECEIPT")
             fi
