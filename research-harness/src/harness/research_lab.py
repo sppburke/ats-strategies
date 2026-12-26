@@ -31,7 +31,7 @@ from . import context, data, datasets, lucid_bridge, optimizer, phase1_frontier,
 from .instruments import InstrumentSpec, load_instrument
 
 DEV_SPLITS: dict[str, tuple[str, str]] = {
-    "2020-2021": ("2020-01-01", "2021-12-31"),
+    "2020-2021": stats.DEV_PLATEAU_WINDOW,
     "2022-2023": ("2022-01-01", "2023-12-31"),
     "2020-2023": ("2020-01-01", "2023-12-31"),
 }
@@ -51,15 +51,18 @@ _RECEIPT = "DEV_ADMISSION_RECEIPT.json"
 _FREEZE = "FREEZE_TRANSITION.json"
 
 _BASELINE_CACHE: OrderedDict[tuple[Any, ...], dict[str, Any]] = OrderedDict()
-_MAX_BASELINE_CACHE = 4
+_MAX_BASELINE_CACHE = len(_FEEDS) * len(_SEEDS)
+_MAX_BASELINE_BYTES = 512 * 1024**2
 
 
 def _discovery_only(fn):
+    default_split = (fn.__kwdefaults__ or {}).get("split")
+
     @wraps(fn)
     def run(*args, **kwargs):
         if os.environ.get("HARNESS_FROZEN_VALIDATION_MANIFEST") and not _pass1():
             raise PermissionError("Only the frozen validation command can score Pass 2")
-        split = kwargs.get("split", "2020-2021" if fn is _screen_dev_train else None)
+        split = kwargs.get("split", default_split)
         first = (kwargs.get("pass1_only") or split == "2020-2021"
                  or (isinstance(split, tuple) and len(split) == 2 and str(split[1]) <= data.PASS1_CUTOFF[0])
                  or (kwargs.get("cutoff") or data.TRAIN_CUTOFF[0]) <= data.PASS1_CUTOFF[0])
@@ -160,7 +163,8 @@ def _price_one_micro(
     daily_r = np.zeros(nd, dtype=np.float64)
     daily_trades = np.zeros(nd, dtype=np.int64)
     if not len(ev):
-        return {"daily_r": daily_r, "daily_trades": daily_trades, "trade_r": np.zeros(0), "trade_days": np.zeros(0, dtype=np.int64)}
+        return {"daily_r": daily_r, "daily_trades": daily_trades, "trade_r": np.zeros(0),
+                "unit_r": np.zeros(0), "trade_days": np.zeros(0, dtype=np.int64)}
 
     order = np.lexsort((ev[:, 2], ev[:, 1], ev[:, 0]))
     E = ev[order]
@@ -178,6 +182,7 @@ def _price_one_micro(
 
     free_at = np.full(nd, -1, dtype=np.int64)
     trade_r: list[float] = []
+    unit_r: list[float] = []
     trade_days: list[int] = []
     for k in range(len(E)):
         if paths[k, 0] <= 0 or paths[k, 6] <= 0:
@@ -199,6 +204,7 @@ def _price_one_micro(
         r_scale = (float(E[k, 9]) / optimizer.RISK_SCALE_BPS_BASE) if has_ext else 1.0
         r_eff = r_net * r_scale
         trade_r.append(r_eff)
+        unit_r.append(r_net)
         trade_days.append(d)
         daily_r[d] += r_eff
         daily_trades[d] += 1
@@ -206,6 +212,7 @@ def _price_one_micro(
         "daily_r": daily_r,
         "daily_trades": daily_trades,
         "trade_r": np.asarray(trade_r, dtype=np.float64),
+        "unit_r": np.asarray(unit_r, dtype=np.float64),
         "trade_days": np.asarray(trade_days, dtype=np.int64),
     }
 
@@ -245,33 +252,38 @@ def _one_micro_report(
         grid, events, inst, rt_fee=rt_fee, slip_ticks=slip_ticks, rescaled_yard_pts=rescaled_yard_pts,
     )
     dr = priced["daily_r"][mask]
-    tr_mask = mask[priced["trade_days"]] if len(priced["trade_days"]) else np.zeros(0, dtype=bool)
+    tr_mask = mask[priced["trade_days"]]
     tr = priced["trade_r"][tr_mask]
-    tdays = priced["trade_days"][tr_mask]
+    unit_tr = priced["unit_r"][tr_mask]
 
     n_sessions = int(mask.sum())
     n_trades = int(len(tr))
     years_span = max(n_sessions / 252.0, 1e-9)
-    sum_r = float(tr.sum()) if n_trades else 0.0
+    sum_r = float(tr.sum())
+    unit_sum_r = float(unit_tr.sum())
     wins = float(tr[tr > 0].sum()) if n_trades else 0.0
     losses = float(-tr[tr < 0].sum()) if n_trades else 0.0
     pf = float(wins / losses) if losses > 0 else (float("inf") if wins > 0 else 0.0)
     sd = float(dr.std(ddof=1)) if len(dr) > 1 else 0.0
     sharpe = float((dr.mean() / sd) * np.sqrt(252.0)) if sd > 0 else 0.0
     t_stat = float(tr.mean() / (tr.std(ddof=1) / np.sqrt(n_trades))) if n_trades > 1 and tr.std(ddof=1) > 0 else 0.0
-    eq = np.cumsum(dr)
-    dd = float(np.max(np.maximum.accumulate(eq) - eq)) if len(eq) else 0.0
+    eq = np.cumsum(np.r_[0.0, dr])
+    dd = float(np.max(np.maximum.accumulate(eq) - eq))
 
     by_year: dict[str, dict[str, Any]] = {}
     for yr in sorted({d[:4] for d in dates[mask]}):
         ym = mask & np.char.startswith(dates, yr)
-        y_tr = priced["trade_r"][ym[priced["trade_days"]]] if len(priced["trade_days"]) else np.zeros(0)
+        y_mask = ym[priced["trade_days"]]
+        y_tr = priced["trade_r"][y_mask]
+        y_unit = priced["unit_r"][y_mask]
         yw = float(y_tr[y_tr > 0].sum()) if len(y_tr) else 0.0
         yl = float(-y_tr[y_tr < 0].sum()) if len(y_tr) else 0.0
         by_year[yr] = {
             "trades": int(len(y_tr)),
             "sum_r": float(y_tr.sum()) if len(y_tr) else 0.0,
             "mean_r": float(y_tr.mean()) if len(y_tr) else 0.0,
+            "unit_sum_r": float(y_unit.sum()),
+            "unit_mean_r": float(y_unit.mean()) if len(y_unit) else 0.0,
             "pf": float(yw / yl) if yl > 0 else (float("inf") if yw > 0 else 0.0),
         }
 
@@ -283,6 +295,9 @@ def _one_micro_report(
         "r_per_day": float(sum_r / max(n_sessions, 1)),
         "r_per_year": float(sum_r / years_span),
         "mean_r": float(tr.mean()) if n_trades else 0.0,
+        "unit_sum_r": unit_sum_r,
+        "unit_r_per_year": unit_sum_r / years_span,
+        "unit_mean_r": float(unit_tr.mean()) if n_trades else 0.0,
         "win_rate": float((tr > 0).mean()) if n_trades else 0.0,
         "profit_factor": pf,
         "sharpe": sharpe,
@@ -298,13 +313,34 @@ def _one_micro_report(
         cand_in = cand_act & mask
         overlap = float((cand_in & inc_act).sum() / cand_in.sum()) if cand_in.any() else 0.0
         c_sub, i_sub = priced["daily_r"][mask], inc_dr[mask]
-        corr = float(np.corrcoef(c_sub, i_sub)[0, 1]) if c_sub.std() > 0 and i_sub.std() > 0 else 0.0
+        corr = float(np.corrcoef(c_sub, i_sub)[0, 1]) if n_sessions and c_sub.std() > 0 and i_sub.std() > 0 else 0.0
         out["active_day_overlap_with_incumbent"] = overlap
         out["daily_r_corr_with_incumbent"] = corr
     return out
 
 
 one_micro_report = _discovery_only(_one_micro_report)
+
+
+def _baseline_cache_bytes() -> int:
+    """Count retained array buffers once, including the bars referenced by evaluation outcomes."""
+    seen = set()
+
+    def size(obj):
+        if isinstance(obj, np.ndarray):
+            while isinstance(obj.base, np.ndarray):
+                obj = obj.base
+            if id(obj) in seen:
+                return 0
+            seen.add(id(obj))
+            return obj.nbytes
+        if isinstance(obj, dict):
+            return sum(map(size, obj.values()))
+        if isinstance(obj, tuple):
+            return sum(map(size, obj))
+        return 0
+
+    return size(_BASELINE_CACHE)
 
 
 def _get_baseline(
@@ -318,41 +354,49 @@ def _get_baseline(
     horizon: int,
     bootstrap_stride: int,
 ) -> dict[str, Any]:
-    key = (
-        _grid_fingerprint(grid), grid.dataset_id, len(grid.dates), window, warmup_end_date,
-        tuple(scenarios), tuple(blocks), B, seed, horizon, bootstrap_stride,
-    )
-    if key in _BASELINE_CACHE:
-        _BASELINE_CACHE.move_to_end(key)
-        return _BASELINE_CACHE[key]
-
-    A = signals.compute_yardstick(grid)
+    price_key = (_grid_fingerprint(grid), warmup_end_date)
+    key = (price_key, window, B, seed, horizon, bootstrap_stride)
     dates = np.asarray(grid.dates)
     idx = np.flatnonzero((dates >= window[0]) & (dates <= window[1]))
     if len(idx) < 40:
         raise ValueError(f"Window {window} has too few sessions ({len(idx)}) in {grid.dataset_id}")
+    entry = _BASELINE_CACHE.get(key)
+    if entry is None:
+        shared = next((v["shared"] for k, v in _BASELINE_CACHE.items() if k[0] == price_key), None)
+        if shared is None:
+            A = signals.compute_yardstick(grid)
+            shared = {"A": A, "tape": lucid_bridge.build_phase1_tape(grid, A, None, mode="incumbent"), "prices": {}}
+        entry = {"shared": shared, "results": {}}
+    shared = entry["shared"]
+    A = shared["A"]
+    eo_i, E_i, fl_i, sn_i = shared["tape"]
+    # A full matrix takes B × starts × horizon indices. Rebuild it only for the caller's active seed.
     years_by_L = {
         int(L): idx[stats.era_bootstrap_paths(len(idx), int(L), horizon=horizon, stride=bootstrap_stride, B=B, seed=seed)]
         for L in blocks
     }
-    eo_i, E_i, fl_i, sn_i = lucid_bridge.build_phase1_tape(grid, A, None, mode="incumbent")
     scen_res: dict[str, dict[str, Any]] = {}
     for sc_name in scenarios:
-        sc = lucid_bridge.SCENARIOS[sc_name]
-        pol = lucid_bridge.lucid_phase1_policy(eval_fee=sc["eval_fee"], real_rt_fee=sc["rt_fee"])
-        P_i, ev_i, _ = lucid_bridge.price_phase1_tape(
-            grid, A, eo_i, E_i, fl_i, sn_i, sc, warmup_end_date=warmup_end_date,
-        )
-        per_L = {}
+        if sc_name not in shared["prices"]:
+            sc = lucid_bridge.SCENARIOS[sc_name]
+            pol = lucid_bridge.lucid_phase1_policy(eval_fee=sc["eval_fee"], real_rt_fee=sc["rt_fee"])
+            P_i, ev_i, _ = lucid_bridge.price_phase1_tape(
+                grid, A, eo_i, E_i, fl_i, sn_i, sc, warmup_end_date=warmup_end_date,
+            )
+            shared["prices"][sc_name] = P_i, ev_i, pol
+        P_i, ev_i, pol = shared["prices"][sc_name]
+        results = entry["results"].setdefault(sc_name, {})
         for L, yrs in years_by_L.items():
-            cash, row = lucid_bridge._simulate_fleet_matrix(yrs, A, eo_i, E_i, P_i, ev_i, pol)
-            per_L[int(L)] = {"cash": cash, "row": row}
+            if L not in results:
+                cash, row = lucid_bridge._simulate_fleet_matrix(yrs, A, eo_i, E_i, P_i, ev_i, pol)
+                results[L] = {"cash": cash, "row": row}
+        per_L = {L: results[L] for L in years_by_L}
         scen_res[sc_name] = {"per_L": per_L, "eo": eo_i, "E": E_i, "P": P_i, "ev": ev_i, "policy": pol}
-    entry = {"A": A, "idx": idx, "years_by_L": years_by_L, "scenarios": scen_res}
     _BASELINE_CACHE[key] = entry
-    while len(_BASELINE_CACHE) > _MAX_BASELINE_CACHE:
+    _BASELINE_CACHE.move_to_end(key)
+    while len(_BASELINE_CACHE) > _MAX_BASELINE_CACHE or _baseline_cache_bytes() > _MAX_BASELINE_BYTES:
         _BASELINE_CACHE.popitem(last=False)
-    return entry
+    return {"A": A, "idx": idx, "years_by_L": years_by_L, "scenarios": scen_res}
 
 
 def _solvent(cell: Mapping[str, Any], scenario: str) -> bool:
@@ -361,13 +405,11 @@ def _solvent(cell: Mapping[str, Any], scenario: str) -> bool:
 
 def _comparison(cash, row, inc_cash, inc_row, scenario: str) -> dict[str, Any]:
     cell = {
-        "mean": float(row["mean"]),
+        **row,
         "incumbent_mean": float(inc_row["mean"]),
         "delta": float(row["mean"] - inc_row["mean"]),
         "p": private_exam.one_sided_paired_p(cash, inc_cash),
-        "p_ruin": float(row["p_ruin"]),
         "incumbent_p_ruin": float(inc_row["p_ruin"]),
-        "worst5_outlay": float(row["worst5_outlay"]),
     }
     return {**cell, "ruin_ok": _solvent(cell, scenario)}
 
@@ -396,8 +438,8 @@ def _screen_dev_train(
     """Screen param_grid on both real dev_train feeds against cached unmodified incumbent_v9."""
     if mode not in ("standalone", "composite"):
         raise ValueError(f"Unsupported mode {mode!r}; expected 'standalone' or 'composite'")
-    if eval_mode not in ("same", "incumbent_v48"):
-        raise ValueError(f"Unsupported eval_mode {eval_mode!r}; expected 'same' or 'incumbent_v48'")
+    if eval_mode not in lucid_bridge.VALID_EVAL_MODES:
+        raise ValueError(f"Unsupported eval_mode {eval_mode!r}")
     if isinstance(split, str):
         if split not in DEV_SPLITS:
             raise ValueError(f"Unknown split {split!r}; expected one of {sorted(DEV_SPLITS)} or a (start, end) tuple")
@@ -413,10 +455,6 @@ def _screen_dev_train(
     if "measured_1" in scenarios and (_pass1() or pass1_only or os.environ.get("HARNESS_DEV_TRAIN") == "1"):
         raise PermissionError("Measured archive is concealed during discovery")
     inst = load_instrument("MNQ")
-    eval_inc_only = eval_mode == "incumbent_v48"
-    funded_gen_only = mode == "standalone" and eval_inc_only
-    tape_mode = "composite" if funded_gen_only else mode
-
     out_feeds: dict[str, Any] = {}
     arm_names = list(param_grid.keys())
     for label, grid in (("unadj", grid_u), ("nt", grid_n)):
@@ -428,40 +466,31 @@ def _screen_dev_train(
         delta_mats: dict[int, list[np.ndarray]] = {int(L): [] for L in blocks}
 
         for arm in arm_names:
-            ev_raw = strategy_fn(grid, inst, dict(param_grid[arm]))
-            if delay and mode == "standalone":
-                _, stock = signals.build_events(grid, include_s6=False)
-                ev_raw, preserved[arm] = private_exam.shift_new_events_entry_delay(ev_raw, stock, 1)
-            elif delay:
-                ev_raw = private_exam.shift_events_entry_delay(ev_raw, 1)
-            eo, E, fl, sn = lucid_bridge.build_phase1_tape(grid, A, ev_raw, mode=tape_mode)
+            tape, preserved[arm] = lucid_bridge.build_challenger_tape(
+                grid, A, strategy_fn, dict(param_grid[arm]), mode=mode, instrument=inst, delay=delay,
+            )
             sc_out: dict[str, Any] = {}
             for sc_name in scenarios:
-                sc = lucid_bridge.SCENARIOS[sc_name]
-                pol = lucid_bridge.lucid_phase1_policy(eval_fee=sc["eval_fee"], real_rt_fee=sc["rt_fee"])
-                P, ev, _ = lucid_bridge.price_phase1_tape(
-                    grid, A, eo, E, fl, sn, sc,
-                    warmup_end_date=warmup_end_date,
-                    eval_incumbent_only=eval_inc_only,
-                    funded_generic_only=funded_gen_only,
+                baseline = base["scenarios"][sc_name]
+                stock = tuple(baseline[k] for k in ("eo", "E", "P", "ev", "policy"))
+                replay = lucid_bridge.price_roles(
+                    grid, A, None, tape, lucid_bridge.SCENARIOS[sc_name], baseline["policy"],
+                    eval_mode=eval_mode, strategy_fn=strategy_fn, warmup_end_date=warmup_end_date, priced_stock=stock,
                 )
                 per_L = {}
                 for L in blocks:
                     yrs = base["years_by_L"][int(L)]
-                    b_cash = base["scenarios"][sc_name]["per_L"][int(L)]["cash"]
-                    b_row = base["scenarios"][sc_name]["per_L"][int(L)]["row"]
-                    c_cash, c_row = lucid_bridge._simulate_fleet_matrix(yrs, A, eo, E, P, ev, pol)
+                    b_cash = baseline["per_L"][int(L)]["cash"]
+                    b_row = baseline["per_L"][int(L)]["row"]
+                    c_cash, c_row = lucid_bridge._simulate_fleet_matrix(yrs, A, *replay)
                     per_L[int(L)] = _comparison(c_cash, c_row, b_cash, b_row, sc_name)
                     if sc_name == "base":
                         delta_mats[int(L)].append((c_cash - b_cash).mean(axis=1))
                 sc_out[sc_name] = per_L
                 if chronological and sc_name == "base":
-                    stock = base["scenarios"][sc_name]
-                    sc_out["chronological_delta"] = (
-                        private_exam._chronological_cash(grid, A, eo, E, P, ev, pol, *window)
-                        - private_exam._chronological_cash(
-                            grid, A, stock["eo"], stock["E"], stock["P"], stock["ev"], pol, *window)
-                    )
+                    paired = lucid_bridge._paired_chronological(grid, A, replay, stock, *window)
+                    sc_out.update(chronological_cash=paired["cand"], chronological_delta=paired["delta"],
+                                  chronological=paired)
             arms_out[arm] = sc_out
 
         rw_fwer = {}
@@ -477,6 +506,48 @@ def _screen_dev_train(
 
 
 screen_dev_train = _discovery_only(_screen_dev_train)
+
+
+@_discovery_only
+def role_attribution_report(grid_u, grid_n, strategy_fn, params, *, mode="composite", split="2020-2021",
+                            warmup_end_date="2019-12-31", scenario="base", B=500, seed=42, horizon=252,
+                            blocks=stats.BLOCKS, bootstrap_stride=21, pass1_only=False, cutoff=None):
+    """Diagnostic paired counterfactuals. Only the registered role can establish admission."""
+    start, end = DEV_SPLITS[split] if isinstance(split, str) else split
+    window = start, min(end, _cutoff(cutoff, pass1_only))
+    if scenario == "measured_1":
+        raise PermissionError("Measured pricing is reserved for the lead after freeze")
+    sc = lucid_bridge.SCENARIOS[scenario]
+    feeds = {}
+    for label, grid in zip(_FEEDS, (grid_u, grid_n)):
+        grid = _bounded_grid(grid, window[1])
+        base = _get_baseline(grid, window, warmup_end_date, (scenario,), blocks, B, seed, horizon, bootstrap_stride)
+        A = base["A"]
+        baseline = base["scenarios"][scenario]
+        stock = tuple(baseline[k] for k in ("eo", "E", "P", "ev", "policy"))
+        tape, _ = lucid_bridge.build_challenger_tape(grid, A, strategy_fn, dict(params), mode=mode,
+                                                     instrument=load_instrument("MNQ"))
+        challenger = lucid_bridge.price_roles(
+            grid, A, None, tape, sc, baseline["policy"], eval_mode="same", strategy_fn=strategy_fn,
+            warmup_end_date=warmup_end_date,
+        )
+        by_block = {L: {} for L in blocks}
+        chronology = {}
+        for role, eval_mode in lucid_bridge.ROLE_MODES.items():
+            replay = lucid_bridge._priced_roles(eval_mode, stock, challenger)
+            chronology[role] = lucid_bridge._paired_chronological(grid, A, replay, stock, *window, rolling=True)
+            for L in blocks:
+                if role == "V00":
+                    row = baseline["per_L"][L]["row"]
+                else:
+                    _, row = lucid_bridge._simulate_fleet_matrix(base["years_by_L"][L], A, *replay)
+                by_block[L][role] = dict(row)
+        for rows in by_block.values():
+            v00, v10, v01, v11 = (rows[key]["mean"] for key in ("V00", "V10", "V01", "V11"))
+            rows.update(eval_contribution=v10 - v00, funded_contribution=v01 - v00,
+                        interaction=v11 - v10 - v01 + v00)
+        feeds[label] = {"blocks": by_block, "chronological": chronology}
+    return {"diagnostic_only": True, "scenario": scenario, "window": window, "feeds": feeds}
 
 
 @_discovery_only
@@ -555,11 +626,6 @@ def _verify_arm(grid_u, grid_n, strategy_fn, pdict, arm, screens, *, mode, eval_
                 for block, cell in per_L.items():
                     check_ruin(s, label, scenario, block, cell)
 
-    # 21-start chronological halves across 2020-2021 and 2022-2023 on both feeds (plus symmetric
-    # +1-bar latency comparison when a standalone arm surgically preserves exact incumbent entry keys).
-    eval_inc_only = eval_mode == "incumbent_v48"
-    funded_gen_only = mode == "standalone" and eval_inc_only
-    tape_mode = "composite" if funded_gen_only else mode
     halves_out: dict[str, dict[str, Any]] = {}
     delay_symmetric: dict[str, dict[str, Any]] = {}
     annual = {}
@@ -567,36 +633,36 @@ def _verify_arm(grid_u, grid_n, strategy_fn, pdict, arm, screens, *, mode, eval_
     pol_base = lucid_bridge.lucid_phase1_policy(eval_fee=sc_base["eval_fee"], real_rt_fee=sc_base["rt_fee"])
     for label, grid in (("unadj", grid_u), ("nt", grid_n)):
         A = signals.compute_yardstick(grid)
-        eo_i, E_i, fl_i, sn_i = lucid_bridge.build_phase1_tape(grid, A, None, mode="incumbent")
-        P_i, ev_i, _ = lucid_bridge.price_phase1_tape(grid, A, eo_i, E_i, fl_i, sn_i, sc_base, warmup_end_date=warmup_end_date)
-        ev_raw = strategy_fn(grid, inst, pdict)
-        eo_c, E_c, fl_c, sn_c = lucid_bridge.build_phase1_tape(grid, A, ev_raw, mode=tape_mode)
-        P_c, ev_c, _ = lucid_bridge.price_phase1_tape(
-            grid, A, eo_c, E_c, fl_c, sn_c, sc_base,
-            warmup_end_date=warmup_end_date, eval_incumbent_only=eval_inc_only, funded_generic_only=funded_gen_only,
-        )
-        if mode == "standalone" and preserved_counts[label] > 0:
+        incumbent = lucid_bridge.build_phase1_tape(grid, A, None, mode="incumbent")
+        tape, _ = lucid_bridge.build_challenger_tape(grid, A, strategy_fn, pdict, mode=mode, instrument=inst)
+
+        def price_pair(stock_tape, candidate_tape):
+            settings = dict(strategy_fn=strategy_fn, warmup_end_date=warmup_end_date)
+            stock = lucid_bridge.price_roles(grid, A, stock_tape, None, sc_base, pol_base,
+                                             eval_mode="stock", **settings)
+            candidate = lucid_bridge.price_roles(grid, A, stock_tape, candidate_tape, sc_base, pol_base,
+                                                 eval_mode=eval_mode, priced_stock=stock, **settings)
+            return stock, candidate
+
+        stock, challenger = price_pair(incumbent, tape)
+        if preserved_counts[label] > 0:
             window = delay_screen["feeds"][label]["window"]
             base = _get_baseline(grid, window, warmup_end_date, ("base",), (21,), B, seed, horizon, bootstrap_stride)
             yrs = base["years_by_L"][21]
-            inc_del = private_exam.shift_tape_entry_delay((eo_i, E_i, fl_i, sn_i), len(grid.days), 1)
-            P_id, ev_id, _ = lucid_bridge.price_phase1_tape(grid, A, *inc_del, sc_base, warmup_end_date=warmup_end_date)
-            i_del_cash, i_del_row = lucid_bridge._simulate_fleet_matrix(yrs, A, inc_del[0], inc_del[1], P_id, ev_id, pol_base)
-            c_del = private_exam.shift_tape_entry_delay((eo_c, E_c, fl_c, sn_c), len(grid.days), 1)
-            P_cd, ev_cd, _ = lucid_bridge.price_phase1_tape(
-                grid, A, *c_del, sc_base,
-                warmup_end_date=warmup_end_date, eval_incumbent_only=eval_inc_only, funded_generic_only=funded_gen_only,
-            )
-            c_del_cash, c_del_row = lucid_bridge._simulate_fleet_matrix(yrs, A, c_del[0], c_del[1], P_cd, ev_cd, pol_base)
+            inc_del, c_del = price_pair(*(private_exam.shift_tape_entry_delay(t, len(grid.days))
+                                          for t in (incumbent, tape)))
+            i_del_cash, i_del_row = lucid_bridge._simulate_fleet_matrix(yrs, A, *inc_del)
+            c_del_cash, c_del_row = lucid_bridge._simulate_fleet_matrix(yrs, A, *c_del)
             delay_symmetric[label] = {
                 "preserved_incumbent_entries": preserved_counts[label],
                 **_comparison(c_del_cash, c_del_row, i_del_cash, i_del_row, "delay_symmetric"),
             }
             check_ruin(seed, label, "delay_symmetric", 21, delay_symmetric[label])
+        ev_raw = lucid_bridge._call_strategy(strategy_fn, grid, pdict, inst)
         annual[label] = {}
         for year in sorted({date[:4] for date in grid.dates if date >= "2020-01-01"}):
             start, end = year + "-01-01", year + "-12-31"
-            cash = private_exam._chronological_cash(grid, A, eo_c, E_c, P_c, ev_c, pol_base, start, end, max_starts=1)
+            cash = private_exam._chronological_cash(grid, A, *challenger, start, end, max_starts=1)
             micro = _one_micro_report(grid, ev_raw, instrument=inst, start_date=start, end_date=end)
             annual[label][year] = {
                 "cash": cash, "survived": cash > 0, **{
@@ -611,12 +677,13 @@ def _verify_arm(grid_u, grid_n, strategy_fn, pdict, arm, screens, *, mode, eval_
             if s_d > cutoff:
                 continue
             e_d = min(e_d, cutoff)
-            c_h = private_exam._chronological_cash(grid, A, eo_c, E_c, P_c, ev_c, pol_base, s_d, e_d)
-            i_h = private_exam._chronological_cash(grid, A, eo_i, E_i, P_i, ev_i, pol_base, s_d, e_d)
-            halves_out[label][h_name] = {"cand": c_h, "incumbent": i_h, "delta": c_h - i_h}
+            halves_out[label][h_name] = lucid_bridge._paired_chronological(
+                grid, A, challenger, stock, s_d, e_d, rolling=True,
+            )
 
     return {
         "causality": causality,
+        "zero_cross_account_hedging": True,
         "delay_base": delay_screen,
         "delay_symmetric": delay_symmetric,
         "halves_21start": halves_out,
@@ -632,7 +699,7 @@ def _validate_design(design: dict, module) -> None:
     grid, arms = design["param_grid"], design["arms"]
     if (design["settings"] != {} or design["kill_rule"] != "all_dev_gates"
             or design["mode"] not in ("standalone", "composite")
-            or design["eval_mode"] not in ("same", "incumbent_v48")
+            or design["eval_mode"] not in lucid_bridge.VALID_EVAL_MODES
             or (module.MODE, module.EVAL_MODE) != (design["mode"], design["eval_mode"])
             or registry.params_digest(module.PARAM_GRID) != registry.params_digest(grid)):
         raise ValueError("Frozen strategy exports or evaluation settings changed")
@@ -645,19 +712,6 @@ def _validate_design(design: dict, module) -> None:
         for params in grid.values()
     ):
         raise ValueError("Use at most two numeric free parameters, common to all arms")
-
-
-def _neighbors(params: dict) -> dict:
-    result = {}
-    for key, value in params.items():
-        for direction in (-1, 1):
-            step = abs(value) * 0.15
-            if isinstance(value, int):
-                step = max(1, round(step))
-            if not step:
-                raise ValueError("A zero-valued continuous parameter has no 15% neighborhood")
-            result[f"{key}:{15 * direction:+d}%"] = {**params, key: value + direction * step}
-    return result
 
 
 def _shift_clock(grid: data.BarGrid, shift: int) -> data.BarGrid:
@@ -702,7 +756,7 @@ def screen_pass1_chronological(grid_u, grid_n, strategy_fn, param_grid, *, mode,
         clocks = {str(s): screen(tuple(_shift_clock(g, s) for g in grids), param_grid) for s in (-1, 1)}
         results = {}
         for arm, params in param_grid.items():
-            neighbors = _neighbors(params)
+            neighbors = stats.dev_plateau_neighbors(params)
             nearby = screen(grids, neighbors) if neighbors else {}
             results[arm] = {
                 "chronological_delta": deltas(base, arm),
@@ -710,10 +764,29 @@ def screen_pass1_chronological(grid_u, grid_n, strategy_fn, param_grid, *, mode,
                     label: {str(L): base[label]["romano_wolf_base"][L][arm] for L in stats.BLOCKS}
                     for label in _FEEDS
                 },
-                "neighbors": {key: deltas(nearby, key) for key in neighbors},
+                "neighbors": [
+                    {"perturbation": key, "params": settings, "feeds": {
+                        label: {"window": list(nearby[label]["window"]),
+                                "stock": nearby[label]["arms"][key]["chronological_delta"],
+                                "no_trade": nearby[label]["arms"][key]["chronological_cash"]}
+                        for label in _FEEDS
+                    }} for key, settings in neighbors.items()
+                ],
                 "clock_shift": {key: deltas(feeds, arm) for key, feeds in clocks.items()},
             }
         return results
+
+
+def _first_pass(module, grid, digest, inputs):
+    results = screen_pass1_chronological(*_train_grids(), module.generate_events, grid,
+                                         mode=module.MODE, eval_mode=module.EVAL_MODE)
+    for arm, metrics in results.items():
+        metrics["inputs"] = inputs
+        metrics["design"] = stats.dev_plateau_design(
+            arm, grid[arm], strategy_sha256=digest, mode=module.MODE, eval_mode=module.EVAL_MODE,
+            execution_config=lucid_bridge.execution_config(module.generate_events),
+        )
+    return results
 
 
 def _pass1_ok(metrics, params) -> bool:
@@ -723,7 +796,7 @@ def _pass1_ok(metrics, params) -> bool:
     return (
         gains(metrics["chronological_delta"])
         and all(gains(metrics["clock_shift"][str(shift)]) for shift in (-1, 1))
-        and all(gains(metrics["neighbors"][key]) for key in _neighbors(params))
+        and stats.dev_plateau_ok(params, metrics["neighbors"], require_positive_stock=True)
         and all(0 < metrics["romano_wolf_base"][label][str(L)] <= 1 for label in _FEEDS for L in stats.BLOCKS)
     )
 
@@ -762,13 +835,12 @@ def _screen_request(pack: Path) -> None:
     request = json.loads((pack / "reports/FREEZE.json").read_bytes())
     digest = hashlib.sha256((pack / "strategy.py").read_bytes()).hexdigest()
     with context.development_only(pass1_only=True):
-        _, dataset_id = _verified_inputs()
+        inputs, dataset_id = _verified_inputs()
         module = private_exam.load_strategy_bytes(pack, digest)
         _validate_design(request, module)
         grid = request["param_grid"]
         with _trial_batch(pack, grid, dataset_id, optimizer.resolve_code_version()) as outcomes:
-            metrics = screen_pass1_chronological(*_train_grids(), module.generate_events, grid,
-                                                 mode=module.MODE, eval_mode=module.EVAL_MODE)
+            metrics = _first_pass(module, grid, digest, inputs)
             outcomes.update({a: (metrics[a], _pass1_ok(metrics[a], grid[a])) for a in grid})
         if not all(outcomes[arm][1] for arm in request["arms"]):
             raise DevelopmentRejected("First-pass chronological or stability gate failed")
@@ -800,14 +872,16 @@ def _worked_trades() -> dict:
 
 def _reject_lookahead(grid, strategy_fn, params) -> bool:
     inst = load_instrument("MNQ")
-    events = optimizer.normalize_generic_events(strategy_fn(grid, inst, params))
+    events = lucid_bridge._causal_decisions(grid, inst, strategy_fn, params)
     if not len(events):
         raise ValueError("Cannot verify causality without events")
     day, minute = map(int, events[0, :2])
 
     def peek(g, instrument, settings):
         raw = optimizer.normalize_generic_events(strategy_fn(g, instrument, settings)).copy()
-        if not np.isfinite(g.C[day + 1:]).any():
+        if not len(raw):
+            raw = np.array([[day, minute, 1, 1, 8, 16, minute + 1]])
+        if not np.isfinite(g.C[day, minute + 1:]).any() and not np.isfinite(g.C[day + 1:]).any():
             raw[0, 4] += 1
         return raw
 
@@ -836,7 +910,8 @@ def _pricing_ok(screens, arm, scenarios):
 
 
 def _historical_ok(result, arm) -> bool:
-    if result["solvency_all_ok"] is not True or result["ruin_violations"]:
+    if (result["solvency_all_ok"] is not True or result["ruin_violations"]
+            or result["zero_cross_account_hedging"] is not True):
         return False
     for feed in _FEEDS:
         if not _cell_ok(result["delay_base"]["feeds"][feed]["arms"]["cand"]["base"][21], "delay_base"):
@@ -858,7 +933,7 @@ def _selection(frozen, module, grid):
     _check_starts(grids, ("2020-2021", "2022-2023"))
     strategy = module.generate_events
     worked = _worked_trades()
-    results = _verify_grid(*grids, strategy, grid, mode=frozen["mode"], eval_mode=frozen["eval_mode"])
+    results = _verify_grid(*grids, strategy, grid, mode=frozen["mode"], eval_mode=frozen["eval_mode"], B=_B)
     outcomes, chosen = {}, {}
     for arm, result in results.items():
         result["lookahead_rejected"] = {k: _reject_lookahead(g, strategy, grid[arm]) for k, g in zip(_FEEDS, grids)}
@@ -919,6 +994,19 @@ def _canonical(value):
     return json.loads(json.dumps(value, allow_nan=False))
 
 
+def _admission(pack, module, binding, result, ledger):
+    selected = result["param_grid"]
+    receipt = _canonical({
+        **binding, **result, "ledger": ledger,
+        "execution_config": lucid_bridge.execution_config(module.generate_events),
+        "zero_cross_account_hedging": bool(selected) and all(
+            result["selection"][a]["zero_cross_account_hedging"] is True for a in selected
+        ),
+    })
+    receipt["plateau_evidence"] = stats.dev_plateau_evidence(pack, receipt) if len(selected) == 1 else {}
+    return receipt
+
+
 class DevelopmentRejected(ValueError):
     """Screening or validation completed its trials without qualifying for the next stage."""
 
@@ -946,7 +1034,7 @@ def build_dev_admission_receipt(pack_dir: str | Path) -> dict:
             result, trials = _selection(frozen, module, params)
             outcomes.update(trials)
     ledger = _accounting(pack, frozen, dataset_id, revision, outcomes)
-    receipt = _canonical({**binding, **result, "ledger": ledger})
+    receipt = _admission(pack, module, binding, result, ledger)
     if not receipt["param_grid"] or receipt["solvency_all_ok"] is not True:
         (pack / "reports/DEV_REJECTED.json").write_text(json.dumps(receipt) + "\n", encoding="utf-8")
         raise DevelopmentRejected("No frozen arm passed development admission. See reports/DEV_REJECTED.json")
@@ -971,6 +1059,8 @@ def verify_dev_admission_receipt(
     if (not isinstance(receipt, dict) or receipt.get("solvency_all_ok") is not True
             or manifest["strategy.py"] != frozen["strategy_sha256"]):
         raise ValueError("Failed development admission or changed strategy")
+    if len(receipt["param_grid"]) == 1:
+        stats.verify_dev_plateau_evidence(pack, receipt)
     with context.development_only():
         inputs, dataset_id = _verified_inputs()
         binding = _binding(pack, frozen, revision, inputs, False)
@@ -978,20 +1068,20 @@ def verify_dev_admission_receipt(
             raise ValueError("Registration does not match frozen admission bindings")
         _BASELINE_CACHE.clear()
         with context.development_only(pass1_only=True):
-            if _verified_inputs()[1] != frozen["pass1_data"]:
+            pass1_inputs, pass1_data = _verified_inputs()
+            if pass1_data != frozen["pass1_data"]:
                 raise ValueError("First-pass inputs changed")
             module = private_exam.load_strategy_bytes(pack, manifest["strategy.py"])
             _validate_design(frozen, module)
-            first = screen_pass1_chronological(*_train_grids(), module.generate_events, frozen["param_grid"],
-                                               mode=module.MODE, eval_mode=module.EVAL_MODE)
-            if first != binding["pass1"]:
+            first = _first_pass(module, frozen["param_grid"], manifest["strategy.py"], pass1_inputs)
+            if registry.params_digest(first) != registry.params_digest(binding["pass1"]):
                 raise ValueError("First-pass selection did not reproduce")
         module = private_exam.load_strategy_bytes(pack, manifest["strategy.py"])
         _validate_design(frozen, module)
         params = {a: frozen["param_grid"][a] for a in frozen["arms"]}
         result, outcomes = _selection(frozen, module, params)
     ledger = _accounting(pack, frozen, dataset_id, revision, outcomes)
-    expected = _canonical({**binding, **result, "ledger": ledger})
+    expected = _admission(pack, module, binding, result, ledger)
     if (not expected["param_grid"] or expected["solvency_all_ok"] is not True
             or registry.params_digest(receipt) != registry.params_digest(expected)):
         raise ValueError("Development admission did not independently reproduce")

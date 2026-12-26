@@ -14,6 +14,7 @@ every arm runs on the same resampled sessions.
 import fcntl
 import hashlib
 import json
+import math
 import os
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -26,6 +27,7 @@ HORIZON = 252
 SLEEVES = {2: "VORB", 3: "VBreak2"}
 ERAS = ("2019-2023", "2024-2026")
 BLOCKS = (21, 63)
+DEV_PLATEAU_WINDOW = ("2020-01-01", "2021-12-31")
 STRESSES = ("half_edge", "all_in_3.30", "track2_2tick", "track2_4tick")
 DELTA_MIN = {"Q1": 100.0, "Q2": 250.0}
 QUANTILES = {"P05": 0.05, "P10": 0.10, "P50": 0.50, "P90": 0.90}
@@ -281,6 +283,103 @@ def adjacent_grid_check(grid_deltas, best_coord):
         if 0 <= c + step < grid.shape[axis]  # a negative index would wrap to the far edge
     ]
     return bool(neighbors) and all(bool(v >= 0) for v in neighbors)
+
+
+def dev_plateau_neighbors(params):
+    """One perturbation at a time, in a stable order across a sorted JSON freeze."""
+    neighbors = {}
+    for key, value in sorted(params.items()):
+        if type(value) not in (int, float) or not math.isfinite(value):
+            raise ValueError("Plateau axes must be finite and numeric")
+        step = abs(value) * 0.15
+        if type(value) is int:
+            step = max(1, round(step))
+        for sign in (-1, 1):
+            shifted = value + sign * step
+            if not math.isfinite(shifted) or shifted == value:
+                raise ValueError("No distinct finite 15% neighborhood")
+            neighbors[f"{key}:{15 * sign:+d}%"] = {**params, key: shifted}
+    return neighbors
+
+
+def dev_plateau_design(arm, params, *, strategy_sha256, mode, eval_mode, execution_config):
+    return {
+        "strategy_sha256": strategy_sha256, "arm": arm, "center": params, "mode": mode,
+        "eval_mode": eval_mode, "execution_config": execution_config, "axes": sorted(params),
+        "window": list(DEV_PLATEAU_WINDOW),
+        "rounding": {"int": "max(1, round_half_even(abs(x) * 0.15))", "float": "abs(x) * 0.15"},
+    }
+
+
+def dev_plateau_ok(params, neighbors, *, require_positive_stock=False):
+    expected = dev_plateau_neighbors(params)
+    if not expected or [row["perturbation"] for row in neighbors] != list(expected):
+        return False
+    for row in neighbors:
+        if (_hash(row["params"]) != _hash(expected[row["perturbation"]])
+                or set(row["feeds"]) != {"unadj", "nt"}):
+            return False
+        for values in row["feeds"].values():
+            if values["window"] != list(DEV_PLATEAU_WINDOW):
+                return False
+            for gain in (values["stock"], values["no_trade"]):
+                if type(gain) not in (int, float) or not math.isfinite(gain) or gain < 0:
+                    return False
+            if require_positive_stock and values["stock"] == 0:
+                return False
+    return True
+
+
+def dev_plateau_evidence(pack_dir, receipt):
+    """Recover a single admitted arm's sensitivity tests from its completed discovery trial.
+
+    Discovery scores both sides in the arm's trial, before the one frozen validation.
+    Registered scoring may have appended trials beyond the pinned development prefix.
+    """
+    from . import datasets, phase1_frontier, registry
+
+    grid = receipt["param_grid"]
+    if len(grid) != 1:
+        raise ValueError("Development plateau requires exactly one admitted arm")
+    arm, params = next(iter(grid.items()))
+    if not params or arm not in receipt["arms"] or receipt["zero_cross_account_hedging"] is not True:
+        raise ValueError("Missing tested axes or unsafe development admission")
+    rows = phase1_frontier._ledger(Path(pack_dir))[:receipt["ledger"]["rows"]]
+    discovery = rows[:-2 * len(receipt["arms"])]
+    ledger = phase1_frontier._snapshot(rows)
+    if (not discovery or discovery[-1]["entry_hash"] != receipt["trial_head"]
+            or ledger["open"] or any(receipt["ledger"][k] != v for k, v in ledger.items())):
+        raise ValueError("Changed development trial history")
+    tested = receipt["tested_param_grid"]
+    batch = phase1_frontier.batch_evidence(
+        discovery, receipt["claim_id"], tested, receipt["pass1_data"], receipt["code_version"],
+    )
+    metrics, passed = batch[arm]
+    inputs = metrics["inputs"]
+    design = dev_plateau_design(arm, params, **{
+        key: receipt[key] for key in ("strategy_sha256", "mode", "eval_mode", "execution_config")
+    })
+    if (not passed or _hash(params) != _hash(tested[arm])
+            or _hash(metrics) != _hash(receipt["pass1"][arm]) or _hash(metrics["design"]) != _hash(design)
+            or set(inputs["bars"]) != set(datasets.PASS1_BARS)
+            or registry.params_digest([inputs["bars"], inputs["context"]]) != receipt["pass1_data"]):
+        raise ValueError("Plateau trial does not match the frozen design or development feeds")
+    if not dev_plateau_ok(params, metrics["neighbors"]):
+        raise ValueError("Incomplete or invalid plateau neighbors, windows or control gains")
+    terminal = discovery[-len(tested):][list(batch).index(arm)]
+    return {**design, "inputs": inputs, "neighbors": metrics["neighbors"],
+            "trial_id": terminal["trial_id"], "entry_hash": terminal["entry_hash"]}
+
+
+def verify_dev_plateau_evidence(pack_dir, receipt):
+    """Return True only for complete, trial-backed two-sided evidence in a pinned receipt."""
+    try:
+        expected = dev_plateau_evidence(pack_dir, receipt)
+        if _hash(receipt["plateau_evidence"]) != _hash(expected):
+            raise ValueError("Plateau evidence differs from completed discovery trial")
+    except (KeyError, TypeError, AttributeError, OverflowError) as exc:
+        raise ValueError("Malformed development plateau evidence") from exc
+    return True
 
 
 def evaluate_verdict(delta_min, unadj_dev, nt_backadj, stresses, risk, neighbors_ok, budget=0.0, *,

@@ -410,6 +410,18 @@ class Phase1Registry:
         full_design = require_design or "phase" in design
         if full_design:
             _check_design(design, phase=self.phase, mechanism_key=mkey, hypothesis_family=family, thresholds=thresholds)
+        ledger = Path(pack_ledger_path or "")
+        pack = ledger.parent.parent
+        registered = design.get("runner") == "harness.lucid_bridge.run_phase1_lucid_study"
+        if self.phase == "phase1" and (registered or (pack / "DEV_ADMISSION_RECEIPT.json").exists()):
+            from .lucid_bridge import verify_phase1_dispatch
+
+            # Direct --reserve-spec callers must pass the same private grade check as the launcher.
+            if not registered:
+                raise ValueError("Locked Phase-1 packs require the registered study runner")
+            if pack.name != pack_id or ledger != pack / "ledger/trials.jsonl":
+                raise ValueError("Locked Phase-1 studies require the registered pack ledger")
+            verify_phase1_dispatch(pack, design)
 
         with self._admission_lock(), self._locked() as (rows, append):
             if not rows:

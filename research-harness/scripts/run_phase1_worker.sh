@@ -9,7 +9,7 @@
 #   scripts/run_phase1_worker.sh [--phase phase1|phase2|phase3] --slot <1..10|12..111> --pack <pack> [--prompt-file <path>] \
 #       [--runner auto|claude|claude-da3|claude-da|multicodex|agy-neon-xhigh] [--dev-train] [--concurrency <N>] [--min-mem-gib <gib>] \
 #       [--pass1-only --mechanism <key> --params-json <design> [--unscored] | --validate-frozen] \
-#       [--study-script <pack_rel_script.py> --mechanism <key> --params-json <design> --hypothesis-family <family>] \
+#       [--study-script registered|<pack_rel_script.py> --mechanism <key> --params-json <design> --hypothesis-family <family>] \
 #       [--allow-high-load|--strict-load] [--dry-run]
 set -euo pipefail
 
@@ -100,7 +100,7 @@ RUNNER=harness.prop_bridge.run_prop_study
 case "$PHASE" in
     phase1)
         MISSION="Phase 1 only. LucidPro \$50,000 (lucid, 5 slots) on MNQ only. No ES/RTY features. Compare against unchanged FastEval50K v48 + FastFunded50K v9 and no_trade."
-        MISSION+=" Existing Phase 1 reservations use harness.lucid_bridge.run_phase1_lucid_study unchanged."
+        MISSION+=" Locked Phase 1 packs use --study-script registered after private batch grading. The host builds the design with harness.lucid_bridge.build_phase1_reservation_payload and runs harness.lucid_bridge.run_phase1_lucid_study."
         ;;
     phase2)
         MISSION='Phase 2 only. MNQ only, no ES/RTY features. Select BoxcarPrime (boxcar, 5 slots), LucidPro + BoxcarPrime (combined, 10 slots) or MyFundedFutures Rapid EOD (mffu, 3 slots). The same arm must beat the unchanged firm incumbent and no_trade.'
@@ -198,11 +198,19 @@ if [[ -n "$PROMPT_FILE" && ! -f "$PROMPT_FILE" ]]; then
 fi
 
 PACK_DIR="$WS/packs/$PACK"
-STUDY_PATH=""
 SPEC_JSON=""
 if [[ -n "$STUDY_SCRIPT" ]]; then
-    STUDY_PATH="$PACK_DIR/$STUDY_SCRIPT"
-    [[ -f "$STUDY_PATH" ]] || { echo "ERROR: missing study script $STUDY_PATH" >&2; exit 2; }
+    if [[ "$PHASE" == phase1 && "$STUDY_SCRIPT" == registered ]]; then
+        STUDY_CMD=(python3 -B -c 'from harness.lucid_bridge import run_registered_phase1; run_registered_phase1()')
+    else
+        if [[ "$PHASE" == phase1 && -e "$PACK_DIR/DEV_ADMISSION_RECEIPT.json" ]]; then
+            echo "ERROR: locked Phase-1 packs require --study-script registered" >&2
+            exit 2
+        fi
+        STUDY_PATH="$PACK_DIR/$STUDY_SCRIPT"
+        [[ -f "$STUDY_PATH" ]] || { echo "ERROR: missing study script $STUDY_PATH" >&2; exit 2; }
+        STUDY_CMD=(python3 -B "$STUDY_PATH")
+    fi
     [[ -n "$MECHANISM_KEY" ]] || { echo "ERROR: --study-script requires --mechanism <key> for atomic registry reservation" >&2; exit 2; }
     SPEC_JSON=$(python3 -B - --phase "$PHASE" "$MECHANISM_KEY" "$PARAMS_JSON" "$PACK" "$DELTA_MIN" "$MAX_RUIN" "$MAX_OUTLAY" "$FAMILY_TAG" "$HYPOTHESIS_FAMILY" "$SLOT" "$PACK_DIR/ledger/trials.jsonl" <<'PY'
 import json, math, sys
@@ -270,14 +278,25 @@ print(v)
 ' --phase "$PHASE")
     SWEEP_FLAGS=(--mode=sweep --phase "$PHASE" --worker-pack "$PACK" --code-version "$CODE_VER")
     (( ALLOW_HIGH_LOAD == 1 )) && SWEEP_FLAGS+=(--allow-high-load)
+    if [[ "$PHASE" == phase1 && "$STUDY_SCRIPT" == registered ]]; then
+        # Private exam records never enter a registered worker's mounts.
+        export PYTHONPATH="$WS/src:$WS"
+        if (( DRY_RUN == 1 )); then
+            HARNESS_STATE="$STATE" python3 -B - "$PACK_DIR" "$PARAMS_JSON" <<'PY'
+import json, sys
+from harness.lucid_bridge import verify_phase1_dispatch
+verify_phase1_dispatch(sys.argv[1], json.loads(sys.argv[2]))
+PY
+        fi
+    fi
     if (( DRY_RUN == 1 )); then
-        echo "DRY_RUN STAGE2: mechanism=$MECHANISM_KEY sandbox.sh ${SWEEP_FLAGS[*]} -- python3 -B $STUDY_PATH"
+        echo "DRY_RUN STAGE2: mechanism=$MECHANISM_KEY sandbox.sh ${SWEEP_FLAGS[*]} -- ${STUDY_CMD[*]}"
         exit 0
     fi
     if [[ -n "$MIN_MEM_GIB" ]]; then
         export HARNESS_MIN_MEM_AVAIL_GIB="$MIN_MEM_GIB"
     fi
-    exec env HARNESS_STATE="$STATE" "$WS/scripts/sandbox.sh" "${SWEEP_FLAGS[@]}" --reserve-spec "$SPEC_JSON" -- python3 -B "$STUDY_PATH"
+    exec env HARNESS_STATE="$STATE" "$WS/scripts/sandbox.sh" "${SWEEP_FLAGS[@]}" --reserve-spec "$SPEC_JSON" -- "${STUDY_CMD[@]}"
 fi
 
 if [[ -n "$MIN_MEM_GIB" ]]; then
@@ -312,6 +331,7 @@ if (( DEV_TRAIN )) || [[ -z "$PROMPT_FILE" ]]; then
 # Phase 1 research contract — Pass 1 only through 2021-12-31
 Slot $SLOT ($ROLE), pack $PACK. $CONCURRENCY_MODE
 Improve strategy entries, exits, or signals for LucidPro \$50,000 (DLL_OFF) MNQ. Keep lucid_phase1_policy() fixed. No private exam, holdout, measured friction, deployment, or account-policy tuning.
+Use modify_native_events to change native trades. Keep generate_events for generic additions. Record both +/-15% single-axis neighbors against stock and no trade on both development feeds for a single-arm registration.
 Your claimed mechanism is $MECHANISM_KEY. Stay within its registered inputs and components ($PARAMS_JSON).
 Read $WS/packs/DEV_TRAIN_PASS1_PRIORS.md and $WS/PLAYBOOK.md first. Before coding, query the verified pre-2022 snapshot with python3 -B $WS/scripts/query_papers_ro.py query --query "<topic>" --top-k 8. Record citations, mechanism, counterparty, non-overlap and falsifier in HYPOTHESIS.md.
 Use harness.data.load_unadj_train(), load_nt_backadj_train(), verified development context and harness.research_lab only through 2021-12-31. Test parameter neighbors, clock shifts, delay, and causality before requesting a freeze. Write RESULT.md with the actual evidence, including failures.

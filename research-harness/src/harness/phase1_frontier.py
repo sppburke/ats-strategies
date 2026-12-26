@@ -14,7 +14,7 @@ import re
 
 import numpy as np
 
-from . import context, data, datasets, registry, stats
+from . import context, data, datasets, lucid_bridge, registry, stats
 
 _GENESIS = "0" * 64
 _MINIMUM = {f"{series}{i:02d}" for series, n in (("S", 46), ("F", 14)) for i in range(1, n + 1)}
@@ -433,7 +433,7 @@ def screen(pack_dir: str | Path) -> str:
     if set(request) != _REQUEST_FIELDS or request["settings"] != {} or request["kill_rule"] != "all_dev_gates":
         raise ValueError("Invalid frozen evaluation settings")
     arms, grid = request["arms"], request["param_grid"]
-    if (request["mode"] not in ("standalone", "composite") or request["eval_mode"] not in ("same", "incumbent_v48")
+    if (request["mode"] not in ("standalone", "composite") or request["eval_mode"] not in lucid_bridge.VALID_EVAL_MODES
             or not isinstance(grid, dict) or not 1 <= len(grid) <= 4
             or not isinstance(arms, list) or not 1 <= len(arms) <= 3 or len(set(arms)) != len(arms)
             or not set(arms).issubset(grid) or not all(k.strip() and isinstance(v, dict) for k, v in grid.items())):

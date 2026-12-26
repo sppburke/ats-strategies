@@ -190,15 +190,20 @@ def _prepare(grid, B):
         for era, sessions in eras.items()})
 
 
-def one_micro_trades(E, paths):
-    """Rows of E a flat account would trade: the fill exists and the previous trade is closed, as in _funded_day."""
-    rows, day, busy = [], -1, -1
+def one_micro_trades(E, paths, *, max_fills_per_day=0, fill_sleeves=()):
+    """Filled, non-overlapping rows for one micro, subject to the account's daily fill limit."""
+    rows, day, busy, filled = [], -1, -1, 0
     for k in np.flatnonzero(paths[:, 0] > 0):
         if E[k, 0] != day:
-            day, busy = E[k, 0], -1
-        if E[k, 1] >= busy:
-            rows.append(k)
-            busy = paths[k, 1]
+            day, busy, filled = E[k, 0], -1, 0
+        if E[k, 1] < busy:
+            continue
+        if max_fills_per_day and (not fill_sleeves or E[k, 2] in fill_sleeves):
+            if filled >= max_fills_per_day:
+                continue
+            filled += 1
+        rows.append(k)
+        busy = paths[k, 1]
     return np.array(rows, dtype=np.int64)
 
 
@@ -316,6 +321,8 @@ def close_trials(ledger, trials, outcome):
 def _setup(policy, **world):
     """What a trial row records: the controls that hold in every world, the fleets, and the friction."""
     varies = (*FLEETS["combined"], "real_rt_fee")
+    if not policy.max_fills_per_day:
+        varies += ("max_fills_per_day", "fill_sleeves")
     return {"policy": {name: value for name, value in policy._asdict().items() if name not in varies},
             "fleets": FLEETS, **world}
 

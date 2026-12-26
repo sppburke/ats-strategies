@@ -16,7 +16,7 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 
-from harness import context, data, instruments, lucid_bridge, research_lab, registry, stats
+from harness import context, data, datasets, instruments, lucid_bridge, research_lab, registry, stats
 from test_tbbo import use_synthetic_archive
 
 
@@ -92,22 +92,29 @@ class ResearchLabTests(unittest.TestCase):
             target = pack / "DEV_ADMISSION_RECEIPT.json"
             target.touch()
             gains = {"unadj": 1.0, "nt": 1.0}
-            first = {"a": {"chronological_delta": gains, "neighbors": {"stop:-15%": gains, "stop:+15%": gains},
+            neighbors = [
+                {"perturbation": name, "params": {"stop": stop},
+                 "feeds": {k: dict(window=list(stats.DEV_PLATEAU_WINDOW), stock=1., no_trade=2.) for k in gains}}
+                for name, stop in (("stop:-15%", 34), ("stop:+15%", 46))
+            ]
+            first = {"a": {"chronological_delta": gains, "neighbors": neighbors,
                            "clock_shift": {"-1": gains, "1": gains},
                            "romano_wolf_base": {k: {"21": 0.1, "63": 0.1} for k in gains}}}
-            inputs = {"bars": {"synthetic": "h"}, "context": {}}
-            outcome = {"param_grid": design["param_grid"], "solvency_all_ok": True, "selection": {"a": {"passed": True}}}
+            inputs = {"bars": dict(zip(datasets.PASS1_BARS, ("a" * 64, "b" * 64))), "context": {}}
+            dataset_id = registry.params_digest([inputs["bars"], inputs["context"]])
+            outcome = {"param_grid": design["param_grid"], "solvency_all_ok": True,
+                       "selection": {"a": {"passed": True, "zero_cross_account_hedging": True}}}
             trial = {"a": ({"evidence_sha256": "a" * 64}, True)}
             os.environ.update(HARNESS_DEV_TRAIN="1", HARNESS_PASS1_ONLY="1", HARNESS_CLAIM_ID="claim",
                               HARNESS_FROZEN_VALIDATION_MANIFEST=str(manifest))
-            with (patch.object(research_lab, "_verified_inputs", return_value=(inputs, "data")),
+            with (patch.object(research_lab, "_verified_inputs", return_value=(inputs, dataset_id)),
                   patch.object(research_lab, "_train_grids", return_value=(None, None)),
                   patch.object(research_lab, "screen_pass1_chronological", return_value=first),
                   patch.object(research_lab, "_selection", return_value=(outcome, trial)) as score):
                 research_lab._screen_request(pack)
                 frozen = dict(json.loads((pack / "reports/PASS1.json").read_bytes()), claim_id="claim",
                               trial_head=ledger.verify_chain(), trial_count=1, mechanism="synthetic",
-                              pass1_data="data", revision="f" * 40)
+                              pass1_data=dataset_id, revision="f" * 40)
                 manifest.write_text(json.dumps(frozen), encoding="utf-8")
                 os.environ["HARNESS_PASS1_ONLY"] = "0"
                 with self.assertRaises(PermissionError):
@@ -128,6 +135,7 @@ class ResearchLabTests(unittest.TestCase):
                     receipt = research_lab.build_dev_admission_receipt(pack)
                     self.assertEqual(receipt["ledger"]["head"], ledger.verify_chain())
                     self.assertEqual(receipt["ledger"]["terminal"], 2)
+                    self.assertTrue(stats.verify_dev_plateau_evidence(pack, receipt))
                     self.assertEqual(receipt["ledger"]["prior_trials"], 113231)
                     self.assertEqual(receipt["settings"]["scenarios"], list(research_lab.MANDATORY_STRESSES))
                     with self.assertRaises(ValueError):
@@ -476,6 +484,132 @@ class ResearchLabTests(unittest.TestCase):
         shifted_dates = list(base.dates)
         shifted_dates[0] = "2019-10-31"
         self.assertNotEqual(k0, research_lab._grid_fingerprint(replace(base, dates=shifted_dates)))
+
+
+class DiagnosticsTests(unittest.TestCase):
+    def test_one_micro_opening_loss_unit_and_scaled_returns_and_empty_windows(self):
+        grid = _synthetic_grid("2021-01-04", 2)
+        grid.O[:, 931] = grid.C[:, 931] = 10_000
+        grid.H[:, 931] = [10_000, 10_002.25]
+        grid.L[:, 931] = [9_999, 10_000]
+        rows = np.array([(0, 930, 1, 1, 4, 8, 931, 0, 0, 5_000), (1, 930, 1, 1, 4, 8, 931, 0, 0, 2_500)])
+
+        def report(events, **kwargs):
+            return research_lab.one_micro_report(grid, events, slip_ticks=0, rt_fee=0,
+                                                  include_incumbent_overlap=False, **kwargs)
+
+        weighted = report(rows)
+        self.assertEqual(weighted["max_dd_r"], 0.5)
+        self.assertEqual(weighted["sum_r"], 0.0)
+        self.assertEqual(weighted["mean_r"], 0.0)
+        self.assertEqual(weighted["r_per_year"], 0.0)
+        self.assertEqual(weighted["unit_sum_r"], 1.0)
+        self.assertEqual(weighted["unit_mean_r"], 0.5)
+        self.assertEqual(weighted["unit_r_per_year"], 126.0)
+        self.assertEqual(weighted["by_year"]["2021"]["unit_sum_r"], 1.0)
+        unscaled = report(rows[:, :7])
+        self.assertEqual(unscaled["max_dd_r"], 1.0)
+        for k in ("sum_r", "mean_r", "r_per_year"):
+            self.assertEqual(unscaled[k], weighted["unit_" + k])
+        for empty in (report([]), report(rows[:0]), report(rows, end_date="2020-12-31")):
+            for k in ("trades", "max_dd_r", "unit_sum_r", "unit_mean_r", "unit_r_per_year"):
+                self.assertEqual(empty[k], 0)
+
+    def test_named_fleet_metrics_resolved_rate_and_joint_ruin(self):
+        fields = lucid_bridge.FLEET_COLUMNS
+        self.assertEqual(len(fields), 23)
+        out = np.arange(4 * len(fields), dtype=float).reshape(4, -1)
+        for name, values in {
+            "eval_passes": [0, 1, 0, 3], "eval_fails": [0, 0, 1, 3],
+            "ruined": [1, 1, 0, 1], "zero_payouts": [1, 0, 1, 0], "payout_count": [0, 1, 0, 2],
+            "total_net_payouts_settled": [0, 0, 0, 2000], "pending_receivables_at_end": [0, 1000, 0, 0],
+        }.items():
+            out[:, fields.index(name)] = values
+        args = (np.zeros((2, 2, 126), dtype=int), None, None, None, None, None, lucid_bridge.lucid_phase1_policy())
+        with patch.object(lucid_bridge, "simulate_fleet_batch", return_value=out) as simulate:
+            cash, row = lucid_bridge._simulate_fleet_matrix(*args)
+            self.assertTrue(simulate.call_args.kwargs["check_hedging"])
+        self.assertIsNone(cash.base)
+        self.assertFalse(np.shares_memory(cash, out))
+        np.testing.assert_array_equal(cash, out[:, 0].reshape(2, 2))
+        cell = research_lab._comparison(cash, row, cash, row, "base")
+        for name, values in zip(fields, out.T):
+            self.assertEqual(cell[name], values.mean())
+        self.assertEqual(cell["pass_rate"], 0.5)
+        self.assertEqual(cell["passes_per_slot_year"], 0.4)
+        self.assertEqual(cell["p_ruin"], 0.75)
+        self.assertEqual(cell["p_ruin_before_first_approval"], 0.25)
+        self.assertEqual(cell["p_ruin_after_first_approval"], 0.5)
+        self.assertEqual(cell["p_zero_bank_settlements"], 0.75)
+        self.assertEqual(cell["p_ruin_without_bank_settlement"], 0.5)
+        self.assertEqual(cell["p_ruin_with_bank_settlement"], 0.25)
+        _, none = lucid_bridge._simulate_fleet_matrix(*args, simulate=lambda *_: np.zeros_like(out))
+        self.assertIsNone(none["pass_rate"])
+        self.assertEqual(none["passes_per_slot_year"], 0.0)
+
+    def test_paired_start_dates_and_rolling_dispersion(self):
+        dates = pd.bdate_range("2020-01-02", periods=276).strftime("%Y-%m-%d").tolist()
+        grid = SimpleNamespace(dates=dates)
+        challenger, stock = (None, None, None, None, 2), (None, None, None, None, 1)
+
+        def by_start(paths, *args, check_hedging):
+            self.assertTrue(check_hedging)
+            return paths[:, :1] * args[-1]
+
+        with patch.object(lucid_bridge, "simulate_fleet_batch", by_start):
+            paired = lucid_bridge._paired_chronological(
+                grid, None, challenger, stock, dates[2], dates[274], rolling=True)
+            annual = lucid_bridge._yearly_diagnostics(grid, None, *stock, np.isin(np.arange(276), np.arange(2, 275)))
+            short = lucid_bridge._paired_chronological(
+                grid, None, challenger, stock, dates[0], dates[39], rolling=True)
+        self.assertEqual(paired["starts"], [
+            {"start_date": dates[d], "end_date": dates[d + 252], "cand": 2 * d, "incumbent": d, "delta": d}
+            for d in range(2, 23)
+        ])
+        self.assertEqual((paired["cand"], paired["incumbent"], paired["delta"]), (24, 12, 12))
+        self.assertEqual(paired["percentiles"]["delta"], {"p05": 3, "p25": 7, "p50": 12, "p75": 17, "p95": 21})
+        rolling = paired["rolling_252"]
+        self.assertEqual(rolling["count"], 22)
+        self.assertEqual(rolling["delta"]["max"], 23)
+        self.assertEqual(rolling["delta"]["std"], np.arange(2, 24).std())
+        self.assertEqual(annual["rolling_252"], {"count": 22, **rolling["incumbent"]})
+        self.assertEqual(annual["cohort_means"], [2])
+        self.assertEqual(len(short["starts"]), 10)
+        self.assertEqual(short["rolling_252"]["count"], 0)
+
+    def test_baseline_cache_two_feeds_three_seeds_reuse_and_byte_limit(self):
+        research_lab._BASELINE_CACHE.clear()
+        self.addCleanup(research_lab._BASELINE_CACHE.clear)
+        grids = [_synthetic_grid("2019-01-02", 150, drift_pts=i, dataset_id=f"feed{i}") for i in (8, 12)]
+        scenarios = research_lab.MANDATORY_STRESSES
+        cash_by_seed = {}
+
+        def baseline(grid, seed):
+            return research_lab._get_baseline(grid, (grid.dates[50], grid.dates[-1]), grid.dates[49],
+                                              scenarios, stats.BLOCKS, 16, seed, stats.HORIZON, 21)
+
+        with patch.object(lucid_bridge, "price_phase1_tape", wraps=lucid_bridge.price_phase1_tape) as price:
+            for seed in research_lab._SEEDS:
+                for grid in grids:
+                    base = baseline(grid, seed)
+                    cash = base["scenarios"]["base"]["per_L"][21]["cash"]
+                    self.assertIsNone(cash.base)
+                    cash_by_seed[grid.dataset_id, seed] = cash
+            self.assertEqual(price.call_count, len(grids) * len(scenarios))
+        self.assertEqual(len(research_lab._BASELINE_CACHE), 6)
+        retained = research_lab._baseline_cache_bytes()
+        self.assertGreaterEqual(retained, sum(g.O.nbytes * 4 for g in grids))
+        self.assertLess(retained, research_lab._MAX_BASELINE_BYTES)
+        with patch.object(lucid_bridge, "_simulate_fleet_matrix", side_effect=AssertionError("Cache miss")):
+            for seed in research_lab._SEEDS:
+                for grid in grids:
+                    base = baseline(grid, seed)
+                    actual = base["scenarios"]["base"]["per_L"][21]["cash"]
+                    self.assertIs(actual, cash_by_seed[grid.dataset_id, seed])
+        self.assertEqual(research_lab._baseline_cache_bytes(), retained)
+        with patch.object(research_lab, "_MAX_BASELINE_BYTES", retained - 1):
+            baseline(grids[-1], research_lab._SEEDS[-1])
+            self.assertLess(research_lab._baseline_cache_bytes(), retained)
 
 
 if __name__ == "__main__":

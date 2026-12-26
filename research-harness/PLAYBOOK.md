@@ -337,7 +337,7 @@ scripts/sandbox.sh --mode=quick -- test -c /path/to/ES_m1.parquet && echo masked
 
 **Enter with** a passed Phase 0.
 
-**The contract** is one function. It returns one `int64` row per decision, in the order of `optimizer.GENERIC_EVENT_COLUMNS`:
+**The generic callback** returns one `int64` row per decision, in the order of `optimizer.GENERIC_EVENT_COLUMNS`:
 
 ```python
 import numpy as np
@@ -372,6 +372,33 @@ Optional 10-column extended contract (`optimizer.EXTENDED_GENERIC_EVENT_COLUMNS`
 | `risk_scale_bps` | Integer in `1..10000` (`10000` = `1.00x`). Scales per-trade risk sizing strictly downward (`<= 1.0x`) for volatility-managed or conviction-weighted sizing without altering firm drawdown or payout policies. |
 
 [`packs/example_orb/strategy.py`](packs/example_orb/strategy.py) (`generate_orb_events`) is a compact generic example that runs unchanged on ES, MNQ and SPY (when adapting it for Phase 1 `strategy-research`, export `generate_events`, `MODE`, `EVAL_MODE`, `PARAM_GRID`, positive `stop_ticks >= 1`, and explicit `exit_m <= min(1365, session_end)`).
+
+### Native execution and account roles
+
+For Phase 1, define both callbacks in the same checksum-locked `strategy.py` with `MODE = "composite"`. Use `generate_events` for generic additions, returning an empty `(0, 7)` integer array if there are none. The optional callback below changes one native bracket. For discovery pass `private_exam.load_strategy_bytes(pack, strategy_sha256).generate_events` to the research helpers so they also see the native callback and fixed fill settings.
+
+```python
+MAX_FILLS_PER_DAY = 1
+FILL_SLEEVES = (2, 3)
+
+def modify_native_events(grid, A, eo_inc, E_inc, params):
+    return {tuple(row[:4]): {"target_ticks": params["target"]}
+            for row in E_inc if row[2] == 2}
+```
+
+- Key decisions by `(day, dec_m, sleeve, side)`. Omit unchanged events. Drop with `{"keep": False}` alone. A kept event may override positive integer `stop_ticks`, `target_ticks`, a decision minute `dec_m < exit_m < min(1365, session_end)` and downward `risk_scale_bps` in `1..10000`. Never mutate inputs. Resolve VBreak2 defaults with `_native_ticks` first. Preserve column 6 raw risk, native yardstick sizing, the timed exit on the next available open, and fractional entry, timed and stop slippage by sleeve. Keep half-edge history causal and separate for each source.
+- `max_fills_per_day=0` means unlimited. A positive cap with `FILL_SLEEVES=()` counts every actual positive-size fill on that account. A nonempty tuple shares one daily count among those final sleeve codes only. VORB and VBreak2 are 2 and 3. Composite generic codes add 3 to the submitted code. Standalone codes stay unchanged.
+- Probe future price perturbations and truncated futures on both feeds for each sleeve and side, including dropped native decisions. Delay new entries one bar against unchanged stock. For retained native entries under a modifier or matched standalone entries, also delay both complete tapes one bar and require positive cash and improvement over delayed stock.
+- `check_cross_account_hedging` checks signed intervals from actual account replay, including fresh and continuing evaluations and funded accounts. Even a common tape can produce different fills or exit times. Opposite signs on a shared entry or exit bar count as overlap. Any overlap or unverifiable interval stops scoring. Require `zero_cross_account_hedging` in the receipt and private exam marks.
+
+| Role | `EVAL_MODE` | Evaluation | Funded |
+|---|---|---|---|
+| V00 | stock control | Stock | Stock |
+| V10 | `challenger_eval_only` | Challenger | Stock |
+| V01 | `incumbent_v48` | Stock | Challenger |
+| V11 | `same` | Challenger | Challenger |
+
+Use `research_lab.role_attribution_report` only for diagnosis. Evaluation contributes V10 − V00, funded contributes V01 − V00 and interaction is V11 − V10 − V01 + V00. Score only the frozen role for admission. Inspect all 23 fleet means, passes divided by resolved evaluations (`None` if none resolved), passes per simulated slot-year, and joint ruin frequencies before and after first approval. Track bank settlement separately. Review the 21 paired starts with dates, cash, deltas and percentiles, plus rolling 252-session dispersion. In `one_micro_report`, drawdown starts at zero and includes opening losses. Compare weighted returns to `unit_r_per_year`, `unit_sum_r` and `unit_mean_r`.
 
 **How the engine fills**
 
@@ -578,7 +605,7 @@ Then commit the ledger and the report together, with `ledger_head` in the commit
 
 - `B` defaults to 200. Use 1,000 for a decision.
 - Use at least two eras, each a year or longer. Every era has to pass on its own.
-- Every arm needs a neighbour in `grid_layout`. An arm without one can't reach `CHANGE`.
+- Multi-arm layouts require neighbours in `grid_layout`. Only the [locked Phase 1 route](#reserve-the-locked-study) can substitute verified development evidence for a single cell.
 - If you have a second feed, pass it as `secondary_grid`. Add `require_secondary=True` to rule out a `CHANGE` without it.
 - To check that the plumbing works, use synthetic bars and a throwaway ledger. Every run on real bars counts.
 - A run that's killed, by the time limit for example, leaves its trials open. Close each one with `complete(trial_id, {}, "FAILED", status="FAILED")` before you rerun.
@@ -610,7 +637,7 @@ Then commit the ledger and the report together, with `ledger_head` in the commit
 | `INSUFFICIENT_EVIDENCE` | Nothing failed, but the gain is below `delta_min` or not significant, a grid neighbour is negative, or a second feed disagrees or is required and missing | Keep the baseline and wait for more data. Don't add parameters |
 | `CHANGE (PROVISIONAL_RETROSPECTIVE)` | Everything passed in every era | Apply your own checks below, then freeze |
 
-The gain has to pass at both block lengths. Stress runs, risk, neighbours and the second feed are judged at the first one, 21 sessions. `KEEP` is decided first, so no gain can outweigh a failed safety check. The label says provisional because the history had been seen before.
+The gain has to pass at both block lengths. The shared runner judges stress runs, risk, neighbours and the second feed at 21 sessions. Locked Phase 1 studies also check registered risk and outlay limits at 63 sessions. `KEEP` is decided first, so no gain can outweigh a failed safety check. The label says provisional because the history had been seen before.
 
 A `CHANGE` counts only if all of these hold too:
 
@@ -823,5 +850,30 @@ scripts/run_phase1_worker.sh --phase phase1 --slot 1 --dev-train --validate-froz
 Lock the first one or two passing arms in the order frozen in `arms`. Record the rules, selection and trial counts in `REGISTRATION.md`. From the pack run `sha256sum REGISTRATION.md strategy.py DEV_ADMISSION_RECEIPT.json > REGISTRATION.sha256`. Pin the separate SHA-256 digests of the manifest and receipt in the lead's records. Keep the frozen inputs and harness revision unchanged.
 
 Use `--mode=sweep --phase phase1 --private-exam`. Freeze the discovery batch with `private_exam.freeze_exam_batch({pack_id: registration_sha256})` before any exam. Call `run_private_exam(pack, registration_sha256=..., receipt_sha256=...)`. Independent development reproduction and the lead's `measured_1` check run before examination data loads or `EXAM_START`. Default context loaders on every callback thread use the strictest active development cutoff. Measured pricing must pass the same cash, relative gain and stress solvency tests across all 12 cells. Preserve individual results and call `grade_exam_batch(batch_id)` for the separate cross-pack grade. Explicit reproductions never add discoveries.
+
+### Reserve the locked study
+
+Only a single admitted arm in exactly one layout cell can substitute `plateau_evidence` for grid adjacency. `stats.verify_dev_plateau_evidence` reconstructs the completed discovery trial from the frozen ledger prefix. The receipt binds the strategy digest, arm, center, modes, execution settings, input hashes, numeric axes, rounding, trial reference and exact scoring dates **2020-01-01 through 2021-12-31**. Change one axis at a time by ±15% of its absolute value. Round integer steps to nearest, ties to even, with a minimum of one. Both neighbours must be distinct and show finite nonnegative gains against stock and no trade on both feeds. Initial screening still requires positive improvement over stock. Missing, duplicate, mixed-window or untested evidence fails. Multi-arm studies retain `adjacent_grid_check`.
+
+After individual and batch passage, the lead builds the design on the host using the independently recorded pins and registered controls. Match the threshold flags to this design. Use the actual study number `s` to budget `B >= max(1000, ceil(10 * s * (s + 1)))`.
+
+```python
+import json
+from harness.lucid_bridge import build_phase1_reservation_payload
+
+design = build_phase1_reservation_payload(
+    param_grid, grid_layout, mode=mode, eval_mode=eval_mode, pack_dir=pack,
+    registration_sha256=registration_sha256, receipt_sha256=receipt_sha256,
+    mechanism_key=key, delta_min=500, max_ruin_prob=0.05, max_outlay=5000, B=B,
+)
+print(json.dumps(design))
+```
+
+```bash
+scripts/run_phase1_worker.sh --phase phase1 --slot 1 --pack "$PACK" --min-mem-gib 10 \
+  --study-script registered --mechanism "$KEY" --params-json "$DESIGN"
+```
+
+The host checks batch passage, code, feed identities, pack ledger and design before allocating a number. The worker rechecks the manifest, receipt, strategy, role, native and fill settings, seed, resampling controls and unused reservation before scoring. Keep both 2020–2023 and 2024–2026-07-31, each at 21 and 63 sessions with a 252-session horizon. Preserve at least 113,231 prior incumbent-family trials and use `alpha_s = 0.10 / (s * (s + 1))`. Require the same arm to pass both stock and no trade, exact zero base ruin, outlay and stress gates, and consistent target-first decisions. Verify all four unrounded primary comparisons and provenance against `reports/study_report.md`, the trial chain and zero open trials. Even `CHANGE (PROVISIONAL_RETROSPECTIVE)` leaves all forward, parity and sealed-veto gates in force.
 
 On failure pause affected dispatch and admission, preserve append-only histories and private grades, and restore verified isolation before resuming. Any rollback must retain private-registry concealment. The sealed holdout, parity gates, deployment checks and zero sandbox deployment authority remain unchanged.

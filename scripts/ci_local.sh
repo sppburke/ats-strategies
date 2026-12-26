@@ -153,6 +153,13 @@ run_harness() {
 
     # Run every module with an isolated cold per-module Numba cache and empty state so local CI
     # matches clean GitHub checkouts 1-to-1 and stale Numba caches can never mask sim_core edits.
+    local modules
+    modules="$(python3 -B -c '
+from pathlib import Path
+ts = sorted(Path("tests").glob("test_*.py"))
+heavy = lambda p: (any(k in p.read_text(encoding="utf-8") for k in ("fleet_sim", "studies", "lucid_bridge")), p.stat().st_size)
+print("\n".join(p.stem for p in sorted(ts, key=heavy, reverse=True)))
+')"
     local runner='
       set -euo pipefail
       workers="$1"
@@ -165,22 +172,23 @@ run_harness() {
       }
       export -f run_one
       export cache_root
-      python3 -B -c '\''
-from pathlib import Path
-ts = sorted(Path("tests").glob("test_*.py"))
-heavy = lambda p: (any(k in p.read_text(encoding="utf-8") for k in ("fleet_sim", "studies", "lucid_bridge")), p.stat().st_size)
-print("\n".join(p.stem for p in sorted(ts, key=heavy, reverse=True)))
-'\'' | xargs -P "$workers" -n 1 bash -ec '\''run_one "$1"'\'' _
+      shift 2
+      printf "%s\n" "$@" | xargs -P "$workers" -n 1 bash -ec '\''run_one "$1"'\'' _
     '
 
+    local -a tests
+    mapfile -t tests <<< "$modules"
     if [[ $CI_MODE -eq 1 ]]; then
       HARNESS_STATE="$tmp_state" HARNESS_BACKTESTS_DIR="$tmp_state/none" \
         PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="src:tests" \
-        bash -ec "$runner" _ "$WORKERS" "$tmp_state/numba"
+        bash -ec "$runner" _ "$WORKERS" "$tmp_state/numba" "${tests[@]}"
     else
-      HARNESS_STATE="$tmp_state" HARNESS_BACKTESTS_DIR="$tmp_state/none" \
-        scripts/sandbox.sh --mode=build -- env PYTHONPATH="src:tests" \
-        bash -ec "$runner" _ "$WORKERS" "/tmp/numba"
+      # The build limit applies to one cold parallel batch. Never overlap sandbox resource budgets.
+      for ((i = 0; i < ${#tests[@]}; i += WORKERS)); do
+        HARNESS_STATE="$tmp_state" HARNESS_BACKTESTS_DIR="$tmp_state/none" \
+          scripts/sandbox.sh --mode=build -- env PYTHONPATH="src:tests" \
+          bash -ec "$runner" _ "$WORKERS" "/tmp/numba" "${tests[@]:i:WORKERS}"
+      done
     fi
   )
 }

@@ -267,6 +267,8 @@ def _clean_code_version() -> str:
 def _policy_to_dict(policy: fleet_sim.FleetPolicy) -> dict[str, Any]:
     out = {}
     for key, val in policy._asdict().items():
+        if key in ("max_fills_per_day", "fill_sleeves") and not policy.max_fills_per_day:
+            continue
         if isinstance(val, np.ndarray):
             out[key] = [float(x) for x in val.tolist()]
         elif isinstance(val, (np.floating, float)):
@@ -280,6 +282,8 @@ def _policy_to_dict(policy: fleet_sim.FleetPolicy) -> dict[str, Any]:
 
 def _policy_from_dict(doc: dict[str, Any]) -> fleet_sim.FleetPolicy:
     fields = dict(doc)
+    if "fill_sleeves" in fields:
+        fields["fill_sleeves"] = tuple(fields["fill_sleeves"])
     reserves = np.array(fields["reserves_5"], dtype=np.float64)
     reserves.flags.writeable = False
     fields["reserves_5"] = reserves
