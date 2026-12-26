@@ -551,6 +551,17 @@ class LiveCalibrationTests(unittest.TestCase):
                 filtered = build_execution_physics(mixed_pending, trading_mode="broker_sim")
                 self.assertEqual((filtered["status"], filtered["v48_distinct_trades"]), ("CALIBRATED", 30))
 
+            # Idle sessions and model-only MISSED_* rows do not trigger false mixed-mode errors.
+            missed_sess = _make_sessions(1, start_offset=60, mode=None)
+            missed_sess[0]["trades"][0]["status"] = "MISSED_BLOCKED"
+            idle_sess = {"tradingDate": "2027-03-05", "idle": True, "trades": []}
+            with_misses = tdp / "with_misses.json"
+            with_misses.write_text(json.dumps({
+                "sessions": _make_sessions(30, start_offset=0, mode="broker_sim") + missed_sess + [idle_sess]
+            }))
+            miss_cal = build_execution_physics(with_misses)
+            self.assertEqual((miss_cal["status"], miss_cal["v48_distinct_trades"]), ("CALIBRATED", 30))
+
 
 if __name__ == "__main__":
     unittest.main()

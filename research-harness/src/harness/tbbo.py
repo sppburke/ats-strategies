@@ -825,6 +825,7 @@ def _canonical_empty_physics(*, min_required=30, min_slot_required=10, min_bucke
 
 
 _VALID_TRADING_MODES = frozenset(("broker_sim", "real_money"))
+_GATE_D_ROW_STATUSES = ("MATCHED", "PENDING", "PHANTOM_SIGNAL", "PENDING_LIVE_LOG")
 _TRADING_MODE_ALIASES = {
     "broker_sim": "broker_sim",
     "sim": "broker_sim",
@@ -879,6 +880,8 @@ def build_execution_physics(
     grouped = {}
     seen_modes = set()
     for session in payload.get("sessions", []):
+        if session.get("idle"):
+            continue
         day_str = session.get("tradingDate", "")
         if day_str <= LAST_PRE_V48_DATE:
             continue
@@ -890,6 +893,9 @@ def build_execution_physics(
         for tr in session.get("trades", []):
             slot = tr.get("slot")
             if slot == "Drill" or slot not in _ALLOWED_SLOTS:
+                continue
+            status = tr.get("status")
+            if status not in _GATE_D_ROW_STATUSES:
                 continue
             tr_raw_mode = (
                 tr.get("tradingMode")

@@ -1157,6 +1157,16 @@ class Evidence:
             obs = (trade.get("clockOffsetMinMs"), trade.get("clockOffsetMaxMs"), trade.get("build"))
         for known in self.trades:
             if same_trade(known, trade):
+                if (
+                    known.get("tradingMode") is not None
+                    and trade.get("tradingMode") is not None
+                    and known.get("tradingMode") != trade.get("tradingMode")
+                ) or (
+                    known["source"] == "telemetry"
+                    and trade["source"] == "telemetry"
+                    and known.get("tradingMode") != trade.get("tradingMode")
+                ):
+                    raise ValueError("conflicting tradingMode for same trade")
                 if trade["source"] == "legacy_log":  # Execution times are exact, wire times derived.
                     known.update({k: trade[k] for k in ("entry", "exit", "entryBar", "exitBar")})
                     if trade.get("exactEntryTime"):
@@ -2128,7 +2138,11 @@ def audit(db, *, bars=None, days="all", through=None, legacy=(), calendar_path=N
             {
                 "schema": DOCUMENT,
                 "generatedUtc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                "scope": {"from": start and start.isoformat(), "through": through.isoformat()},
+                "scope": {
+                    "from": start and start.isoformat(),
+                    "through": through.isoformat(),
+                    **({"trading_mode": trading_mode} if trading_mode is not None else {}),
+                },
                 "bars": coverage,
                 "problem": problem,
                 "incomplete_trades": evidence.incomplete,
@@ -2211,7 +2225,7 @@ def select(
     else:
         eff_through = None
 
-    summary = summarize(sessions)
+    summary = summarize(sessions, trading_mode=orig_scope.get("trading_mode"))
     summary["coverage_complete"] = not gaps
     summary["coverage_uncovered"] = gaps
     if gaps and summary["parity_status"] == "OK" and summary["sessions"] == 0:

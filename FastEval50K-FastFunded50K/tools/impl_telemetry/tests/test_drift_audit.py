@@ -4849,6 +4849,20 @@ class Issue30HardeningTests(AuditHarness):
             audited = json.loads(audit_json.read_text(encoding="utf-8"))
             modes = {tr.get("tradingMode") for s in audited["sessions"] for tr in s["trades"]}
             self.assertEqual(modes, {"broker_sim", "real_money"})
+            # Saved mixed-mode audit reloads cleanly via drift_audit.load()/select().
+            reloaded = drift_audit.load(audit_json)
+            self.assertIsNotNone(reloaded)
+            self.assertEqual(reloaded["scope"].get("trading_mode"), "broker_sim")
+            # Re-ingesting the same trade under a conflicting mode fails closed without duplicating rows.
+            self.assertEqual(
+                ingest.main(["--strategy-log", str(sim_log), "--firm", "lucid", "--alias", "lucid_e1", "--bot", "FastEval50K", "--trading-mode", "real_money", "--json"]),
+                1,
+            )
+            # Re-ingesting the same trade with the same mode is idempotent.
+            self.assertEqual(
+                ingest.main(["--strategy-log", str(sim_log), "--firm", "lucid", "--alias", "lucid_e1", "--bot", "FastEval50K", "--trading-mode", "broker_sim", "--json"]),
+                0,
+            )
         finally:
             if old_env is None:
                 os.environ.pop("ATS_TELEMETRY_DIR", None)

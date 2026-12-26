@@ -199,13 +199,24 @@ def insert(db, event):
     row = schema.validate(event, legacy=event.get("legacy", False))
     kind = row["event"]
     payload = canonical(row)
-    event_hash = digest(payload)
-    result = db.execute(
-        "INSERT INTO events(event_hash,payload) VALUES(?,?) ON CONFLICT(event_hash) DO NOTHING",
+    if kind == "trade_complete":
+        event_hash = digest(canonical({k: v for k, v in row.items() if k != "tradingMode"}))
+    else:
+        event_hash = digest(payload)
+    existing = db.execute(
+        "SELECT payload FROM events WHERE event_hash=?",
+        (event_hash,),
+    ).fetchone()
+    if existing is not None:
+        if kind == "trade_complete":
+            prev = json.loads(existing["payload"])
+            if prev.get("tradingMode") != row.get("tradingMode"):
+                raise ValueError("conflicting tradingMode for existing trade")
+        return False
+    db.execute(
+        "INSERT INTO events(event_hash,payload) VALUES(?,?)",
         (event_hash, payload),
     )
-    if not result.rowcount:
-        return False
     keys = COLUMNS[kind]
     columns = ",".join(map(snake, keys))
     params = [event_hash, int(bool(row.get("legacy"))), *(row.get(key) for key in keys)]
