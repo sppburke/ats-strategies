@@ -320,9 +320,9 @@ class ExecutionTests(unittest.TestCase):
         ev1_pass = precompute_eval_outcomes(*s.args())
         res_h_pass = eval_step_day(1, c0_h, f0_h, *s.args()[5:8], ev1_pass)
         self.assertEqual((res_h_pass[0], res_h_pass[2]), (3069.0, 1))
-        # Real measured_1 entry slip (6.85 ticks = 1.7125 pts) moves tgp to 10041.7125 (needs high > 10041.7125).
+        # Fractional entry slippage moves the target between the two tested highs.
         ms = Bars(1, 300.)
-        ms.entry[2], ms.timed[2], ms.stop[2] = 6.85, 0.57, 0.0
+        ms.entry[2], ms.timed[2], ms.stop[2] = 6.5, 0.5, 0.0
         ms.signal(0, 944, 2, 1, 80, 320)
         ms.bar(0, 945, 10000., high=10041.5, low=9999.)
         self.assertEqual(precompute_funded_paths(*ms.args())[0, 3], 3.)

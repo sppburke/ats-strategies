@@ -1,7 +1,7 @@
 """Host-owned research ledgers, one per phase with shared family alpha spending.
 
-Workers receive read-only ledgers. The host serializes study allocation across
-phases and commits each hash-chained append before releasing the lock.
+Development workers cannot read host ledgers. The host serializes study allocation
+across phases and commits each hash-chained append before releasing the lock.
 """
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ import hashlib
 import json
 import math
 import os
+from collections.abc import Iterable
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from numbers import Integral
@@ -50,7 +51,7 @@ CLOSED_FAMILIES: dict[str, str] = {
         "(momentum, range, impulse, PressureFlow), last-half-hour rule, overnight sweep fades, gap fades"
     ),
     "v1_q2_stuck_relaxation": "V1 Q2 returned KEEP in committed ledger",
-    "spd011_passive_breakout_limits": "Real CME TBBO study proved -$18 to -$227/yr EV (missed winners earn 5.74x filled)",
+    "spd011_passive_breakout_limits": "Passive breakout entries closed for adverse selection",
     "phase1_cross_instrument_es_rty": "Phase 1 locked strictly to single-instrument MNQ on LucidPro $50K",
 }
 
@@ -121,6 +122,18 @@ def normalize_mechanism_key(mechanism_key: str) -> str:
     if not norm:
         raise ValueError("mechanism_key must be non-empty")
     return norm
+
+
+def _check_open_families(state: dict, names: Iterable[str | None]) -> None:
+    separators = str.maketrans("", "", " _-")
+
+    def key(name):
+        return normalize_mechanism_key(name).translate(separators)
+
+    requested = {key(name) for name in names if name}
+    for family in state["closed_families"]:
+        if key(family) in requested:
+            raise ValueError(f"Family {family!r} is permanently closed")
 
 
 def params_digest(params: Any) -> str:
@@ -352,6 +365,12 @@ class Phase1Registry:
         info = st["open_reservations"].get(reservation_id)
         return dict(info) if info is not None else None
 
+    @contextmanager
+    def admit_discovery(self, names: Iterable[str]):
+        with self._admission_lock():
+            _check_open_families(self._compute_state(self._rows()), names)
+            yield
+
     def reserve(
         self,
         mechanism_key: str,
@@ -396,9 +415,7 @@ class Phase1Registry:
             if not rows:
                 self._genesis(append)
             st = self._compute_state(rows)
-            for name in (mkey, family, normalize_mechanism_key(family_tag) if family_tag else None):
-                if name in st["closed_families"]:
-                    raise ValueError(f"Family {name!r} is permanently closed: {st['closed_families'][name]}")
+            _check_open_families(st, (mkey, family, family_tag))
             # Cross-worker duplicate key is strictly (mechanism_key, params_hash) independent of study_s.
             if (mkey, phash) in st["seen_cells"]:
                 prev = st["seen_cells"][(mkey, phash)]

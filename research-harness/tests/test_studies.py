@@ -2,7 +2,9 @@
 
 Run from the workspace root: scripts/sandbox.sh --mode=build -- python3 tests/test_studies.py -v
 """
+import hashlib
 import json
+import os
 import re
 import sys
 import tempfile
@@ -18,10 +20,11 @@ import pyarrow.parquet as pq
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from harness import data, fleet_sim as fleet, studies, tbbo
+from harness import data, datasets, fleet_sim as fleet, studies, tbbo
 from harness.data import RESEARCH, BarGrid, QuarantineError
 from harness.instruments import load_instrument, to_ticks
 from harness.stats import CHANGE, INSUFFICIENT, KEEP, TrialLedger
+from test_tbbo import use_synthetic_archive
 
 SHA = "0" * 40
 FORBIDDEN = re.compile(r"/home/|/Users/|\b" + "ch" + r"i1\b|\bDEMO\d|\b(\d{1,3}\.){3}\d{1,3}\b|"
@@ -75,7 +78,151 @@ GATE_AC = {
                                        "total_aligned_disagreements_gt_1tick": 23, "vorb_diff_count": 3}}}
 
 
+class QuoteInputTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        folder = self.root / "data"
+        folder.mkdir()
+        windows, signals, buckets = synthetic_tbbo(folder)
+        self.enterContext(mock.patch.multiple(data, STATE_ROOT=self.root, MNQ_PACK=self.root))
+        self.enterContext(mock.patch.multiple(tbbo, WINDOWS=windows.rename(folder / tbbo.WINDOWS.name),
+                                              BOUNDARIES=signals.rename(folder / tbbo.BOUNDARIES.name),
+                                              BBO_1S=buckets, PHYSICS=self.root / "execution_physics.json"))
+        self._publish_quotes()
+
+    def _publish_quotes(self):
+        (self.root / "HANDOFF_TO_LIVE_OPS.md").write_text("".join(
+            f"{hashlib.sha256(path.read_bytes()).hexdigest()}  data/{path.name}\n"
+            for path in (tbbo.WINDOWS, tbbo.BOUNDARIES)))
+
+    def test_all_quote_clocks_checked_before_hash_or_payload(self):
+        for path, columns in ((tbbo.WINDOWS, ("ts_event_ns", "ts_recv_ns")),
+                              (tbbo.BOUNDARIES, ("entry_ns", "exit_ns", "date"))):
+            original = path.read_bytes()
+            frame = pd.read_parquet(path)
+            for column in columns:
+                with self.subTest(column=column):
+                    bad = frame.copy()
+                    bad.loc[len(bad) - 1, column] = "2026-08-01" if column == "date" else pd.Timestamp(RESEARCH[1]).value
+                    bad.to_parquet(path, row_group_size=2, index=False)
+                    with mock.patch.object(hashlib, "file_digest", side_effect=AssertionError("hashed payload")), \
+                            mock.patch.object(pq, "read_table", side_effect=AssertionError("read payload")):
+                        with self.assertRaisesRegex(QuarantineError, column):
+                            datasets.verified_quote_hashes("phase1")
+                        with self.assertRaisesRegex(QuarantineError, column):
+                            studies.run_gate_d(tbbo.WINDOWS, tbbo.BOUNDARIES, tbbo.BBO_1S)
+            path.write_bytes(original)
+
+    def test_unbounded_quotes_and_raw_buckets_are_refused(self):
+        windows = pd.read_parquet(tbbo.WINDOWS)
+        next_open = pd.Timestamp(RESEARCH[0] + " 17:00", tz=data.CHICAGO)
+        self.assertLess(next_open, pd.Timestamp(RESEARCH[1]))
+        windows.assign(ts_event_ns=next_open.value).to_parquet(tbbo.WINDOWS)
+        with self.assertRaisesRegex(QuarantineError, "ts_event_ns"):
+            datasets.verified_quote_hashes("phase2")
+        windows.to_parquet(tbbo.WINDOWS, write_statistics=False)
+        with self.assertRaisesRegex(ValueError, "min/max"):
+            datasets.verified_quote_hashes("phase2")
+        windows.drop(columns="ts_recv_ns").to_parquet(tbbo.WINDOWS)
+        with self.assertRaisesRegex(ValueError, "ts_recv_ns"):
+            datasets.verified_quote_hashes("phase1")
+        use_synthetic_archive(self)
+        pq.write_table(pa.table({"ts_sec": [pd.Timestamp(RESEARCH[1]).value // tbbo.NS]}), tbbo.BBO_1S)
+        with mock.patch.object(pq, "read_table", side_effect=AssertionError("read payload")):
+            with self.assertRaisesRegex(QuarantineError, "ts_sec"):
+                tbbo.run_spd032_fixture(windows, tbbo.BBO_1S, None)
+
+    def test_all_reuses_only_a_current_gate_d_build_before_studies(self):
+        use_synthetic_archive(self)
+        folder = self.root / "data"
+        for column, name in (("ts", data.UNADJ_DEV.name), ("time", data.NT_BACKADJ_DEV.name)):
+            path = folder / name
+            pq.write_table(pa.table({column: [pd.Timestamp("2026-01-05T15:00Z")]}), path)
+            data._write_manifest_entry(folder / "MANIFEST.sha256", name, hashlib.sha256(path.read_bytes()).hexdigest())
+        self.enterContext(mock.patch.object(studies, "REPORTS", self.root))
+        with mock.patch.object(sys, "argv", ["studies", "gate-d"]), \
+                mock.patch.object(studies, "_vorb_bracket_pnl_by_date", return_value={}):
+            studies.main()
+        receipt = self.root / studies.OUTPUTS["gate-d"]
+        original = receipt.read_bytes()
+        tbbo.BBO_1S.unlink()
+        revised = pd.read_parquet(tbbo.WINDOWS)
+        revised["bid_sz"] += 1
+        self.enterContext(mock.patch.object(sys, "argv", ["studies", "all"]))
+        self.enterContext(mock.patch.object(pq, "read_table", side_effect=AssertionError("read payload")))
+        with mock.patch.object(studies, "checkpoint") as checkpoint, \
+                mock.patch.object(studies, "generate_decision_report") as render:
+            studies.main()
+            self.assertEqual(checkpoint.call_count, 3)
+            self.assertEqual(render.call_args.kwargs["gate_d"]["spd032"], json.loads(original)["spd032"])
+            self.assertEqual(receipt.read_bytes(), original)
+
+        self.enterContext(mock.patch.object(studies, "checkpoint", side_effect=AssertionError("started study")))
+        receipt.unlink()
+        with self.assertRaisesRegex(ValueError, "Missing Gate D"):
+            studies.main()
+        bad = json.loads(original)
+        bad["spd032"] = {}
+        studies.write_json(receipt, bad)
+        with self.assertRaisesRegex(ValueError, "checksum"):
+            studies.main()
+        bad.pop("receipt_sha256")
+        bad.pop("ladder")
+        bad["receipt_sha256"] = studies.params_digest(bad)
+        studies.write_json(receipt, bad)
+        with self.assertRaisesRegex(ValueError, "schema"):
+            studies.main()
+        receipt.write_bytes(original)
+        revised.to_parquet(tbbo.WINDOWS, index=False)
+        self._publish_quotes()
+        with self.assertRaisesRegex(ValueError, "Stale Gate D"):
+            studies.main()
+
+
 class GridTests(unittest.TestCase):
+    def setUp(self):
+        self.archive = use_synthetic_archive(self)
+
+    def test_incomplete_measured_legs_cannot_inherit_default_costs(self):
+        payload = json.loads(self.archive.read_bytes())
+        for change in ({}, {"vorb_stop_ticks": float("nan")}):
+            payload["MEASURED_1"].pop("vorb_stop_ticks", None)
+            payload["MEASURED_1"].update(change)
+            self.archive.write_text(json.dumps(payload))
+            digest = hashlib.sha256(self.archive.read_bytes()).hexdigest()
+            self.archive.with_suffix(".json.sha256").write_text(f"{digest}  {self.archive.name}\n")
+            with self.assertRaisesRegex(ValueError, "per-leg costs"):
+                _ = studies.MEASURED_1
+
+    def test_pricing_rejects_changed_or_missing_archive_after_authorized_use(self):
+        from harness import lucid_bridge
+        self.assertEqual(lucid_bridge.MEASURED_1.vorb_ticks, 6.5)
+        self.archive.write_text(self.archive.read_text().replace("6.5", "8.5"))
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            _ = studies.MEASURED_1
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            _ = lucid_bridge.MEASURED_1
+        self.archive.unlink()
+        with self.assertRaisesRegex(ValueError, "Missing"):
+            _ = lucid_bridge.MEASURED_1
+        self.assertEqual(studies.first_rung(3), 3)
+
+    def test_development_denies_archive_even_after_authorized_use(self):
+        from harness import lucid_bridge
+        self.assertIs(lucid_bridge.MEASURED_1, studies.SCENARIOS["measured_1"])
+        self.assertIs(studies.MEASURED_1, studies.q3_rungs()["measured_1"])
+        for flag in ("HARNESS_DEV_TRAIN", "HARNESS_PASS1_ONLY"):
+            with mock.patch.dict(os.environ, {flag: "1"}):
+                for name in ("MEASURED_1", "MEASURED_6", "MEASURED_1_VORB_LOW", "MEASURED_1_VORB_HIGH",
+                             "MEASURED_RUNGS", "VORB_P90", "SCENARIOS"):
+                    with self.assertRaises(PermissionError):
+                        getattr(studies, name)
+                with self.assertRaises(PermissionError):
+                    _ = lucid_bridge.MEASURED_1
+                with self.assertRaises(PermissionError):
+                    studies.q3_rungs()
+                self.assertEqual(studies.first_rung(3), 3)
+
     def test_q1_has_21_policies_around_the_production_baseline(self):
         policies = studies.q1_policies()
         self.assertEqual(len(policies), 21)
@@ -111,8 +258,8 @@ class GridTests(unittest.TestCase):
         measured = {name: rung for name, rung in rungs.items() if name.startswith("measured_")}
         self.assertEqual([(rung.fee, rung.vorb_ticks) for rung in fees], [(fee, 0) for fee in (1, 1.5, 2, 2.9, 3.3)])
         self.assertEqual({rung.fee for rung in ticks.values()}, {1})
-        tail = ticks.pop("ticks_26_vorb")
-        self.assertEqual((tail.vorb_ticks, tail.vbreak2_ticks, tail.vorb_entry_only), (26, 0, True))
+        tail = ticks.pop("ticks_24_vorb")
+        self.assertEqual((tail.vorb_ticks, tail.vbreak2_ticks, tail.vorb_entry_only), (24, 0, True))
         self.assertEqual([(rung.vorb_ticks, rung.vbreak2_ticks) for rung in ticks.values()],
                          [(n, n) for n in (0, 1, 2, 3, 4, 6, 8, 10, 12)])
         self.assertEqual(set(measured), {"measured_1", "measured_1_vorb_low", "measured_1_vorb_high", "measured_6"})
@@ -121,45 +268,46 @@ class GridTests(unittest.TestCase):
             (measured["measured_1"].vorb_ticks, measured["measured_1"].vbreak2_ticks,
              measured["measured_1"].vorb_timed_ticks, measured["measured_1"].vbreak2_timed_ticks,
              measured["measured_1"].vorb_stop_ticks, measured["measured_1"].vbreak2_stop_ticks),
-            (6.85, 1.71, 0.57, 2.73, 0.0, 0.22),
+            (6.5, 1.5, 0.5, 2.5, 0.0, 0.25),
         )
         self.assertEqual(
             (measured["measured_6"].vorb_ticks, measured["measured_6"].vbreak2_ticks,
              measured["measured_6"].vorb_timed_ticks, measured["measured_6"].vbreak2_timed_ticks,
              measured["measured_6"].vorb_stop_ticks, measured["measured_6"].vbreak2_stop_ticks),
-            (7.52, 2.18, 0.89, 3.02, 0.39, 0.55),
+            (7.5, 2.0, 0.75, 3.0, 0.25, 0.5),
         )
-        self.assertEqual(measured["measured_1_vorb_low"].vorb_ticks, 1.80)
-        self.assertEqual(measured["measured_1_vorb_high"].vorb_ticks, 11.80)
+        self.assertEqual(measured["measured_1_vorb_low"].vorb_ticks, 2.0)
+        self.assertEqual(measured["measured_1_vorb_high"].vorb_ticks, 11.0)
         for edge in ("measured_1_vorb_low", "measured_1_vorb_high"):
             self.assertEqual(
                 (measured[edge].vbreak2_ticks, measured[edge].vorb_timed_ticks, measured[edge].vbreak2_timed_ticks,
                  measured[edge].vorb_stop_ticks, measured[edge].vbreak2_stop_ticks),
-                (1.71, 0.57, 2.73, 0.0, 0.22),
+                (1.5, 0.5, 2.5, 0.0, 0.25),
             )
 
 
 class RuleTests(unittest.TestCase):
+    def setUp(self):
+        use_synthetic_archive(self)
+
     def test_one_micro_account_skips_unfilled_and_overlapping_signals(self):
         E = np.array([[0, 950, 2], [0, 960, 3], [0, 1200, 3], [1, 950, 2], [2, 950, 2]], dtype=float)
         paths = np.array([[50, 1000], [50, 1010], [50, 1290], [0, 0], [50, 1000]], dtype=float)
         self.assertEqual(studies.one_micro_trades(E, paths).tolist(), [0, 2, 4])
 
     def test_round_trip_ticks_vorb_entry_only_never_charges_exit_slip(self):
-        # Single stopped VORB trade under vorb_entry_only=True must measure exactly 26.0 ticks (not 52.0);
-        # adding a stopped VBreak2 trade must yield (26 + 0) / 2 = 13.0.
         market = SimpleNamespace(E=np.array([[0, 950, 2], [1, 1140, 3]], dtype=float))
         paths = np.array([[50, 1000, 0, 1], [50, 1200, 0, 1]], dtype=float)  # why=1 (stop, not target=2)
-        tail = studies.q3_rungs()["ticks_26_vorb"]
-        self.assertEqual(studies.round_trip_ticks(market, tail, paths, np.array([0])), 26.0)
-        self.assertEqual(studies.round_trip_ticks(market, tail, paths, np.array([0, 1])), 13.0)
+        tail = studies.q3_rungs()["ticks_24_vorb"]
+        self.assertEqual(studies.round_trip_ticks(market, tail, paths, np.array([0])), 24.0)
+        self.assertEqual(studies.round_trip_ticks(market, tail, paths, np.array([0, 1])), 12.0)
 
     def test_leg_slip_arrays_and_round_trip_ticks_per_leg(self):
         # Explicit 0.0 override must not fall back to entry ticks, and _leg_slip_arrays preserves defaults.
         e_m1, t_m1, s_m1 = studies._leg_slip_arrays(studies.MEASURED_1)
-        np.testing.assert_allclose(e_m1, [0.0, 0.0, 6.85, 1.71])
-        np.testing.assert_allclose(t_m1, [0.0, 0.0, 0.57, 2.73])
-        np.testing.assert_allclose(s_m1, [0.0, 0.0, 0.0, 0.22])
+        np.testing.assert_allclose(e_m1, [0.0, 0.0, 6.5, 1.5])
+        np.testing.assert_allclose(t_m1, [0.0, 0.0, 0.5, 2.5])
+        np.testing.assert_allclose(s_m1, [0.0, 0.0, 0.0, 0.25])
 
         # Default inheritance and explicit 0.0 override when vorb_entry_only=False.
         custom = studies.Friction(1.0, 5.0, 3.0, vorb_stop_ticks=0.0, vbreak2_timed_ticks=0.0)
@@ -185,7 +333,7 @@ class RuleTests(unittest.TestCase):
             [50, 1000, 0, 1], [50, 1000, 0, 2], [50, 1000, 0, 3],
             [50, 1200, 0, 1], [50, 1200, 0, 2], [50, 1200, 0, 3],
         ], dtype=float)
-        expected = [6.85 + 0.0, 6.85 + 0.0, 6.85 + 0.57, 1.71 + 0.22, 1.71 + 0.0, 1.71 + 2.73]
+        expected = [6.5 + 0.0, 6.5 + 0.0, 6.5 + 0.5, 1.5 + 0.25, 1.5 + 0.0, 1.5 + 2.5]
         for idx, exp in enumerate(expected):
             self.assertAlmostEqual(studies.round_trip_ticks(market, studies.MEASURED_1, paths, np.array([idx])), exp)
         self.assertAlmostEqual(
@@ -204,7 +352,7 @@ class RuleTests(unittest.TestCase):
         self.assertIsNone(studies.first_below([0, 5], [9, 8], 0))
 
     def test_observed_ticks_map_to_rungs_and_zones(self):
-        self.assertEqual([studies.first_rung(x, True) for x in (-1.0, 4.5, 12.5, 27, np.nan)], [0, 6, 26, None, None])
+        self.assertEqual([studies.first_rung(x, True) for x in (-1.0, 4.5, 12.5, 27, np.nan)], [0, 6, 24, None, None])
         self.assertIsNone(studies.first_rung(12.5, False))
         self.assertEqual([studies.zone(x) for x in (10, 10.1, 15.1, np.nan)], ["run", "pause", "stop", "unmeasured"])
 
@@ -293,7 +441,8 @@ class PropExecutionTests(unittest.TestCase):
         _, H, _, C, _, A, eo, E, _, entry, timed, stop, shift = args
         H[:, 3] = C[:, 3] = 15125.
         E[:, 4:] = (200, 0, 3)
-        entry[1], timed[1], stop[1] = 1.71, 2.73, 0.22
+        costs = (1.75, 2.69, 0.25)
+        entry[1], timed[1], stop[1] = costs
         # Zero-shift real slippage stays strictly fill-anchored at $3,050 eval cash.
         ev_slip_only = fleet.precompute_generic_eval_outcomes(*args)
         np.testing.assert_array_equal(ev_slip_only.first[0], [3050., -2000., 1.])
@@ -301,8 +450,8 @@ class PropExecutionTests(unittest.TestCase):
         shift[:, 1] = 0.127
         P = fleet.precompute_generic_funded_paths(*args)
         ev = fleet.precompute_generic_eval_outcomes(*args)
-        np.testing.assert_array_equal(P[0], [50., 3., 123.76299999999901, 3., 15000.5545, 15124.3175])
-        # Uncapped dynamic target (20 micros, 307 ticks = 76.75 pts -> shifted 15077.3045) penetrated by 15125 -> $3,050.
+        np.testing.assert_array_equal(P[0], [50., 3., 123.76299999999901, 3., 15000.5645, 15124.3275])
+        # Uncapped dynamic target (20 micros, 307 ticks = 76.75 pts -> shifted 15077.3145) penetrated by 15125 -> $3,050.
         self.assertAlmostEqual(ev.first[0, 0], 3050.0)
         np.testing.assert_array_equal(ev.first[0, 1:], [-2000., 1.])
         policy = studies.fleet_policy(reserves=(2000.,) * 5, n_slots=5, dual_book_payout_check=True)
@@ -311,21 +460,21 @@ class PropExecutionTests(unittest.TestCase):
             2633.081705999978, 5022.894599999966, 0., 624.4, 50., 1715.4128939999869, 7633.081705999978,
             4843.9, 0., 0., 0., 0., 17., 10936.247999999905, 4., 0., 3., 0., 0., 0., 0., 0., 35.,
         ])
-        # Valid intervening bar (high=15077.25 > unshifted 15077.1775, < shifted 15077.3045; close=15000) misses target.
+        # Valid intervening bar (high=15077.25 > unshifted 15077.1875, < shifted 15077.3145; close=15000) misses target.
         miss_args = self.tape(24, 15000.)
         miss_args[1][:, 3] = 15077.25
         miss_args[3][:, 3] = 15000.
         miss_args[7][:, 4:] = (200, 0, 3)
-        miss_args[9][1], miss_args[10][1], miss_args[11][1] = 1.71, 2.73, 0.22
+        miss_args[9][1], miss_args[10][1], miss_args[11][1] = costs
         miss_args[12][:, 1] = 0.127
         ev_miss = fleet.precompute_generic_eval_outcomes(*miss_args)
         self.assertAlmostEqual(ev_miss.first[0, 0], -69.48)
         np.testing.assert_array_equal(ev_miss.first[0, 1:], [-2000., 0.])
-        # Finite native target (307 ticks) clamps submitted limit at unshifted 15077.1775 -> $3,044.92.
+        # Finite native target (307 ticks) clamps submitted limit at unshifted 15077.1875 -> $3,044.92.
         cap_args = self.tape(24, 15000.)
         cap_args[1][:, 3] = cap_args[3][:, 3] = 15125.
         cap_args[7][:, 4:] = (200, 307, 3)
-        cap_args[9][1], cap_args[10][1], cap_args[11][1] = 1.71, 2.73, 0.22
+        cap_args[9][1], cap_args[10][1], cap_args[11][1] = costs
         cap_args[12][:, 1] = 0.127
         ev_cap = fleet.precompute_generic_eval_outcomes(*cap_args)
         self.assertAlmostEqual(ev_cap.first[0, 0], 3044.92)
@@ -469,6 +618,7 @@ class StudyTests(unittest.TestCase):
                          {(era, L): (8, 2, 252) for era in studies.SCORED for L in (21, 63)})
 
     def test_studies_checkpoint_and_render_a_clean_report(self):
+        use_synthetic_archive(self)
         with tempfile.TemporaryDirectory() as folder:
             reports = Path(folder)
             physics = reports / "execution_physics.json"
@@ -521,7 +671,7 @@ class StudyTests(unittest.TestCase):
                 # Adding diagnostic measured_1/measured_6 to SCENARIOS must leave Q1/Q2 verdicts identical to the original 7-scenario set.
                 orig_scenarios = {k: v for k, v in studies.SCENARIOS.items() if not k.startswith("measured_")}
                 self.assertEqual(len(orig_scenarios), 7)
-                with mock.patch.object(studies, "SCENARIOS", orig_scenarios):
+                with mock.patch.object(studies, "_scenarios", return_value=orig_scenarios):
                     l_orig = TrialLedger(reports / "trials_orig.jsonl")
                     q1_orig = studies.run_q1_study(self.inputs, l_orig, SHA)
                     q2_orig = studies.run_q2_study(self.inputs, l_orig, SHA)
@@ -533,7 +683,7 @@ class StudyTests(unittest.TestCase):
                 for era in studies.SCORED:
                     self.assertEqual(rung["ticks_0", era, "lucid"]["mean"], rung["fee_1.00", era, "lucid"]["mean"])
                     self.assertTrue(12 < rung["ticks_12", era, "lucid"]["round_trip_ticks"] < 24)
-                    self.assertLess(rung["ticks_26_vorb", era, "lucid"]["round_trip_ticks"], 26.0)
+                    self.assertLess(rung["ticks_24_vorb", era, "lucid"]["round_trip_ticks"], 24.0)
                     self.assertTrue(0 < rung["measured_1", era, "lucid"]["round_trip_ticks"] < rung["measured_6", era, "lucid"]["round_trip_ticks"])
                     self.assertLess(
                         rung["measured_1_vorb_low", era, "lucid"]["round_trip_ticks"],
@@ -547,7 +697,7 @@ class StudyTests(unittest.TestCase):
                 self.assertIsNone(FORBIDDEN.search(report))
             for text in (
                 "`BLOCKED_AWAITING_NT8_EXPORT`", "`UNCALIBRATED`", "36,380", "36,435", ledger.verify_chain(),
-                "`fixed_2000_r500`", "`0.20/fixed_$400`", "`ticks_26_vorb`", "2026-08-01Z",
+                "`fixed_2000_r500`", "`0.20/fixed_$400`", "`ticks_24_vorb`", "2026-08-01Z",
                 "Funded-path stops and fixed strategy targets (measured in the table below) stay anchored to the "
                 "unshifted entry, while dynamic evaluation pass-line ceilings require the extra causal shift distance "
                 "clamped by any unshifted strategy native target",

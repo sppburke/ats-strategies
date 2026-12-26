@@ -19,17 +19,19 @@ from typing import NamedTuple
 import numpy as np
 import pyarrow.parquet as pq
 
-from harness import stats, tbbo
+from harness import datasets, stats, tbbo
 from harness.data import MNQ_PACK, RESEARCH, ROOT, BarGrid, QuarantineError, load_nt_backadj, load_unadj_dev
 from harness.fleet_sim import (FLEET_COLUMNS, FleetPolicy, diagnose_v9_stuck_accounts, load_firm_spec,
                                precompute_eval_outcomes, precompute_funded_paths, simulate_fleet_batch)
 from harness.gate_b_verify import _sanitize_text
+from harness.registry import params_digest
 from harness.signals import VORB, build_events, compute_yardstick
 from harness.stats import CHANGE, HORIZON, INSUFFICIENT, KEEP, TrialLedger
 
 REPORTS = MNQ_PACK / "reports" if (MNQ_PACK / "reports").exists() else ROOT / "reports"
 OUTPUTS = {"gate-d": "gate_d_tbbo_receipt.json", "q1": "q1_results.json", "q2": "q2_results.json",
            "q3": "q3_results.json", "report": "V1_DECISION_REPORT.md"}
+GATE_D_SCHEMA = "gate_d_tbbo.v1"
 
 PRIMARY, SECONDARY = "unadj_dev", "nt_backadj"
 ERAS = {
@@ -78,7 +80,7 @@ Q2_LAYOUT = [[f"{fraction:.2f}/{room}" for room in STUCK_ROOMS] for fraction in 
 Q2_BASELINE = "0.20/fixed_$400"
 
 FEES = (1.00, 1.50, 2.00, 2.90, 3.30)
-LADDER, VORB_P90 = (0, 1, 2, 3, 4, 6, 8, 10, 12), 26  # ticks per side; 26 is the 90th-percentile VORB entry slip
+LADDER = (0, 1, 2, 3, 4, 6, 8, 10, 12)
 PAUSE, STOP = 10, 15  # average ticks per round trip above which to pause new evaluations, and to stop
 STOP_REASON, TARGET, TIMED_REASON = 1, 2, 3  # fleet_sim exit reasons: stop, limit target, timed/FPX exit
 FRICTION_VERSION = 4
@@ -98,28 +100,39 @@ class Friction(NamedTuple):
     vbreak2_stop_ticks: float | None = None
 
 
-# Jan-May 2026 pre-holdout Databento tick-archive per-leg mean slippage (531 ms entry / 132 ms timed exit).
-MEASURED_1 = Friction(
-    1.0, 6.85, 1.71,
-    vorb_timed_ticks=0.57, vbreak2_timed_ticks=2.73,
-    vorb_stop_ticks=0.0, vbreak2_stop_ticks=0.22,
-)
-MEASURED_6 = Friction(
-    1.0, 7.52, 2.18,
-    vorb_timed_ticks=0.89, vbreak2_timed_ticks=3.02,
-    vorb_stop_ticks=0.39, vbreak2_stop_ticks=0.55,
-)
-MEASURED_1_VORB_LOW = MEASURED_1._replace(vorb_ticks=1.80)
-MEASURED_1_VORB_HIGH = MEASURED_1._replace(vorb_ticks=11.80)
-MEASURED_RUNGS = {
-    "measured_1": MEASURED_1,
-    "measured_1_vorb_low": MEASURED_1_VORB_LOW,
-    "measured_1_vorb_high": MEASURED_1_VORB_HIGH,
-    "measured_6": MEASURED_6,
-}
+@cache
+def _friction(**values):
+    if values.keys() != set(Friction._fields) - {"half_edge", "vorb_entry_only"} or not all(
+        type(x) in (int, float) and math.isfinite(x) for x in values.values()
+    ):
+        raise ValueError("Measured archive requires a finite fee and all per-leg costs")
+    return Friction(**values)
 
 
-SCENARIOS = {  # stats.STRESSES each apply alone; 2.00 and archive measured worlds are reported and decide nothing
+def _measured_rungs():
+    archive = tbbo.archive_fixtures()
+    one = archive["MEASURED_1"]
+    return {
+        "measured_1": _friction(**one),
+        "measured_1_vorb_low": _friction(**(one | {"vorb_ticks": archive["MEASURED_1_VORB_LOW"]})),
+        "measured_1_vorb_high": _friction(**(one | {"vorb_ticks": archive["MEASURED_1_VORB_HIGH"]})),
+        "measured_6": _friction(**archive["MEASURED_6"]),
+    }
+
+
+def __getattr__(name):
+    if name == "VORB_P90":
+        return tbbo.archive_fixtures()[name]
+    if name == "SCENARIOS":
+        return _scenarios()
+    if name == "MEASURED_RUNGS":
+        return _measured_rungs()
+    if name in ("MEASURED_1", "MEASURED_6", "MEASURED_1_VORB_LOW", "MEASURED_1_VORB_HIGH"):
+        return _measured_rungs()[name.lower()]
+    raise AttributeError(name)
+
+
+_HISTORICAL = {
     "base": Friction(),
     "all_in_2.00": Friction(2.0),
     "all_in_3.30": Friction(3.3),
@@ -127,9 +140,12 @@ SCENARIOS = {  # stats.STRESSES each apply alone; 2.00 and archive measured worl
     "half_edge_2.00": Friction(2.0, half_edge=True),
     "track2_2tick": Friction(1.0, 2.0, 2.0),
     "track2_4tick": Friction(1.0, 4.0, 4.0),
-    "measured_1": MEASURED_1,
-    "measured_6": MEASURED_6,
 }
+
+
+def _scenarios():
+    rungs = _measured_rungs()
+    return _HISTORICAL | {name: rungs[name] for name in ("measured_1", "measured_6")}
 
 
 class EraInputs(NamedTuple):
@@ -248,7 +264,8 @@ def q3_rungs():
     """Track 1 is all-in dollars. Track 2 is a 1.00 fee plus ticks per side. Measured rungs use per-leg archive ticks."""
     fees = {f"fee_{fee:.2f}": Friction(fee) for fee in FEES}
     ladder = {f"ticks_{rung}": Friction(1.0, rung, rung) for rung in LADDER}
-    return fees | ladder | {f"ticks_{VORB_P90}_vorb": Friction(1.0, VORB_P90, 0.0, vorb_entry_only=True)} | MEASURED_RUNGS
+    p90 = tbbo.archive_fixtures()["VORB_P90"]
+    return fees | ladder | {f"ticks_{p90}_vorb": Friction(1.0, p90, 0.0, vorb_entry_only=True)} | _measured_rungs()
 
 
 def staff(policy, fleet, friction):
@@ -394,12 +411,13 @@ def run_policy_study(study, policies, baseline, layout, inputs, ledger, git_sha)
     The lead is the arm with the strongest verdict, then the best gain in its worse era. So a fleet reads KEEP only
     when every alternative is ruled out.
     """
-    worlds = {name: friction._asdict() for name, friction in SCENARIOS.items()}
+    scenarios = _scenarios()
+    worlds = {name: friction._asdict() for name, friction in scenarios.items()}
     trials = register_trials(ledger, study, {arm: _setup(policy, worlds=worlds) for arm, policy in policies.items()},
                              inputs, git_sha)
     cells = {}
     for series, market in inputs.items():
-        for scenario, friction in SCENARIOS.items():
+        for scenario, friction in scenarios.items():
             print(f"{study} {series} {scenario}", flush=True)
             tables = price(market, friction)
             for (era, L), years in market.years.items():
@@ -410,7 +428,7 @@ def run_policy_study(study, policies, baseline, layout, inputs, ledger, git_sha)
                     for arm, row in compare_arms(years, tables, staffed, baseline).items():
                         cells[series, scenario, era, L, fleet, arm] = row
 
-    market, base = inputs[PRIMARY], SCENARIOS["base"]
+    market, base = inputs[PRIMARY], scenarios["base"]
     tables, verdicts, summary, history = price(market, base), {}, {}, {}
     for fleet in FLEETS:
         judged = {arm: judge(study, cells, fleet, arm, baseline, layout) for arm in policies if arm != baseline}
@@ -531,8 +549,8 @@ def run_q3_study(inputs, ledger, git_sha):
 
 
 def first_rung(ticks, include_vorb_p90=False):
-    """The mildest rung at least this bad. Allow the 26-tick VORB-entry stress rung for VORB entries only."""
-    rungs = (*LADDER, VORB_P90) if include_vorb_p90 else LADDER
+    """The mildest rung at least this bad. Reserve the tail stress for VORB entries."""
+    rungs = (*LADDER, tbbo.archive_fixtures()["VORB_P90"]) if include_vorb_p90 else LADDER
     return next((rung for rung in rungs if rung >= ticks), None)
 
 
@@ -580,6 +598,8 @@ def _vorb_bracket_pnl_by_date():
 def run_gate_d(windows=tbbo.WINDOWS, boundaries=tbbo.BOUNDARIES, bbo_1s=tbbo.BBO_1S,
                bracket_pnl_ticks_by_date=None):
     """Latency bands (ts_event & ts_recv), feed delay quantiles, pinned TBBO fixtures, and live-fill gate."""
+    tbbo.check_quote_bounds(Path(windows), source=tbbo.WINDOWS)
+    tbbo.check_quote_bounds(Path(boundaries), source=tbbo.BOUNDARIES)
     win_df = pq.read_table(windows).to_pandas()
     tape = tbbo.Tape(win_df)
     signals = pq.read_table(boundaries).to_pandas()
@@ -601,6 +621,36 @@ def run_gate_d(windows=tbbo.WINDOWS, boundaries=tbbo.BOUNDARIES, bbo_1s=tbbo.BBO
         "bands": {series: frame.to_dict("records") for series, frame in bands.items()},
         "bands_ts_recv": bands_recv.to_dict("records"),
     })
+
+
+def _gate_d_inputs():
+    return {**datasets.verified_quote_hashes("phase1"), **datasets.verified_dataset_hashes("phase1"),
+            tbbo.ARCHIVE_NAME: params_digest(tbbo.archive_fixtures())}
+
+
+def _build_gate_d(out):
+    receipt = {"schema_version": GATE_D_SCHEMA, "input_sha256": _gate_d_inputs(),
+               **run_gate_d(tbbo.WINDOWS, tbbo.BOUNDARIES, tbbo.BBO_1S)}
+    receipt["receipt_sha256"] = params_digest(receipt)
+    write_json(out, receipt)
+
+
+def _verified_gate_d(path):
+    """Sweeps cannot reopen the raw one-second buckets used by the build."""
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("Missing Gate D receipt. Run gate-d in build mode first.")
+    receipt = json.loads(path.read_text())
+    fields = {"schema_version", "receipt_sha256", "input_sha256", "status", "live", "feed_delay_ms",
+              "spd032", "spd011", "ladder", "bands", "bands_ts_recv"}
+    if not isinstance(receipt, dict) or set(receipt) != fields or receipt["schema_version"] != GATE_D_SCHEMA:
+        raise ValueError("Invalid Gate D receipt schema")
+    checksum = receipt.pop("receipt_sha256")
+    if checksum != params_digest(receipt):
+        raise ValueError("Invalid Gate D receipt checksum")
+    live = tbbo.read_execution_physics()
+    if receipt["status"] != live["status"] or receipt["live"] != live or receipt["input_sha256"] != _gate_d_inputs():
+        raise ValueError("Stale Gate D receipt. Run gate-d in build mode again.")
+    return receipt
 
 
 def _plain(value):
@@ -760,7 +810,7 @@ def _policy_blocks(result, shown):
         _table(["Series", "World", *(f"Gain, {_era(era)} [90% CI]" for era in SCORED), "Net cash, both eras"],
                [[f"`{series}`", scenario, *(_gain(row(era, lead, scenario=scenario, series=series)) for era in SCORED),
                  _pair([row(era, lead, scenario=scenario, series=series) for era in SCORED], "mean")]
-                for series in (PRIMARY, SECONDARY) for scenario in SCENARIOS]),
+                for series in (PRIMARY, SECONDARY) for scenario in _scenarios()]),
         f"**`{lead}` over real calendar years**, 10 slots, `{PRIMARY}`:",
         _table(["Era", "`N_years`", "`N_eff`", "Gain by independent year", "Gain by volatility, low / mid / high"],
                [[_era(era), line["cohorts"]["N_years"], _num(line["n_eff"], ".1f"),
@@ -818,6 +868,8 @@ def _q2_section(q2):
 
 
 def _q3_section(q3, gate_d):
+    p90 = tbbo.archive_fixtures()["VORB_P90"]
+    rungs = _measured_rungs()
     cost = {(row["series"], row["rung"], row["half_edge"], row["era"], row["fleet"]): row for row in q3["rows"]}
 
     def eras(rung, half_edge=False, fleet="combined", series=PRIMARY):
@@ -844,19 +896,20 @@ def _q3_section(q3, gate_d):
                [[f"{fee:.2f}", edge, *outcomes(f"fee_{fee:.2f}", half_edge)]
                 for fee in FEES for edge, half_edge in (("full", False), ("half", True))]),
         "**Track 2: a 1.00 fee plus ticks on every market and stop order.** Targets are limit orders and do not slip, "
-        f"so a rung costs less than twice its ticks per round trip. `ticks_{VORB_P90}_vorb` puts {VORB_P90} ticks on "
+        f"so a rung costs less than twice its ticks per round trip. `ticks_{p90}_vorb` puts {p90} ticks on "
         "VORB entry only (0 on VORB exit/stop and 0 on VBreak2, matching R173's p90 VORB-entry stress).",
         _table(["Rung", "Ticks per round trip", *columns],
                [[f"`{rung}`", _pair(eras(rung), "round_trip_ticks", ".1f"), *outcomes(rung)]
                 for rung in q3_rungs() if rung.startswith("ticks")]),
         "**Measured per-leg slippage (Jan–May 2026 archive, $1.00 fee).** Diagnostic archive scenarios "
         "(`measured_1`: 1-micro mean, `measured_6`: 6-micro mean, `measured_1_vorb_low` / `measured_1_vorb_high`: "
-        "95% CI on VORB entry mean at 1.80 / 11.80 ticks). Limitations: 5-month Jan–May 2026 pre-holdout quote "
+        f"95% CI on VORB entry mean at {rungs['measured_1_vorb_low'].vorb_ticks:.2f} / "
+        f"{rungs['measured_1_vorb_high'].vorb_ticks:.2f} ticks). Limitations: 5-month Jan–May 2026 pre-holdout quote "
         "window, constant per-leg means rather than full distributions, and multi-level depth extrapolation beyond "
         "L1; these archive scenarios are diagnostic and do not establish live Gate D calibration.",
         _table(["Rung", "Ticks per round trip", *columns],
                [[f"`{rung}`", _pair(eras(rung), "round_trip_ticks", ".1f"), *outcomes(rung)]
-                for rung in MEASURED_RUNGS]),
+                for rung in rungs]),
         f"**Operating thresholds.** R173 pauses new evaluations above {PAUSE} ticks per average round trip and stops "
         f"above {STOP}.",
         _table(["Series", "Fleet", "Era", "Cash halves at", "Cash runs out at",
@@ -910,7 +963,8 @@ def _fixture_blocks(spd032, spd011):
               "SPD-011: missed to filled"]
     depth = {(row["basis"], row["size"]): f"{row['k_671ms']} / {row['k_529_5ms']} / {row['k_paired']}"
              for row in spd032["vorb_l1_coverage"]}
-    note = ("**Pinned fixtures.** SPD-011 P&L uses 1-minute VORB bracket replay on the exact 48 filled vs 42 missed "
+    note = ("**Pinned fixtures.** SPD-011 P&L uses 1-minute VORB bracket replay on the exact "
+            f"{brk['filled_k']} filled vs {brk['missed_k']} missed "
             "close-limit signals." if brk else
             "**Pinned fixtures.** SPD-011 is measured on ±60s windows without intrabar bracket replay.")
     return [
@@ -960,7 +1014,7 @@ def _validate_report_receipts(q1, q2, q3):
     for name, doc, arms in (("q1", q1, q1_policies()), ("q2", q2, q2_policies())):
         cells = _index(doc.get("rows", ()))
         for series in (PRIMARY, SECONDARY):
-            for scenario in SCENARIOS:
+            for scenario in _scenarios():
                 for era in SCORED:
                     for fleet in FLEETS:
                         for arm in arms:
@@ -996,10 +1050,12 @@ def _validate_report_receipts(q1, q2, q3):
                             )
 
 
-def generate_decision_report(reports=REPORTS, ledger=TrialLedger(), out=None):
+def generate_decision_report(reports=REPORTS, ledger=TrialLedger(), out=None, *, gate_d=None):
     """Render the decision report from the saved receipts. Refuses to write text that identifies a person or host."""
-    gate_ac, gate_d, q1, q2, q3 = (json.loads((reports / name).read_text()) for name in (
-        "gate_a_c_receipt.json", *(OUTPUTS[step] for step in ("gate-d", "q1", "q2", "q3"))))
+    if gate_d is None:
+        gate_d = json.loads((reports / OUTPUTS["gate-d"]).read_text())
+    gate_ac, q1, q2, q3 = (json.loads((reports / name).read_text()) for name in (
+        "gate_a_c_receipt.json", *(OUTPUTS[step] for step in ("q1", "q2", "q3"))))
     _validate_report_receipts(q1, q2, q3)
     # SPEC 3: a missing Gate B artifact reports as blocked, never as a pass.
     manifest = reports / "gate_b_manifest.json"
@@ -1046,9 +1102,10 @@ def main():
     def study(run):
         return lambda out: checkpoint(out, args.B, lambda: run(inputs(), ledger, code_version()))
 
-    steps = {"gate-d": lambda out: write_json(out, run_gate_d()), "q1": study(run_q1_study), "q2": study(run_q2_study),
-             "q3": study(run_q3_study), "report": lambda out: generate_decision_report(ledger=ledger, out=out)}
-    for name in OUTPUTS if args.command == "all" else [args.command]:
+    gate_d = _verified_gate_d(REPORTS / OUTPUTS["gate-d"]) if args.command == "all" else None
+    steps = {"gate-d": _build_gate_d, "q1": study(run_q1_study), "q2": study(run_q2_study), "q3": study(run_q3_study),
+             "report": lambda out: generate_decision_report(ledger=ledger, out=out, gate_d=gate_d)}
+    for name in ("q1", "q2", "q3", "report") if args.command == "all" else [args.command]:
         out = REPORTS / OUTPUTS[name] if args.command == "all" else args.out
         steps[name](out)
         print(f"{name}: {out.name}", flush=True)

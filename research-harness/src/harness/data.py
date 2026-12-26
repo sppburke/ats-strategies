@@ -13,6 +13,7 @@ import hashlib
 import os
 from pathlib import Path
 import struct
+from threading import RLock
 from typing import Literal
 from zoneinfo import ZoneInfo
 
@@ -47,6 +48,9 @@ NT_BACKADJ_DEV = STATE_ROOT / 'data' / 'mnq_nt_backadj_dev_2019_20260731.parquet
 DEV_TRAIN_DIR = STATE_ROOT / 'data' / 'dev_train'
 UNADJ_TRAIN = DEV_TRAIN_DIR / 'mnq_unadj_train_2019_20231231.parquet'
 NT_BACKADJ_TRAIN = DEV_TRAIN_DIR / 'mnq_nt_backadj_train_2019_20231231.parquet'
+PASS1_DIR = STATE_ROOT / 'data' / 'dev_train_pass1'
+UNADJ_PASS1 = PASS1_DIR / 'mnq_m1_dev_train_pass1.parquet'
+NT_BACKADJ_PASS1 = PASS1_DIR / 'mnq_m1_nt_backadj_dev_train_pass1.parquet'
 _LEGACY_NT_BACKADJ = BACKTESTS_ROOT / '2026-12-08-per-future' / 'data' / 'bars' / 'MNQ_m1.parquet'
 NT_BACKADJ = (
     _LEGACY_NT_BACKADJ
@@ -62,10 +66,34 @@ CASH_LAST_M = 1320                                      # bar closing 15:00 CT
 
 FIRST_SESSION = '2019-05-06'
 # Horizons: the last trading date a loader admits, and the first UTC instant it does not.
+PASS1_CUTOFF = ('2021-12-31', '2022-01-01T00:00:00Z')
 TRAIN_CUTOFF = ('2023-12-31', '2024-01-01T00:00:00Z')
 RESEARCH = ('2026-07-31', '2026-08-01T00:00:00Z')
 PARITY = ('2026-12-08', '2026-12-08T23:00:00Z')
 QUARANTINE_START = pd.Timestamp(RESEARCH[1])
+_horizon_lock = RLock()
+_development_horizons: list[tuple[str, str]] = []
+
+
+def research_horizon(*, dev_train: bool | None = None, pass1_only: bool | None = None,
+                     dev_only: bool = False) -> tuple[str, str]:
+    """Select a data boundary independently of access to archived execution costs."""
+    with _horizon_lock:
+        scoped = min(_development_horizons, default=None)
+    first = scoped == PASS1_CUTOFF or os.environ.get('HARNESS_PASS1_ONLY') == '1'
+    if first and pass1_only is False:
+        raise PermissionError('Cannot disable Pass 1 isolation')
+    train = first or dev_only or scoped is not None or os.environ.get('HARNESS_DEV_TRAIN') == '1'
+    if (train or pass1_only) and dev_train is False:
+        raise PermissionError('Cannot set dev_train=False during development')
+    if first or pass1_only:
+        return PASS1_CUTOFF
+    return TRAIN_CUTOFF if train or dev_train else RESEARCH
+
+
+def train_dir(*, pass1_only: bool | None = None) -> Path:
+    horizon = research_horizon(dev_train=True, pass1_only=pass1_only)
+    return STATE_ROOT / 'data' / (PASS1_DIR.name if horizon == PASS1_CUTOFF else DEV_TRAIN_DIR.name)
 
 # Sessions with missing bars. They are dropped before any indicator state is built on them.
 UNADJ_DEFECTS = ('2020-02-28', '2020-06-30')
@@ -196,9 +224,14 @@ def _write_manifest_entry(manifest_path: str | Path, filename: str, digest: str)
         else []
     )
     existing.append(f'{digest}  {filename}')
+    _publish_manifest(mpath, existing)
+
+
+def _publish_manifest(mpath: Path, lines: list[str]) -> None:
+    """Publish the full inventory only after all staged outputs have been written."""
     mtmp = mpath.with_suffix(mpath.suffix + f'.tmp.{os.getpid()}')
     try:
-        mtmp.write_text('\n'.join(existing) + '\n', encoding='utf-8')
+        mtmp.write_text('\n'.join(lines) + '\n', encoding='utf-8')
         os.replace(mtmp, mpath)
     except BaseException:
         mtmp.unlink(missing_ok=True)
@@ -242,36 +275,44 @@ def extract_nt_backadj_dev(source: str | Path = NT_BACKADJ, out_path: str | Path
     return {'path': str(dst), 'sha256': digest, 'rows': len(dev), 'sessions': len(grid.dates), 'last_date': grid.dates[-1]}
 
 
-def load_nt_backadj(mode: Literal['parity', 'research'], path: str | Path | None = None) -> BarGrid:
-    """NinjaTrader's back-adjusted MNQ bars, stamped at the close in CT.
+def _read_mnq(src: Path, horizon: tuple[str, str], *, nt: bool) -> tuple[pd.DataFrame, pd.DatetimeIndex]:
+    time_col = 'time' if nt else 'ts'
+    check_parquet_bounds(src, horizon, time_col=time_col, timestamp_mode='close' if nt else 'open')
+    bars = pd.read_parquet(src, columns=[time_col, *OHLCV])
+    stamps = pd.DatetimeIndex(bars[time_col])
+    if nt:
+        closed_ct = stamps if stamps.tz is None else stamps.tz_convert(CHICAGO).tz_localize(None)
+    else:
+        refuse_quarantined(stamps)
+        # Shift as an instant before dropping the zone so DST cannot move a bar.
+        closed_ct = (stamps + pd.Timedelta(minutes=1)).tz_convert(CHICAGO).tz_localize(None)
+    days = _closed_local_trading_days(closed_ct, load_calendar('cme_equity_index'))
+    if closed_ct.hasnans or (days > np.datetime64(horizon[0]).astype(np.int64)).any():
+        raise QuarantineError(f'{src} contains invalid bars or bars beyond {horizon[0]}')
+    return bars, closed_ct
 
-    'parity' keeps every raw session through 2026-12-08 and exists to reproduce NT8 Strategy Analyzer parity. 'research' stops
-    before the quarantine and drops the corrupt sessions, preferring the physically separate dev-only slice when present.
-    """
+
+def load_nt_backadj(mode: Literal['parity', 'research'], path: str | Path | None = None) -> BarGrid:
+    """Parity alone reads the raw NT8 feed. Research requires a physically bounded staged slice."""
     if mode not in ('parity', 'research'):
         raise ValueError(f"mode must be 'parity' or 'research', not {mode!r}")
-    if path is None:
-        src = NT_BACKADJ_DEV if (mode == 'research' and NT_BACKADJ_DEV.exists()) else NT_BACKADJ
-    else:
-        src = Path(path)
-    bars = pd.read_parquet(src, columns=['time', *OHLCV])
     if mode == 'parity':
+        if research_horizon() != RESEARCH:
+            raise PermissionError('Parity is unavailable during development')
+        src = NT_BACKADJ if path is None else Path(path)
+        bars = pd.read_parquet(src, columns=['time', *OHLCV])
         return build_grid(bars['time'], bars, 'nt_backadj', PARITY, price_adjustment='back_adjusted')
-    if Path(src) == NT_BACKADJ_DEV:
-        stamp = pd.to_datetime(bars['time']).to_numpy().astype('datetime64[m]').astype(np.int64)
-        if ((stamp - 1021) // 1440 + 1 > np.datetime64(RESEARCH[0]).astype(np.int64)).any():
-            raise QuarantineError(f'{src} contains bars beyond {RESEARCH[0]}')
-    return build_grid(bars['time'], bars, 'nt_backadj', RESEARCH, drop=NT_CORRUPT,
-                      price_adjustment='back_adjusted')
+    if research_horizon() != RESEARCH:
+        return load_nt_backadj_train(path)
+    bars, closed_ct = _read_mnq(NT_BACKADJ_DEV if path is None else Path(path), RESEARCH, nt=True)
+    return build_grid(closed_ct, bars, 'nt_backadj', RESEARCH, drop=NT_CORRUPT, price_adjustment='back_adjusted')
 
 
-def load_unadj_dev(path: str | Path = UNADJ_DEV, drop_anomalies: bool = True) -> BarGrid:
-    """Databento's unadjusted front-month bars, stamped at the open in UTC; refuses anything from the quarantine."""
-    bars = pd.read_parquet(path, columns=['ts', *OHLCV])
-    opened = pd.DatetimeIndex(bars['ts'])
-    refuse_quarantined(opened)
-    # Shift to the close while still in UTC, then drop the zone before any date arithmetic, so DST cannot move a bar.
-    closed_ct = (opened + pd.Timedelta(seconds=60)).tz_convert(CHICAGO).tz_localize(None)
+def load_unadj_dev(path: str | Path | None = None, drop_anomalies: bool = True) -> BarGrid:
+    """Databento's staged unadjusted front-month bars, stamped at the open in UTC."""
+    if research_horizon() != RESEARCH:
+        return load_unadj_train(path, drop_anomalies)
+    bars, closed_ct = _read_mnq(UNADJ_DEV if path is None else Path(path), RESEARCH, nt=False)
     return build_grid(closed_ct, bars, 'unadj_dev', RESEARCH, drop=UNADJ_DEFECTS if drop_anomalies else (),
                       price_adjustment='unadjusted')
 
@@ -285,7 +326,37 @@ def _write_parquet_atomic(df: pd.DataFrame, dst: Path) -> str:
     except BaseException:
         tmp.unlink(missing_ok=True)
         raise
-    return hashlib.sha256(dst.read_bytes()).hexdigest()
+    with dst.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def _extract_mnq_train(sources: tuple[Path, Path], dst_dir: Path, *, pass1_only: bool) -> dict:
+    source_limit = TRAIN_CUTOFF if pass1_only else RESEARCH
+    horizon = PASS1_CUTOFF if pass1_only else TRAIN_CUTOFF
+    if source_limit > research_horizon():
+        raise PermissionError('Development workers cannot stage broader source files')
+    outputs = (UNADJ_PASS1, NT_BACKADJ_PASS1) if pass1_only else (UNADJ_TRAIN, NT_BACKADJ_TRAIN)
+    manifest = dst_dir / 'MANIFEST.sha256'
+    entries = []
+    result = {}
+    for feed, src, output in zip(('unadj', 'nt_backadj'), sources, outputs):
+        nt = feed == 'nt_backadj'
+        bars, closed_ct = _read_mnq(src, source_limit, nt=nt)
+        days = _closed_local_trading_days(closed_ct, load_calendar('cme_equity_index'))
+        keep = days <= np.datetime64(horizon[0]).astype(np.int64)
+        train = bars.loc[keep]
+        grid = build_grid(closed_ct[keep], train, feed + '_train', horizon,
+                          drop=NT_CORRUPT if nt else UNADJ_DEFECTS,
+                          price_adjustment='back_adjusted' if nt else 'unadjusted')
+        if not grid.dates:
+            raise ValueError(f'No sessions through {horizon[0]} found in {src}')
+        dst = dst_dir / output.name
+        digest = _write_parquet_atomic(train, dst)
+        entries.append(f'{digest}  {dst.name}')
+        result[feed] = {'path': str(dst), 'sha256': digest, 'rows': len(train),
+                        'sessions': len(grid.dates), 'last_date': grid.dates[-1]}
+    _publish_manifest(manifest, entries)
+    return {**result, 'manifest': str(manifest)}
 
 
 def extract_mnq_dev_train(
@@ -293,82 +364,51 @@ def extract_mnq_dev_train(
     nt_src: str | Path | None = None,
     out_dir: str | Path | None = None,
 ) -> dict:
-    """Extract physically separated 2019-2023 MNQ development training slices (zero 2024+ exam rows)."""
-    state = Path(os.environ['HARNESS_STATE']) if os.environ.get('HARNESS_STATE') else STATE_ROOT
-    u_src = Path(unadj_src) if unadj_src is not None else state / 'data' / UNADJ_DEV.name
-    n_src = Path(nt_src) if nt_src is not None else state / 'data' / NT_BACKADJ_DEV.name
-    dst_dir = Path(out_dir) if out_dir is not None else state / 'data' / 'dev_train'
-    manifest = dst_dir / 'MANIFEST.sha256'
-    cutoff_day = np.datetime64(TRAIN_CUTOFF[0]).astype(np.int64)
-
-    u_bars = pd.read_parquet(u_src, columns=['ts', *OHLCV])
-    opened = pd.DatetimeIndex(u_bars['ts'])
-    refuse_quarantined(opened)
-    u_closed_ct = (opened + pd.Timedelta(seconds=60)).tz_convert(CHICAGO).tz_localize(None)
-    u_day = (u_closed_ct.to_numpy().astype('datetime64[m]').astype(np.int64) - 1021) // 1440 + 1
-    u_train = u_bars.loc[u_day <= cutoff_day].copy()
-    if u_train.empty:
-        raise ValueError(f'No pre-{TRAIN_CUTOFF[0]} unadjusted sessions found in {u_src}')
-    u_grid = build_grid(u_closed_ct[u_day <= cutoff_day], u_train, 'unadj_train', TRAIN_CUTOFF, drop=UNADJ_DEFECTS)
-    if max(u_grid.dates) > TRAIN_CUTOFF[0]:
-        raise QuarantineError(f'Extracted unadjusted train slice exceeds {TRAIN_CUTOFF[0]}')
-
-    n_bars = pd.read_parquet(n_src, columns=['time', *OHLCV])
-    n_stamp = pd.to_datetime(n_bars['time']).to_numpy().astype('datetime64[m]').astype(np.int64)
-    n_day = (n_stamp - 1021) // 1440 + 1
-    if (n_day > np.datetime64(RESEARCH[0]).astype(np.int64)).any():
-        raise QuarantineError(f'{n_src} contains bars beyond {RESEARCH[0]}')
-    n_train = n_bars.loc[n_day <= cutoff_day].copy()
-    if n_train.empty:
-        raise ValueError(f'No pre-{TRAIN_CUTOFF[0]} back-adjusted sessions found in {n_src}')
-    n_grid = build_grid(n_train['time'], n_train, 'nt_backadj_train', TRAIN_CUTOFF, drop=NT_CORRUPT,
-                        price_adjustment='back_adjusted')
-    if max(n_grid.dates) > TRAIN_CUTOFF[0]:
-        raise QuarantineError(f'Extracted back-adjusted train slice exceeds {TRAIN_CUTOFF[0]}')
-
-    u_dst = dst_dir / UNADJ_TRAIN.name
-    n_dst = dst_dir / NT_BACKADJ_TRAIN.name
-    u_sha = _write_parquet_atomic(u_train, u_dst)
-    n_sha = _write_parquet_atomic(n_train, n_dst)
-    _write_manifest_entry(manifest, u_dst.name, u_sha)
-    _write_manifest_entry(manifest, n_dst.name, n_sha)
-    return {
-        'unadj': {'path': str(u_dst), 'sha256': u_sha, 'rows': len(u_train), 'sessions': len(u_grid.dates), 'last_date': u_grid.dates[-1]},
-        'nt_backadj': {'path': str(n_dst), 'sha256': n_sha, 'rows': len(n_train), 'sessions': len(n_grid.dates), 'last_date': n_grid.dates[-1]},
-        'manifest': str(manifest),
-    }
+    """Extract physically separated 2019-2023 MNQ training slices from already bounded research files."""
+    sources = (UNADJ_DEV if unadj_src is None else Path(unadj_src),
+               NT_BACKADJ_DEV if nt_src is None else Path(nt_src))
+    return _extract_mnq_train(sources, train_dir() if out_dir is None else Path(out_dir), pass1_only=False)
 
 
-def load_unadj_train(path: str | Path | None = None, drop_anomalies: bool = True) -> BarGrid:
-    """2019-2023 unadjusted MNQ development slice; refuses any session past TRAIN_CUTOFF."""
-    src = Path(path) if path is not None else (
-        Path(os.environ['HARNESS_STATE']) / 'data' / 'dev_train' / UNADJ_TRAIN.name
-        if os.environ.get('HARNESS_STATE') else UNADJ_TRAIN
-    )
-    bars = pd.read_parquet(src, columns=['ts', *OHLCV])
-    opened = pd.DatetimeIndex(bars['ts'])
-    refuse_quarantined(opened)
-    closed_ct = (opened + pd.Timedelta(seconds=60)).tz_convert(CHICAGO).tz_localize(None)
-    day = (closed_ct.to_numpy().astype('datetime64[m]').astype(np.int64) - 1021) // 1440 + 1
-    if (day > np.datetime64(TRAIN_CUTOFF[0]).astype(np.int64)).any():
-        raise QuarantineError(f'{src} contains bars beyond {TRAIN_CUTOFF[0]}')
-    return build_grid(closed_ct, bars, 'unadj_train', TRAIN_CUTOFF, drop=UNADJ_DEFECTS if drop_anomalies else (),
+def extract_mnq_pass1() -> dict:
+    """Physically split even mixed row groups, only from the two verified 2019-2023 training inputs."""
+    from . import datasets
+
+    datasets.verified_train_hashes(pass1_only=False)
+    root = train_dir(pass1_only=False)
+    sources = (root / UNADJ_TRAIN.name, root / NT_BACKADJ_TRAIN.name)
+    result = _extract_mnq_train(sources, train_dir(pass1_only=True), pass1_only=True)
+    datasets.verified_train_hashes(pass1_only=True)
+    return result
+
+
+def _train_source(path: str | Path | None, pass1_only: bool | None, *, nt: bool) -> tuple[Path, tuple[str, str]]:
+    horizon = research_horizon(dev_train=True, pass1_only=pass1_only)
+    if horizon == PASS1_CUTOFF:
+        name = NT_BACKADJ_PASS1.name if nt else UNADJ_PASS1.name
+    else:
+        name = NT_BACKADJ_TRAIN.name if nt else UNADJ_TRAIN.name
+    default = train_dir(pass1_only=pass1_only) / name
+    src = default if path is None else Path(path)
+    if _development_horizons and src != default:
+        raise PermissionError('Cannot override staged development bars')
+    return src, horizon
+
+
+def load_unadj_train(path: str | Path | None = None, drop_anomalies: bool = True, *,
+                     pass1_only: bool | None = None) -> BarGrid:
+    """Staged unadjusted MNQ bars for the active development pass."""
+    src, horizon = _train_source(path, pass1_only, nt=False)
+    bars, closed_ct = _read_mnq(src, horizon, nt=False)
+    return build_grid(closed_ct, bars, 'unadj_train', horizon, drop=UNADJ_DEFECTS if drop_anomalies else (),
                       price_adjustment='unadjusted')
 
 
-def load_nt_backadj_train(path: str | Path | None = None) -> BarGrid:
-    """2019-2023 NinjaTrader back-adjusted MNQ development slice; refuses any session past TRAIN_CUTOFF."""
-    src = Path(path) if path is not None else (
-        Path(os.environ['HARNESS_STATE']) / 'data' / 'dev_train' / NT_BACKADJ_TRAIN.name
-        if os.environ.get('HARNESS_STATE') else NT_BACKADJ_TRAIN
-    )
-    bars = pd.read_parquet(src, columns=['time', *OHLCV])
-    stamp = pd.to_datetime(bars['time']).to_numpy().astype('datetime64[m]').astype(np.int64)
-    day = (stamp - 1021) // 1440 + 1
-    if (day > np.datetime64(TRAIN_CUTOFF[0]).astype(np.int64)).any():
-        raise QuarantineError(f'{src} contains bars beyond {TRAIN_CUTOFF[0]}')
-    return build_grid(bars['time'], bars, 'nt_backadj_train', TRAIN_CUTOFF, drop=NT_CORRUPT,
-                      price_adjustment='back_adjusted')
+def load_nt_backadj_train(path: str | Path | None = None, *, pass1_only: bool | None = None) -> BarGrid:
+    """Staged back-adjusted MNQ bars for the active development pass."""
+    src, horizon = _train_source(path, pass1_only, nt=True)
+    bars, closed_ct = _read_mnq(src, horizon, nt=True)
+    return build_grid(closed_ct, bars, 'nt_backadj_train', horizon, drop=NT_CORRUPT, price_adjustment='back_adjusted')
 
 
 def load_bardump_csv(path: str | Path) -> BarGrid:
@@ -463,16 +503,25 @@ def load_instrument_bars(path: str | Path, instrument: InstrumentSpec, *, time_c
     """
     if timestamp_mode not in ('open', 'close'):
         raise ValueError(f"timestamp_mode must be 'open' or 'close', not {timestamp_mode!r}")
-    h = RESEARCH if horizon == 'research' else PARITY if horizon == 'parity' else horizon
+    limit = research_horizon()
+    h = limit if horizon == 'research' else PARITY if horizon == 'parity' else horizon
+    if horizon == 'parity':
+        if limit != RESEARCH:
+            raise PermissionError('Parity is unavailable during development')
+    elif h[0] > limit[0] or (h[1] and h[1] > limit[1]):
+        raise QuarantineError(f'Horizon exceeds allowed cutoff {limit[0]}')
     path, columns = Path(path), [time_col, *OHLCV]
+    cal = load_calendar(instrument.calendar_name)
     if path.suffix == '.csv':
         bars = pd.read_csv(path, usecols=columns)
     else:
+        if horizon != 'parity':
+            check_parquet_bounds(path, h, time_col=time_col, timestamp_mode=timestamp_mode, cal=cal)
         bars = pq.read_table(path, columns=columns).to_pandas()
     if bars[time_col].dtype.kind in 'iuf':              # pandas would take epoch numbers for naive local time
         raise TypeError(f'{path.name}: {time_col} must hold dates, not numbers')
 
-    zone = load_calendar(instrument.calendar_name).zoneinfo()
+    zone = cal.zoneinfo()
     try:
         stamps = pd.DatetimeIndex(pd.to_datetime(bars[time_col]))
     except ValueError:
@@ -517,7 +566,8 @@ def _read_parquet_metadata_exact(src: Path) -> pq.FileMetaData:
 
 
 def _parquet_bound_utc_and_day(val, *, is_int: bool, tz_name: str | None, cal: CalendarSpec,
-                               timestamp_mode: Literal['open', 'close']) -> tuple[pd.Timestamp, int]:
+                               timestamp_mode: Literal['open', 'close'],
+                               source_zone: ZoneInfo | None = None) -> tuple[pd.Timestamp, int]:
     zone = cal.zoneinfo()
     if is_int:
         ts = pd.Timestamp(int(val), unit='s', tz='UTC')
@@ -529,7 +579,7 @@ def _parquet_bound_utc_and_day(val, *, is_int: bool, tz_name: str | None, cal: C
             if ts.tzinfo is not None:
                 ts = ts.tz_convert('UTC')
             else:
-                ts = ts.tz_localize(zone, ambiguous='NaT')
+                ts = ts.tz_localize(source_zone or zone, ambiguous='NaT')
                 if pd.isna(ts):
                     raise ValueError(f'Ambiguous DST boundary timestamp {val!r} in {cal.timezone}')
     ts_utc = ts.tz_convert('UTC')
@@ -537,6 +587,57 @@ def _parquet_bound_utc_and_day(val, *, is_int: bool, tz_name: str | None, cal: C
     closed_local = closed.tz_convert(zone).tz_localize(None)
     day = int(_closed_local_trading_days(pd.DatetimeIndex([closed_local]), cal)[0])
     return ts_utc, day
+
+
+def check_parquet_bounds(src: Path, horizon: tuple[str, str], *, time_col: str | None = None,
+                         date_col: str | None = None, timestamp_mode: Literal['open', 'close'] = 'close',
+                         cal: CalendarSpec | None = None, source_zone: ZoneInfo | None = None,
+                         epoch_columns: dict[str, Literal['s', 'ns']] | None = None) -> None:
+    """Admit staged files only when exact footer statistics bound every row group before any payload read."""
+    meta = _read_parquet_metadata_exact(src)
+    schema = meta.schema.to_arrow_schema()
+    cal = cal or load_calendar('cme_equity_index')
+    last_day = int(np.datetime64(horizon[0], 'D').astype(np.int64))
+    cutoff = pd.Timestamp(horizon[1]) if horizon[1] else None
+    if cutoff is not None and cutoff.tzinfo is None:
+        cutoff = cutoff.tz_localize('UTC')
+    epoch_columns = epoch_columns or {}
+    columns = {c for c in (date_col, time_col) if c} | set(epoch_columns)
+    columns.update(c for c in ('date', 'trade_date') if c in schema.names)
+    prior_dates = {c for c in schema.names if c.startswith('prior_') and c.endswith(('_eod_date', '_pub_date'))}
+    for name in columns | prior_dates:
+        # Nested columns can shift the physical leaf index relative to the Arrow field.
+        leaves = [i for i in range(len(meta.schema)) if meta.schema.column(i).path == name]
+        if len(leaves) != 1 or schema.get_field_index(name) < 0:
+            raise ValueError(f'{src.name}: missing or ambiguous time/date column {name!r}')
+        field_type = schema.field(name).type
+        if name == time_col and not pa.types.is_timestamp(field_type):
+            raise ValueError(f'{src.name}: {name} must be a Parquet timestamp')
+        if name in epoch_columns and not pa.types.is_integer(field_type):
+            raise ValueError(f'{src.name}: {name} must be an integer epoch timestamp')
+        for rg in range(meta.num_row_groups):
+            group = meta.row_group(rg)
+            if not group.num_rows or (name in prior_dates and pa.types.is_null(field_type)):
+                continue
+            stats = group.column(leaves[0]).statistics
+            if name in prior_dates and stats is not None and stats.null_count == group.num_rows:
+                continue
+            if stats is None or not stats.has_min_max or (name in columns and stats.num_values != group.num_rows):
+                raise ValueError(f'{src.name}: incomplete min/max statistics on {name} in row group {rg}')
+            for bound in (stats.min, stats.max):
+                if name == time_col or name in epoch_columns:
+                    if name in epoch_columns:
+                        bound = pd.Timestamp(bound, unit=epoch_columns[name], tz='UTC')
+                    utc, day = _parquet_bound_utc_and_day(
+                        bound, is_int=False, tz_name=field_type.tz if name == time_col else 'UTC',
+                        cal=cal, timestamp_mode=timestamp_mode,
+                        source_zone=source_zone,
+                    )
+                    if day <= last_day and (cutoff is None or utc < cutoff):
+                        continue
+                elif datetime.strptime(str(bound)[:10], '%Y-%m-%d').date().isoformat() <= horizon[0]:
+                    continue
+                raise QuarantineError(f'{src.name}: {name} exceeds allowed cutoff {horizon[0]}')
 
 
 def _read_parquet_bounded(src: Path, time_col: str, cal: CalendarSpec,

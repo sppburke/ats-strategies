@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Host-controlled research launcher (Slots 1-10 and auxiliary 12-111: 40/40/20 Deeper/Adjacent/Different; Slot 11 reserved for Forensic).
 # Confines Stage-1 agent design inside `sandbox.sh --mode=agent --worker-pack <pack>` (isolated
-# credential-only dir / isolated effective HOME, zero real-bar parquets) and routes Stage-2 real-bar
+# credential-only dir / isolated effective HOME, Pass 1 only for development agents) and routes Stage-2 real-bar
 # studies strictly through host-admitted `sandbox.sh --mode=sweep --worker-pack <pack>` with verified
 # code_version, measured disk/memory headroom freeze/thaw, and atomic registry reservation.
 #
 # Usage:
 #   scripts/run_phase1_worker.sh [--phase phase1|phase2|phase3] --slot <1..10|12..111> --pack <pack> [--prompt-file <path>] \
 #       [--runner auto|claude|claude-da3|claude-da|multicodex|agy-neon-xhigh] [--dev-train] [--concurrency <N>] [--min-mem-gib <gib>] \
+#       [--pass1-only --mechanism <key> --params-json <design> [--unscored] | --validate-frozen] \
 #       [--study-script <pack_rel_script.py> --mechanism <key> --params-json <design> --hypothesis-family <family>] \
 #       [--allow-high-load|--strict-load] [--dry-run]
 set -euo pipefail
@@ -33,6 +34,9 @@ DRY_RUN=0
 OUT_FILE=""
 AGENT_RUNNER="auto"
 DEV_TRAIN=0
+VALIDATE_FROZEN=0
+FROZEN_OVERRIDE=""
+UNSCORED=0
 MIN_MEM_GIB=""
 CONCURRENCY=1
 
@@ -45,6 +49,10 @@ _require_val() {
 }
 
 while [[ $# -gt 0 ]]; do
+    case "${1%%=*}" in
+        --phase|--slot|--pack|--dev-train|--validate-frozen|--concurrency|--min-mem-gib|--dry-run) ;;
+        *) FROZEN_OVERRIDE="${1%%=*}" ;;
+    esac
     case "$1" in
         --phase) _require_val "$1" "${2:-}"; PHASE="$2"; shift 2 ;;
         --phase=*) PHASE="${1#--phase=}"; _require_val --phase "$PHASE"; shift ;;
@@ -74,7 +82,9 @@ while [[ $# -gt 0 ]]; do
         --out=*) OUT_FILE="${1#--out=}"; _require_val --out "$OUT_FILE"; shift ;;
         --runner) _require_val "$1" "${2:-}"; AGENT_RUNNER="$2"; shift 2 ;;
         --runner=*) AGENT_RUNNER="${1#--runner=}"; _require_val --runner "$AGENT_RUNNER"; shift ;;
-        --dev-train) DEV_TRAIN=1; shift ;;
+        --dev-train|--pass1-only) DEV_TRAIN=1; shift ;;
+        --validate-frozen) DEV_TRAIN=1; VALIDATE_FROZEN=1; shift ;;
+        --unscored) UNSCORED=1; shift ;;
         --concurrency) _require_val "$1" "${2:-}"; CONCURRENCY="$2"; shift 2 ;;
         --concurrency=*) CONCURRENCY="${1#--concurrency=}"; _require_val --concurrency "$CONCURRENCY"; shift ;;
         --min-mem-gib) [[ $# -ge 2 && -n "${2:-}" && "${2:-}" != --* ]] || { echo "ERROR: --min-mem-gib requires a positive finite number" >&2; exit 2; }; MIN_MEM_GIB="$2"; shift 2 ;;
@@ -114,6 +124,20 @@ if (( DEV_TRAIN == 1 )) && [[ -n "$STUDY_SCRIPT" || "$PHASE" != "phase1" ]]; the
     echo "ERROR: --dev-train requires Stage-1 --phase phase1 without --study-script" >&2
     exit 2
 fi
+if (( VALIDATE_FROZEN )); then
+    if [[ -n "$FROZEN_OVERRIDE" ]]; then
+        echo "ERROR: --validate-frozen only admits the frozen host evaluation (unexpected $FROZEN_OVERRIDE)" >&2
+        exit 2
+    fi
+elif (( DEV_TRAIN )); then
+    if [[ -z "$MECHANISM_KEY" || "$PARAMS_JSON" == "{}" ]]; then
+        echo "ERROR: --dev-train discovery requires --mechanism and --params-json" >&2
+        exit 2
+    fi
+elif (( UNSCORED )); then
+    echo "ERROR: --unscored requires --dev-train discovery" >&2
+    exit 2
+fi
 
 if [[ ! "$CONCURRENCY" =~ ^[1-9][0-9]*$ ]]; then
     echo "ERROR: --concurrency must be a positive integer (got '$CONCURRENCY')" >&2
@@ -121,11 +145,11 @@ if [[ ! "$CONCURRENCY" =~ ^[1-9][0-9]*$ ]]; then
 fi
 export HARNESS_AGENT_CONCURRENCY="$CONCURRENCY"
 if (( CONCURRENCY == 1 )); then
-    CONCURRENCY_MODE="FLAGSHIP_DEEP_1X (90m, 8 cores, 12G RAM): run a two-pass deep structural study with full mechanism decomposition, plateau/delay/clock-shift engineering BEFORE freezing, and lock ONLY 1 primary arm (max 2) for maximum private-exam power."
+    CONCURRENCY_MODE="FLAGSHIP_DEEP_1X (90m, 8 cores, 12G RAM) for deep structural work on one primary arm, maximum two."
 elif (( CONCURRENCY <= 5 )); then
-    CONCURRENCY_MODE="ORTHOGONAL_PILLAR_WAVE_${CONCURRENCY}X (45m, 4 cores, 8G RAM): own one strictly orthogonal alpha pillar, freeze <= 3 arms before opening internal holdback once, and lock 1 primary arm (max 2) if every gate passes."
+    CONCURRENCY_MODE="ORTHOGONAL_PILLAR_WAVE_${CONCURRENCY}X (45m, 4 cores, 8G RAM) for one strictly orthogonal mechanism."
 else
-    CONCURRENCY_MODE="FAST_SCOUT_SWARM_${CONCURRENCY}X (30m, 2 cores, 6G RAM): falsify one sharply defined mechanism quickly on 2011-2018 pre_nq (rescaled R/yr) or 2020-2021 MNQ; leave 2022-2023 unopened unless t >= 3.0, clock-invariant, and delay-resistant."
+    CONCURRENCY_MODE="FAST_SCOUT_SWARM_${CONCURRENCY}X (30m, 2 cores, 6G RAM) for one sharply defined mechanism. Require t >= 3.0, clock invariance and delay resistance before requesting validation."
 fi
 
 if [[ -n "$MIN_MEM_GIB" ]]; then
@@ -220,13 +244,18 @@ PY
 fi
 
 OUT_FILE="${OUT_FILE:-$PACK_DIR/reports/worker_slot${SLOT}_latest.md}"
-if (( DRY_RUN == 0 )) && [[ -z "$STUDY_SCRIPT" ]]; then
+if (( DRY_RUN == 0 && ! VALIDATE_FROZEN )) && [[ -z "$STUDY_SCRIPT" ]]; then
+    if (( DEV_TRAIN )) && [[ -e "$OUT_FILE" || -L "$OUT_FILE" ]] &&
+        [[ "$(realpath -m -- "$OUT_FILE")" == "$PACK_DIR"/* || -L "$OUT_FILE" ]]; then
+        echo "ERROR: Clean discovery requires a new output file" >&2
+        exit 2
+    fi
     rm -f "$OUT_FILE"
 fi
 
 mkdir -p "$PACK_DIR" "$PACK_DIR/ledger" "$PACK_DIR/reports"
 
-# Ensure host registry is initialized before launching any worker (workers receive it RO).
+# Development claims consult the host registry before launch. Development workers cannot mount it.
 PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B -m harness.registry --phase "$PHASE" init >/dev/null
 
 # Stage 2 only mode: host verifies committed code_version, reserves atomically in Phase1Registry,
@@ -255,7 +284,17 @@ if [[ -n "$MIN_MEM_GIB" ]]; then
     export HARNESS_AGENT_MIN_MEM_GIB="$MIN_MEM_GIB"
 fi
 
-# Stage 1 (design) has no access to real bars.
+AGENT_SB_FLAGS=(--mode=agent --phase "$PHASE" --worker-pack "$PACK")
+if (( VALIDATE_FROZEN )); then
+    if (( DRY_RUN )); then
+        echo "DRY_RUN STAGE1: phase=$PHASE pack=$PACK frozen validation"
+        exit 0
+    fi
+    exec env HARNESS_STATE="$STATE" "$WS/scripts/sandbox.sh" "${AGENT_SB_FLAGS[@]}" --dev-train -- \
+        python3 -B -m harness.research_lab
+fi
+
+# Stage 1 discovery. Keep the pass contract ahead of every operator prompt.
 TMP_PROMPT=""
 AUTH_TMP=""
 cleanup() {
@@ -264,32 +303,33 @@ cleanup() {
 }
 trap cleanup EXIT
 
-if [[ -z "$PROMPT_FILE" ]]; then
+if (( DEV_TRAIN )) || [[ -z "$PROMPT_FILE" ]]; then
     TMP_PROMPT=$(mktemp "/tmp/ats_${PHASE}_slot${SLOT}.XXXXXX.md")
-    PROMPT_FILE="$TMP_PROMPT"
-    if (( DEV_TRAIN == 1 )); then
-        cat > "$PROMPT_FILE" <<EOF
-# Phase 1 Strategy-Research Worker (Real 2019-2023 MNQ + 2010-2018 NQ + Multi-Layer Context) — Slot $SLOT ($ROLE) | Pack: $PACK
-
-**Mission:** Find **superior trading alpha in the strategy itself** for LucidPro \$50,000 (\`DLL_OFF\`) MNQ (new entry rules, stop-loss and take-profit geometry, trailing/volatility-scaled exits, regime filters, or genuinely independent MNQ trading strategies). **Do NOT tune account staggering, rebuy cooldowns, payout caps, or reserve schedules** — keep unmodified \`lucid_phase1_policy()\` fixed.
-**Operating Mode:** $CONCURRENCY_MODE
-
-## Hard Data Boundary & Anti-Amnesia Priors
-- Read \`$WS/packs/DEV_TRAIN_PRIORS.md\` and \`$WS/PLAYBOOK.md\` FIRST (\`README.md\` is physically unmounted in \`--dev-train\` mode). Never re-test closed dead ends listed in \`DEV_TRAIN_PRIORS.md\`.
-- You have read-only access ONLY to the physically separated **2019-2023 MNQ dual-feed slice** (\`harness.data.load_unadj_train()\`, \`harness.data.load_nt_backadj_train()\`), **2010-2018 full-size NQ** (\`harness.context.load_pre2019_nq_grid()\`), verified **\`<= 2023-12-31\` multi-layer context** (\`harness.context.load_daily_context()\`, \`load_minute_context()\`), outcome-blind \`execution_physics.json\`, and the \`14,214\`-paper library.
-- The **2024-2026-07-31 private exam** and **2026-08-01..2026-10-28 sealed holdout** are strictly outside this sandbox.
-
-## Mandatory High-Potency Workflow Inside \`$PACK_DIR/\`
-1. **Explain the Mechanism First (before writing strategy code):** Read \`$WS/packs/DEV_TRAIN_PRIORS.md\` (starting with Section 0 "How Our Live Alpha Works") and query the read-only paper library FIRST:
-   - \`python3 -B $WS/scripts/query_papers_ro.py query --query "<your mechanism query>" --top-k 8\`
-   - \`python3 -B $WS/scripts/query_papers_ro.py research-brief --query "<your topic>" --top-k 12\`
-   Before coding any strategy, write a crisp mechanism section in \`HYPOTHESIS.md\` / \`RESULT.md\` explaining: (a) how live \`VORB\`/\`VBreak2\` alpha behaves in your target window and how you avoid displacing winning legs, (b) the exact economic mechanism and who takes the other side, (c) why it survives volatility/regime shifts with \`<= 2\` parameters, and (d) why closed dead ends in \`DEV_TRAIN_PRIORS.md\` do not already falsify it.
-2. **Reuse \`harness.research_lab\`** instead of writing boilerplate: \`one_micro_report(..., rescaled_yard_pts=195.0)\` (rescaling BOTH fees and slippage cleanly on 2011-2018 pre-MNQ), \`screen_dev_train(...)\` (cached stock baseline + Romano-Wolf FWER), and \`verify_candidate_full(...)\` (per-\`(sleeve, side)\` causality, fair two-part +1-bar delay with symmetric surgical-upgrade support, all mandatory stresses + \`target_first\` + \`measured_1\`, 21-start halves, 3-seed \`L21\`/\`L63\` solvency). You may return either 7-column \`GENERIC_EVENT_COLUMNS\` or 10-column \`EXTENDED_GENERIC_EVENT_COLUMNS\` (\`..., be_trigger_ticks, trail_ticks, risk_scale_bps\`) for causal bar-close breakeven/trailing stops and downward conviction risk scaling (\`1..10000\` bps). Apply the Component Bank -> Clean Synthesis workflow in \`DEV_TRAIN_PRIORS.md\` Section 4.
-3. Screen strictly on \`2011-2018\` \`pre_nq\` (rescaled R/yr, Sharpe, PF, positive years) and/or \`2020-2021\` \`MNQ\`. Check \`+-15%\` plateau, clock-shift invariance, and \`+1\`-bar delay BEFORE freezing \`<= 2\` clean arms (max \`3\` for multi-pillar waves) + kill rule in \`ledger/FREEZE.json\`; open untouched internal holdback ONCE only if your operating mode and screening bar warrant it.
-4. Only if a candidate clears ALL marks (\`+\$1,500+/yr\` on BOTH feeds, paired \`p <= 0.04\`, positive in both halves, \`+1\`-bar delay, all 5 mandatory stresses + \`target_first\` + \`measured_1\`, per-\`(sleeve, side)\` causality + deliberate peeking control, 6 hand-worked trades, and \`p_ruin <= incumbent_p_ruin\` on EVERY \`L21\`/\`L63\` cell across 3 seeds), freeze **EXACTLY \`1\` primary arm** (max \`2\`) into \`strategy.py\`, \`REGISTRATION.md\`, and \`REGISTRATION.sha256\` and STOP. Otherwise write a crisp, honest \`RESULT.md\` with NO lock so priors compound cleanly.
+    if (( DEV_TRAIN )); then
+        AGENT_SB_FLAGS+=(--dev-train --pass1-only --mechanism "$MECHANISM_KEY" --params-json "$PARAMS_JSON")
+        (( UNSCORED )) && AGENT_SB_FLAGS+=(--unscored)
+        cat > "$TMP_PROMPT" <<EOF
+# Phase 1 research contract — Pass 1 only through 2021-12-31
+Slot $SLOT ($ROLE), pack $PACK. $CONCURRENCY_MODE
+Improve strategy entries, exits, or signals for LucidPro \$50,000 (DLL_OFF) MNQ. Keep lucid_phase1_policy() fixed. No private exam, holdout, measured friction, deployment, or account-policy tuning.
+Your claimed mechanism is $MECHANISM_KEY. Stay within its registered inputs and components ($PARAMS_JSON).
+Read $WS/packs/DEV_TRAIN_PASS1_PRIORS.md and $WS/PLAYBOOK.md first. Before coding, query the verified pre-2022 snapshot with python3 -B $WS/scripts/query_papers_ro.py query --query "<topic>" --top-k 8. Record citations, mechanism, counterparty, non-overlap and falsifier in HYPOTHESIS.md.
+Use harness.data.load_unadj_train(), load_nt_backadj_train(), verified development context and harness.research_lab only through 2021-12-31. Test parameter neighbors, clock shifts, delay, and causality before requesting a freeze. Write RESULT.md with the actual evidence, including failures.
 EOF
+        if (( UNSCORED )); then
+            echo "Explicit unscored work only. Do not score candidates or request a freeze." >> "$TMP_PROMPT"
+        else
+            cat >> "$TMP_PROMPT" <<EOF
+Preregister every scored trial in ledger/trials.jsonl with harness.stats.TrialLedger using the HARNESS_CLAIM_ID environment value as study_id (or that value followed by a hyphen and label). Use the arm name as hypothesis_id and its exact param_grid entry as params. Reuse the same arm name for retries. Include every tested arm in param_grid, including failures. Record at least one new terminal result and leave zero trials open. Include at least 113,231 prior trials for incumbent descendants.
+To request host screening, write strategy.py and reports/FREEZE.json with param_grid, arms, mode, eval_mode, kill_rule="all_dev_gates", settings={}. The host checks both feeds independently before freezing, then runs one immutable Pass 2 evaluation. Do not open validation, register a winner, or change the design after requesting screening.
+EOF
+        fi
+        if [[ -n "$PROMPT_FILE" ]]; then
+            printf '\n## Additional instructions within this contract\n' >> "$TMP_PROMPT"
+            cat "$PROMPT_FILE" >> "$TMP_PROMPT"
+        fi
     else
-        cat > "$PROMPT_FILE" <<EOF
+        cat > "$TMP_PROMPT" <<EOF
 # $PHASE Research Worker — Slot $SLOT ($ROLE) | Pack: $PACK
 
 **Owner mission** — $MISSION Phase 4, holdout access and deployment remain locked.
@@ -308,6 +348,7 @@ EOF
 5. Output a concise summary of your hypothesis, literature citations, synthetic verification, and exact \`run_study.py\` path.
 EOF
     fi
+    PROMPT_FILE="$TMP_PROMPT"
 fi
 
 if (( DRY_RUN == 1 )); then
@@ -417,9 +458,6 @@ _is_sandbox_admission_refusal() {
     esac
 }
 
-AGENT_SB_FLAGS=(--mode=agent --phase "$PHASE" --worker-pack "$PACK")
-(( DEV_TRAIN == 1 )) && AGENT_SB_FLAGS+=(--dev-train)
-
 RUNNER_USED="none"
 RC=1
 
@@ -453,17 +491,21 @@ if [[ -n "$CLAUDE_BIN" ]]; then
                 --disable-slash-commands \
                 --permission-mode bypassPermissions \
                 --disallowedTools WebFetch,WebSearch \
-            < "$PROMPT_FILE" > "$OUT_FILE" 2>"$STDERR_TMP" || RC=$?
+            < "$PROMPT_FILE" > "$AUTH_TMP/stdout" 2>"$STDERR_TMP" || RC=$?
         if _is_sandbox_admission_refusal "$RC" "$STDERR_TMP"; then
-            rm -f "$OUT_FILE"
             cat "$STDERR_TMP" >&2 || true
             exit "$RC"
         fi
-        if [[ $RC -eq 0 && -s "$OUT_FILE" ]] && ! grep -qiE 'hit your limit|rate limit|quota exceeded|credit balance' "$OUT_FILE" "$STDERR_TMP"; then
+        if [[ $RC -eq 0 && -s "$AUTH_TMP/stdout" ]] && ! grep -qiE 'hit your limit|rate limit|quota exceeded|credit balance' "$AUTH_TMP/stdout" "$STDERR_TMP"; then
+            mv "$AUTH_TMP/stdout" "$OUT_FILE"
             RUNNER_USED="${CLAUDE_BIN}:opus-5.6-max"
         else
-            rm -f "$OUT_FILE"
-            RC=1
+            [[ $RC -eq 0 ]] && RC=1
+            # A spent claim may not be replayed under a second provider.
+            if (( DEV_TRAIN )); then
+                cat "$STDERR_TMP" >&2
+                exit "$RC"
+            fi
         fi
     fi
 fi
@@ -577,6 +619,10 @@ PY
 fi
 
 if [[ $RC -eq 0 && -s "$OUT_FILE" ]]; then
+    if (( DEV_TRAIN && ! UNSCORED )) && [[ -f "$PACK_DIR/reports/FREEZE.json" ]]; then
+        HARNESS_STATE="$STATE" "$WS/scripts/sandbox.sh" --mode=agent --phase phase1 --worker-pack "$PACK" \
+            --dev-train --pass1-only -- python3 -B -m harness.research_lab --screen-pass1
+    fi
     echo "${PHASE^^}_WORKER_OK slot=$SLOT role=$ROLE pack=$PACK runner=$RUNNER_USED out=$OUT_FILE"
 else
     echo "${PHASE^^}_WORKER_FAILED slot=$SLOT role=$ROLE pack=$PACK rc=$RC" >&2

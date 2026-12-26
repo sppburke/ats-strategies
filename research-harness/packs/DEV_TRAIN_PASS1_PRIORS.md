@@ -1,0 +1,34 @@
+# Pass 1 research priors through 2021-12-31
+
+Use 2019 for warm-up and score 2020–2021 on both MNQ feeds. The earlier full-size NQ history uses 2010 for warm-up and 2011–2018 for comparison. Use the mounted paper index only. Record the mechanism, its counterparty, the evidence that could disprove it and the incumbent trades it might displace before testing.
+
+## Permanently closed families
+
+Exclude these families from both the mechanism and every component. A changed premise cannot reopen them.
+
+- `vorb_vbreak2_inner_micro_tweaks`
+- `account_setting_grids`
+- `r173_rejected_mnq_rules`
+- `v1_q2_stuck_relaxation`
+- `spd011_passive_breakout_limits`
+- `phase1_cross_instrument_es_rty`
+
+## Incumbent trades
+
+These simulated results come from the stock trade analysis of full-size NQ and MNQ through 2021-12-31. Each entry is the annual return of one micro in multiples of the trade's own stop, with a tick per market leg and a dollar per round trip. The earlier series uses a 195-point reference range to scale costs.
+
+| Stock leg at its usual decision time | Earlier NQ | Unadjusted MNQ | Back-adjusted MNQ |
+|---|---:|---:|---:|
+| VORB long and short | +9.3 | +16.6 | +17.7 |
+| VBreak2 long | +7.2 | +19.5 | +18.0 |
+| VBreak2 short | −6.0 | +3.5 | +5.1 |
+| All legs | +10.5 | +39.6 | +40.7 |
+
+The long signals often capture the same continuation after a move exceeding 0.45 of the previous eligible session range. Check occupancy at the start of a window. Assuming a window stays empty uses future information. An earlier position can displace a later incumbent entry. Price both legs when comparing strategies.
+
+## Checks before freezing
+
+- Use `research_lab.one_micro_report` with `start_date="2011-01-01"` and `rescaled_yard_pts=195.0` for earlier NQ. Keep the LucidPro account rules fixed on MNQ.
+- Shift the decision clock and delay entry one bar. A favorable single minute can misrepresent the surrounding window. Treat the 15:15–15:30 Chicago trading halt through 2021-06-25 separately.
+- Respect missing bars and publication lags. Require finite observations in the active slice for each claimed input. Never fill from future rows.
+- Preregister each trial under the assigned claim. Close failures as well as successes. Only positive chronological improvement over the incumbent on both feeds permits a freeze. Stop after submitting the exact strategy, arms, parameters, modes and kill rule for host verification.

@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from harness import data, fleet_sim, lucid_bridge, optimizer, registry, stats, studies, tbbo
 from harness.instruments import load_calendar, load_instrument
 import query_papers_ro
+from test_tbbo import stage_synthetic_archive, use_synthetic_archive
 
 
 def _synthetic_mnq_grid(dataset_id: str, seed: int = 1, n_days: int = 160,
@@ -84,6 +85,9 @@ def _simple_causal_strategy(grid: data.BarGrid, instrument, params: dict) -> np.
 
 
 class Phase1PortableTests(unittest.TestCase):
+    def setUp(self):
+        use_synthetic_archive(self)
+
     def test_dual_book_payout_boundary_4600_vs_4596_and_cash_conservation(self):
         # Confirmed cash reaches $4,600 while modeled profit reaches $4,596 (4 micros * $1 fee gap).
         # Buffer = $2,100, reserve = $2,000 -> confirmed allows $500, dual-book min($4,600, $4,596) allows $496 (< $500 -> $0).
@@ -478,6 +482,7 @@ class Phase1PortableTests(unittest.TestCase):
                             pack_ledger_path=str(live_ledger.parent / "." / live_ledger.name), owner_pid=os.getpid())
             # HARNESS_RESERVATION_ID threshold/open-state check in run_phase1_lucid_study
             with mock.patch.dict(os.environ, {"HARNESS_STATE": str(tdp), "HARNESS_RESERVATION_ID": r_live["reservation_id"]}):
+                stage_synthetic_archive(tdp)
                 reg_dir = tdp / "registry"
                 reg_dir.mkdir(exist_ok=True)
                 (reg_dir / "phase1_lucid_mnq.jsonl").write_text((tdp / "reg.jsonl").read_text())
@@ -553,6 +558,7 @@ class Phase1PortableTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as td:
             tdp = Path(td)
+            stage_synthetic_archive(tdp)
             reg_dir = tdp / "registry"
             reg_dir.mkdir()
             reg = registry.Phase1Registry(reg_dir / "phase1_lucid_mnq.jsonl")
@@ -871,6 +877,7 @@ class Phase1PortableTests(unittest.TestCase):
         }
         with tempfile.TemporaryDirectory() as td:
             tdp = Path(td)
+            stage_synthetic_archive(tdp)
             reg_dir = tdp / "registry"
             reg_dir.mkdir()
             reg = registry.Phase1Registry(reg_dir / "phase1_lucid_mnq.jsonl")
@@ -1157,6 +1164,7 @@ class Phase1PortableTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as td:
             tdp = Path(td)
+            stage_synthetic_archive(tdp)
             reg_dir = tdp / "registry"
             reg_dir.mkdir()
             reg = registry.Phase1Registry(reg_dir / "phase1_lucid_mnq.jsonl")
@@ -1683,12 +1691,11 @@ class Phase1PortableTests(unittest.TestCase):
         ], dtype=np.float64)
         sc_m1 = lucid_bridge.SCENARIOS["measured_1"]
 
-        # 1. Incumbent sleeve names {"VORB", "VBreak2"} -> code 2 gets VORB (6.85 / 0.57 / 0.00), code 3 gets VBreak2 (1.71 / 2.73 / 0.22).
+        # The same numeric codes identify different sleeves on incumbent and generic tapes.
         P_inc, ev_inc, _ = lucid_bridge.price_phase1_tape(
             grid, A, eo, E_base, np.array([1, 1, 1, 1], dtype=np.int8),
             {2: "VORB", 3: "VBreak2"}, sc_m1, warmup_end_date="2021-01-04",
         )
-        # 2. Standalone generic sleeve names {2: "GEN_2", 3: "GEN_3"} colliding numerically with 2/3 -> BOTH get VBreak2 proxy (1.71 / 2.73 / 0.22)!
         P_gen, ev_gen, _ = lucid_bridge.price_phase1_tape(
             grid, A, eo, E_base, np.array([0, 0, 0, 0], dtype=np.int8),
             {2: "GEN_2", 3: "GEN_3"}, sc_m1, warmup_end_date="2021-01-04",
@@ -1701,23 +1708,23 @@ class Phase1PortableTests(unittest.TestCase):
         )
         self.assertEqual(P_inc[:, 3].astype(int).tolist(), [1, 2, 3, 3])
         self.assertEqual(P_gen[:, 3].astype(int).tolist(), [1, 2, 3, 3])
-        np.testing.assert_allclose((P_zero[:, 2] - P_inc[:, 2]) / 0.25, [0.0, 0.0, 6.85 + 0.57, 1.71 + 2.73], atol=1e-9)
-        np.testing.assert_allclose((P_zero[:, 2] - P_gen[:, 2]) / 0.25, [0.22, 0.0, 1.71 + 2.73, 1.71 + 2.73], atol=1e-9)
+        np.testing.assert_allclose((P_zero[:, 2] - P_inc[:, 2]) / 0.25, [0.0, 0.0, 6.5 + 0.5, 1.5 + 2.5], atol=1e-9)
+        np.testing.assert_allclose((P_zero[:, 2] - P_gen[:, 2]) / 0.25, [0.25, 0.0, 1.5 + 2.5, 1.5 + 2.5], atol=1e-9)
         # Eval book must also apply exact sleeve-name-resolved entry prices AND distinct timed/stop arrays (catching any timed<->stop swap).
         np.testing.assert_allclose(
             ev_inc.fills[:, 1],
-            [20000.0 + 6.85 * 0.25, 20000.0 + 6.85 * 0.25, 20000.0 + 6.85 * 0.25, 20000.0 + 1.71 * 0.25],
+            [20000.0 + 6.5 * 0.25, 20000.0 + 6.5 * 0.25, 20000.0 + 6.5 * 0.25, 20000.0 + 1.5 * 0.25],
             atol=1e-9,
         )
         np.testing.assert_allclose(
             ev_gen.fills[:, 1],
-            [20000.0 + 1.71 * 0.25] * 4,
+            [20000.0 + 1.5 * 0.25] * 4,
             atol=1e-9,
         )
-        np.testing.assert_allclose(ev_inc.timed, [0.0, 0.0, 0.57, 2.73], atol=1e-9)
-        np.testing.assert_allclose(ev_inc.stop, [0.0, 0.0, 0.0, 0.22], atol=1e-9)
-        np.testing.assert_allclose(ev_gen.timed, [0.0, 0.0, 2.73, 2.73], atol=1e-9)
-        np.testing.assert_allclose(ev_gen.stop, [0.0, 0.0, 0.22, 0.22], atol=1e-9)
+        np.testing.assert_allclose(ev_inc.timed, [0.0, 0.0, 0.5, 2.5], atol=1e-9)
+        np.testing.assert_allclose(ev_inc.stop, [0.0, 0.0, 0.0, 0.25], atol=1e-9)
+        np.testing.assert_allclose(ev_gen.timed, [0.0, 0.0, 2.5, 2.5], atol=1e-9)
+        np.testing.assert_allclose(ev_gen.stop, [0.0, 0.0, 0.25, 0.25], atol=1e-9)
         with self.assertRaises(ValueError):
             lucid_bridge.price_phase1_tape(
                 grid, A, eo, E_base, np.array([1, 1, 1, 1], dtype=np.int8),
@@ -1834,11 +1841,19 @@ class Phase1PortableTests(unittest.TestCase):
             phase3 = state / "data/phase3"
             registries = state / "registry"
             phase3.mkdir(parents=True)
-            registries.mkdir()
+            private = registries / "private_exam"
+            private.mkdir(parents=True)
+            raw, hub = root / "raw", root / "independent_hub"
+            raw.mkdir()
+            external = root / "external"
+            external.mkdir()
+            (hub / "equities").mkdir(parents=True)
+            (hub / "equities/alpaca").symlink_to(external, target_is_directory=True)
             runner = root / "systemd-run"
             runner.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
             runner.chmod(0o700)
-            env = {**os.environ, "HARNESS_STATE": str(state), "PATH": f"{root}:{os.environ['PATH']}"}
+            env = {**os.environ, "HARNESS_STATE": str(state), "PATH": f"{root}:{os.environ['PATH']}",
+                   "MARKET_DATA_ROOT": str(raw), "MARKET_DATA_HUB": str(hub)}
             for mode in ("quick", "build"):
                 cmd = [sandbox, f"--mode={mode}", "--phase"]
                 with self.subTest(mode=mode):
@@ -1848,6 +1863,10 @@ class Phase1PortableTests(unittest.TestCase):
                     binds = args[args.index(str(state)) + 2:args.index("--chdir")]
                     self.assertIn(("--tmpfs", str(phase3)), list(zip(binds, binds[1:])))
                     self.assertIn(("--ro-bind", str(registries), str(registries)), list(zip(binds, binds[1:], binds[2:])))
+                    mounts = {dst for flag, dst in zip(binds, binds[1:]) if flag == "--tmpfs"}
+                    self.assertIn(str(private), mounts)
+                    for path in (raw, hub, external):
+                        self.assertEqual(str(path) in mounts, mode == "quick")
                     denied = subprocess.run([*cmd, "phase2", "--", "true"], env=env, capture_output=True, text=True)
                     self.assertEqual(denied.returncode, 2)
                     self.assertIn("requires --worker-pack", denied.stderr)
@@ -1887,7 +1906,7 @@ class Phase1PortableTests(unittest.TestCase):
             "es_session_volume_2010_20261028.parquet",
             "mes_session_volume_2010_20261028.parquet",
             '2026-11-24-replication/_data/*_1min.csv',
-            '$(basename "$f")" != "MNQ_m1.parquet"',
+            '_add_mask "$root/2026-12-08-per-future/data/bars/MNQ_m1.parquet"',
             'MARKET_DATA_ROOTS=("/mnt/data/market-data")',
             'MARKET_DATA_HUBS=("/mnt/data/market-data/local")',
             '"$md_root"/.env*',
@@ -1920,13 +1939,26 @@ class Phase1PortableTests(unittest.TestCase):
     def test_worker_cli_slots_runners_and_mem_validation_portable(self):
         import shutil
         ws = Path(__file__).resolve().parents[1]
-        worker = str(ws / "scripts" / "run_phase1_worker.sh")
-        pid = os.getpid()
         with tempfile.TemporaryDirectory() as td:
+            mini_ws = Path(td) / "mini_ws"
+            (mini_ws / "scripts").mkdir(parents=True)
+            (mini_ws / "src").symlink_to(ws / "src")
+            (mini_ws / "packs").mkdir()
+            (mini_ws / "packs/example_orb").symlink_to(ws / "packs/example_orb")
+            worker = shutil.copy2(ws / "scripts/run_phase1_worker.sh", mini_ws / "scripts")
             state = Path(td) / "state"
             state.mkdir()
             env = {**os.environ, "HARNESS_STATE": str(state)}
 
+            claim = ["--mechanism", "fixture", "--params-json", json.dumps({"inputs": ["close"], "components": ["fixture"]})]
+            previous = mini_ws / "packs/old/reports/study_report.md"
+            previous.parent.mkdir(parents=True)
+            previous.write_text("existing study")
+            refused = subprocess.run(
+                [worker, "--slot", "1", "--pack", "old", "--dev-train", *claim,
+                 "--out", previous.relative_to(mini_ws)], cwd=mini_ws, env=env, capture_output=True, text=True)
+            self.assertIn("Clean discovery", refused.stderr)
+            self.assertEqual(previous.read_text(), "existing study")
             role_checks = [
                 ("1", "DEEPER"), ("2", "DEEPER"), ("3", "DEEPER"), ("4", "DEEPER"),
                 ("5", "ADJACENT"), ("6", "ADJACENT"), ("7", "ADJACENT"), ("8", "ADJACENT"),
@@ -1934,32 +1966,29 @@ class Phase1PortableTests(unittest.TestCase):
                 ("12", "DEEPER"), ("15", "DEEPER"), ("16", "ADJACENT"), ("19", "ADJACENT"),
                 ("20", "DIFFERENT"), ("21", "DIFFERENT"), ("111", "DIFFERENT"),
             ]
-            pack_name = f"tmp_slot_role_portable_{pid}"
-            pack_dir = ws / "packs" / pack_name
-            try:
-                for slot_val, exp_role in role_checks:
-                    for argv in (
-                        [worker, "--slot", slot_val, "--pack", pack_name, "--runner", "agy-neon-xhigh", "--min-mem-gib", "12", "--dry-run"],
-                        [worker, f"--slot={slot_val}", f"--pack={pack_name}", "--runner=agy-neon-xhigh", "--min-mem-gib=12", "--dry-run"],
-                    ):
-                        r = subprocess.run(argv, env=env, capture_output=True, text=True, check=True)
-                        self.assertIn(f"slot={slot_val} role={exp_role}", r.stdout)
-                        self.assertIn("runner=harness.prop_bridge.run_prop_study", r.stdout)
-                        self.assertIn("agent_runner=agy-neon-xhigh", r.stdout)
-                for conc, mode_tag in (("1", "FLAGSHIP_DEEP_1X"), ("5", "ORTHOGONAL_PILLAR_WAVE_5X"), ("10", "FAST_SCOUT_SWARM_10X")):
-                    for runner_name in ("claude", "claude-da"):
-                        r = subprocess.run(
-                            [worker, "--slot", "1", "--pack", pack_name, "--runner", runner_name,
-                             "--dev-train", "--concurrency", conc, "--dry-run"],
-                            env=env, capture_output=True, text=True, check=True,
-                        )
-                        self.assertIn(f"agent_runner={runner_name} dev_train=1 concurrency={conc}", r.stdout)
-            finally:
-                shutil.rmtree(pack_dir, ignore_errors=True)
+            pack_name = "tmp_slot_role_portable"
+            for slot_val, exp_role in role_checks:
+                for argv in (
+                    [worker, "--slot", slot_val, "--pack", pack_name, "--runner", "agy-neon-xhigh", "--min-mem-gib", "12", "--dry-run"],
+                    [worker, f"--slot={slot_val}", f"--pack={pack_name}", "--runner=agy-neon-xhigh", "--min-mem-gib=12", "--dry-run"],
+                ):
+                    r = subprocess.run(argv, env=env, capture_output=True, text=True, check=True)
+                    self.assertIn(f"slot={slot_val} role={exp_role}", r.stdout)
+                    self.assertIn("runner=harness.prop_bridge.run_prop_study", r.stdout)
+                    self.assertIn("agent_runner=agy-neon-xhigh", r.stdout)
+            for conc, mode_tag in (("1", "FLAGSHIP_DEEP_1X"), ("5", "ORTHOGONAL_PILLAR_WAVE_5X"), ("10", "FAST_SCOUT_SWARM_10X")):
+                for runner_name in ("claude", "claude-da"):
+                    r = subprocess.run(
+                        [worker, "--slot", "1", "--pack", pack_name, "--runner", runner_name,
+                         "--dev-train", *claim, "--concurrency", conc, "--dry-run"],
+                        env=env, capture_output=True, text=True,
+                    )
+                    self.assertEqual(r.returncode, 0, r.stderr)
+                    self.assertIn(f"agent_runner={runner_name} dev_train=1 concurrency={conc}", r.stdout)
 
             # Invalid CLI arguments must exit 2 before creating pack directories or touching HARNESS_STATE.
-            invalid_pack = f"tmp_invalid_arg_no_state_{pid}"
-            invalid_pack_dir = ws / "packs" / invalid_pack
+            invalid_pack = "tmp_invalid_arg_no_state"
+            invalid_pack_dir = mini_ws / "packs" / invalid_pack
             invalid_state = Path(td) / "untouched_state"
             invalid_state.mkdir()
             inv_env = {**os.environ, "HARNESS_STATE": str(invalid_state)}
@@ -1988,28 +2017,25 @@ class Phase1PortableTests(unittest.TestCase):
                 (["--slot", "12", "--pack", "example_orb", "--study-script", "strategy.py", "--mechanism", "   ", "--dry-run"], "--mechanism must not be blank"),
                 (["--slot", "12", "--pack", "example_orb", "--phase", "phase2", "--dev-train", "--dry-run"], "--dev-train requires Stage-1"),
                 (["--slot", "12", "--pack", "example_orb", "--study-script", "strategy.py", "--mechanism", "m", "--dev-train", "--dry-run"], "--dev-train requires Stage-1"),
+                (["--slot", "12", "--pack", invalid_pack, "--dev-train"], "requires --mechanism"),
+                (["--slot", "12", "--pack", invalid_pack, "--validate-frozen", "--pass1-only"], "frozen host evaluation"),
+                (["--slot", "12", "--pack", invalid_pack, "--validate-frozen", *claim], "frozen host evaluation"),
+                (["--slot", "12", "--pack", invalid_pack, "--validate-frozen", "--max-ruin=1"], "frozen host evaluation"),
+                (["--slot", "12", "--pack", invalid_pack, "--unscored"], "requires --dev-train"),
                 (["--slot", "12", "--pack", invalid_pack, "--concurrency", "0", "--dry-run"], "--concurrency must be"),
                 (["--slot", "12", "--pack", invalid_pack, "--concurrency=-2", "--dry-run"], "--concurrency must be"),
                 (["--slot", "12", "--pack", invalid_pack, "--concurrency", "abc", "--dry-run"], "--concurrency must be"),
                 (["--slot", "12", "--pack", invalid_pack, "--concurrency=", "--dry-run"], "--concurrency requires"),
                 (["--slot", "12", "--pack", invalid_pack, "--concurrency", "--dry-run"], "--concurrency requires"),
             ]
-            try:
-                for extra_args, needle in bad_cases:
-                    r = subprocess.run([worker, *extra_args], env=inv_env, capture_output=True, text=True)
-                    self.assertEqual(r.returncode, 2, (extra_args, r.stdout, r.stderr))
-                    self.assertIn(needle, r.stderr, (extra_args, r.stderr))
-                    self.assertFalse(invalid_pack_dir.exists(), f"Invalid args created pack dir: {extra_args}")
-                    self.assertEqual(list(invalid_state.iterdir()), [], f"Invalid args touched state: {extra_args}")
-            finally:
-                shutil.rmtree(invalid_pack_dir, ignore_errors=True)
+            for extra_args, needle in bad_cases:
+                r = subprocess.run([worker, *extra_args], env=inv_env, capture_output=True, text=True)
+                self.assertEqual(r.returncode, 2, (extra_args, r.stdout, r.stderr))
+                self.assertIn(needle, r.stderr, (extra_args, r.stderr))
+                self.assertFalse(invalid_pack_dir.exists(), f"Invalid args created pack dir: {extra_args}")
+                self.assertEqual(list(invalid_state.iterdir()), [], f"Invalid args touched state: {extra_args}")
 
             # Portable sandbox-call-count fixture proving explicit runner dispatch and single-attempt refusal handling (2/42/46).
-            mini_ws = Path(td) / "mini_ws"
-            (mini_ws / "scripts").mkdir(parents=True)
-            (mini_ws / "src").symlink_to(ws / "src")
-            shutil.copy2(ws / "scripts" / "run_phase1_worker.sh", mini_ws / "scripts" / "run_phase1_worker.sh")
-            (mini_ws / "scripts" / "run_phase1_worker.sh").chmod(0o700)
             sb_log = Path(td) / "sandbox_calls.log"
             (mini_ws / "scripts" / "sandbox.sh").write_text(
                 "#!/usr/bin/env bash\n"
@@ -2080,7 +2106,6 @@ class Phase1PortableTests(unittest.TestCase):
                 "HARNESS_STATE": str(mini_state),
                 "PATH": f"{mock_bin}:{os.environ.get('PATH', '/usr/bin:/bin')}",
             }
-            mini_wk = str(mini_ws / "scripts" / "run_phase1_worker.sh")
 
             # Confirmed sandbox refusals 2, 42, 46 invoke sandbox.sh once with zero failover attempt.
             for rc_val, err_msg in (
@@ -2091,7 +2116,7 @@ class Phase1PortableTests(unittest.TestCase):
                 sb_log.unlink(missing_ok=True)
                 mini_out.write_text("STALE", encoding="utf-8")
                 r = subprocess.run(
-                    [mini_wk, "--slot", "5", "--pack", "mock_pack", "--runner", "auto",
+                    [worker, "--slot", "5", "--pack", "mock_pack", "--runner", "auto",
                      "--prompt-file", str(mini_prompt), "--out", str(mini_out)],
                     env={**mini_env, "MOCK_SB_RC": str(rc_val), "MOCK_SB_ERR": err_msg},
                     capture_output=True, text=True,
@@ -2103,7 +2128,7 @@ class Phase1PortableTests(unittest.TestCase):
             # Explicit --runner claude-da3 / claude-da never fail over; --runner multicodex skips claude; --runner auto fails over claude-da3 -> multicodex.
             sb_log.unlink(missing_ok=True)
             r_c_only = subprocess.run(
-                [mini_wk, "--slot", "5", "--pack", "mock_pack", "--runner", "claude-da3",
+                [worker, "--slot", "5", "--pack", "mock_pack", "--runner", "claude-da3",
                  "--prompt-file", str(mini_prompt), "--out", str(mini_out)],
                 env={**mini_env, "MOCK_CLAUDE_RC": "2"}, capture_output=True, text=True,
             )
@@ -2112,7 +2137,7 @@ class Phase1PortableTests(unittest.TestCase):
 
             sb_log.unlink(missing_ok=True)
             r_def_ok = subprocess.run(
-                [mini_wk, "--slot", "5", "--pack", "mock_pack", "--runner", "claude", "--dev-train",
+                [worker, "--slot", "5", "--pack", "mock_pack", "--runner", "claude", "--dev-train", *claim,
                  "--prompt-file", str(mini_prompt), "--out", str(mini_out)],
                 env=mini_env, capture_output=True, text=True, check=True,
             )
@@ -2121,7 +2146,7 @@ class Phase1PortableTests(unittest.TestCase):
 
             sb_log.unlink(missing_ok=True)
             r_def_fail = subprocess.run(
-                [mini_wk, "--slot", "5", "--pack", "mock_pack", "--runner", "claude",
+                [worker, "--slot", "5", "--pack", "mock_pack", "--runner", "claude",
                  "--prompt-file", str(mini_prompt), "--out", str(mini_out)],
                 env={**mini_env, "MOCK_CLAUDE_DEF_RC": "2"}, capture_output=True, text=True,
             )
@@ -2130,7 +2155,7 @@ class Phase1PortableTests(unittest.TestCase):
 
             sb_log.unlink(missing_ok=True)
             r_da_ok = subprocess.run(
-                [mini_wk, "--slot", "5", "--pack", "mock_pack", "--runner", "claude-da", "--dev-train",
+                [worker, "--slot", "5", "--pack", "mock_pack", "--runner", "claude-da", "--dev-train", *claim,
                  "--prompt-file", str(mini_prompt), "--out", str(mini_out)],
                 env=mini_env, capture_output=True, text=True, check=True,
             )
@@ -2139,7 +2164,7 @@ class Phase1PortableTests(unittest.TestCase):
 
             sb_log.unlink(missing_ok=True)
             r_da_fail = subprocess.run(
-                [mini_wk, "--slot", "5", "--pack", "mock_pack", "--runner", "claude-da",
+                [worker, "--slot", "5", "--pack", "mock_pack", "--runner", "claude-da",
                  "--prompt-file", str(mini_prompt), "--out", str(mini_out)],
                 env={**mini_env, "MOCK_CLAUDE_DA_RC": "2"}, capture_output=True, text=True,
             )
@@ -2148,7 +2173,7 @@ class Phase1PortableTests(unittest.TestCase):
 
             sb_log.unlink(missing_ok=True)
             r_mc_only = subprocess.run(
-                [mini_wk, "--slot", "5", "--pack", "mock_pack", "--runner", "multicodex",
+                [worker, "--slot", "5", "--pack", "mock_pack", "--runner", "multicodex",
                  "--prompt-file", str(mini_prompt), "--out", str(mini_out)],
                 env=mini_env, capture_output=True, text=True, check=True,
             )
@@ -2157,12 +2182,21 @@ class Phase1PortableTests(unittest.TestCase):
 
             sb_log.unlink(missing_ok=True)
             r_auto = subprocess.run(
-                [mini_wk, "--slot", "5", "--pack", "mock_pack", "--runner", "auto",
+                [worker, "--slot", "5", "--pack", "mock_pack", "--runner", "auto",
                  "--prompt-file", str(mini_prompt), "--out", str(mini_out)],
                 env={**mini_env, "MOCK_CLAUDE_RC": "2"}, capture_output=True, text=True, check=True,
             )
             self.assertIn("runner=multicodex:astra-6.3-ultra", r_auto.stdout)
             self.assertEqual(sb_log.read_text().splitlines(), ["CALL:claude-da3", "CALL:multicodex"])
+
+            sb_log.unlink()
+            spent = subprocess.run(
+                [worker, "--slot", "5", "--pack", "mock_pack", "--dev-train", *claim,
+                 "--prompt-file", str(mini_prompt), "--out", str(mini_out)],
+                env={**mini_env, "MOCK_CLAUDE_RC": "2"}, capture_output=True, text=True,
+            )
+            self.assertEqual(spent.returncode, 2)
+            self.assertEqual(sb_log.read_text().splitlines(), ["CALL:claude-da3"])
 
 
 class _PhaseStudyFixture:
@@ -2180,6 +2214,11 @@ class _PhaseStudyFixture:
     @staticmethod
     def _digest(path):
         return hashlib.sha256(path.read_bytes()).hexdigest()
+
+    @staticmethod
+    def _tampered_payload(original):
+        # Preserve both Parquet magic markers and the footer so the checksum check is reached.
+        return original[:4] + bytes([original[4] ^ 1]) + original[5:]
 
     def _stage_synthetic_data(self, root):
         (root / "phase3").mkdir(parents=True)
@@ -2215,9 +2254,15 @@ class _PhaseStudyFixture:
             bars.to_parquet(path, index=False)
             hashes[name] = self._digest(path)
             data._write_manifest_entry(path.parent / "MANIFEST.sha256", path.name, hashes[name])
-        for name in self.QUOTES:
-            pd.DataFrame({"fixture": [name]}).to_parquet(root / name, index=False)
+        self._stage_quotes(root)
         return hashes
+
+    def _stage_quotes(self, root):
+        from test_tbbo import signals, windows
+        entry = tbbo.ct_ns("2026-01-05", 960)
+        windows((entry, "B", 100., 1, 99.75, 100., 5, 5)).to_parquet(root / self.QUOTES[0], index=False)
+        signals(("2026-01-05", 1, entry, entry + tbbo.NS)).assign(dataset="unadj_dev").to_parquet(
+            root / self.QUOTES[1], index=False)
 
     def _write_quote_handoff(self, ws, state):
         handoff = ws / "packs" / "mnq_fast50k" / "HANDOFF_TO_LIVE_OPS.md"
@@ -2314,6 +2359,7 @@ class ReservedStudyTests(_PhaseStudyFixture, unittest.TestCase):
             root = state / "data"
             hashes = self._stage_synthetic_data(root)
             self._write_quote_handoff(ws, state)
+            stage_synthetic_archive(state)
             with mock.patch.multiple(data, STATE_ROOT=state, MNQ_PACK=ws / "packs/mnq_fast50k",
                                      UNADJ_DEV=root / data.UNADJ_DEV.name, NT_BACKADJ_DEV=root / data.NT_BACKADJ_DEV.name):
                 for phase in self.CASES:
@@ -2333,7 +2379,7 @@ class ReservedStudyTests(_PhaseStudyFixture, unittest.TestCase):
                                              HARNESS_STUDY_S=str(reservation["study_s"])):
                             primary = root / payload["feeds"]["primary"]
                             original = primary.read_bytes()
-                            primary.write_bytes(original + b"changed")
+                            primary.write_bytes(self._tampered_payload(original))
                             with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
                                 runpy.run_path(str(pack / "study.py"))
                             self.assertFalse(ledger.path.exists())
@@ -2349,8 +2395,230 @@ class ReservedStudyTests(_PhaseStudyFixture, unittest.TestCase):
 class HostFlow(_PhaseStudyFixture, unittest.TestCase):
     """End-to-end host integration proof exercising real sandbox.sh, query_papers_ro, run_phase1_worker, and flock queue."""
 
+    def test_phase1_isolation_to_admission(self):
+        import shutil
+        from harness import context, phase1_frontier
+        from test_papers import stage_synthetic_papers
+        from test_phase1_frontier import seed_synthetic
+        from test_private_exam import HOST_STRATEGY, make_synthetic_feeds, write_registration
+
+        root = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="phase1_flow_")))
+        ws, state = root / "checkout", root / "state"
+        self.enterContext(mock.patch.dict(os.environ, HARNESS_STATE=str(state)))
+        self.enterContext(mock.patch.object(data, "STATE_ROOT", state))
+        u, n = make_synthetic_feeds(state / "data")
+        self._stage_quotes(state / "data")
+        self._prepare_checkout(ws, state)
+        (ws / "tests").mkdir()
+        for f in ("tests/test_private_exam.py", "tests/test_research_lab.py", "tests/test_tbbo.py", "PLAYBOOK.md",
+                  "packs/DEV_TRAIN_PASS1_PRIORS.md", "packs/DEV_TRAIN_PRIORS.md"):
+            shutil.copy2(self.WS / f, ws / f)
+        data.extract_mnq_dev_train(u, n, state / "data/dev_train")
+        daily = state / "data/dev_train/context/daily_context.parquet"
+        daily.parent.mkdir()
+        dates = data.load_unadj_train().dates
+        pd.DataFrame({"date": dates, "eod_vixtlt": np.nan, "synthetic": np.arange(len(dates))}).to_parquet(daily)
+        data._write_manifest_entry(daily.parent / "MANIFEST.sha256", daily.name, self._digest(daily))
+        data.extract_mnq_pass1()
+        context.extract_pass1_context()
+        early, late = stage_synthetic_papers(root / "library", state / "inputs")
+        (state / "inputs/execution_physics.json").write_text("excluded live aggregate")
+        history = seed_synthetic(root / "past")
+        self.assertEqual(history["sr_f11_mechanism"]["status"], "PARTIAL/OPEN_TRIALS")
+        self.assertEqual(history["sr_f11_mechanism"]["open"], 42)
+        self.assertEqual(history["sr_f02_mechanism"]["preregistration"], "POST_HOC")
+        self.assertEqual(history["sr_s49_mechanism"]["status"], "CLOSED")
+
+        # The disposable checkout has no VCS metadata. Pin only its synthetic revision.
+        git = root / "git"
+        git.write_text('#!/bin/sh\ncase "$3" in log) echo ' + "a"*40 + ';; status) exit 0;; *) exit 2;; esac\n')
+        git.chmod(0o700)
+        scripts = ws / "scripts"
+        sandbox = scripts / "sandbox.sh"
+        sandbox.write_text(sandbox.read_text().replace(
+            'DEFAULT_STATE="/mnt/data/ats-strategies-backtests/2026-12-22-research-harness"',
+            f'DEFAULT_STATE="{root}/unused_default"'))
+        launcher = scripts / "run_phase1_worker.sh"
+        empty = root / "empty"
+        empty.mkdir()
+        env = {**os.environ, "PATH": f"{root}:{scripts}:{os.environ['PATH']}",
+               "PYTHONPATH": f"{ws}/src:{ws}/tests", "HARNESS_AGENT_CONCURRENCY": "2",
+               "ACADEMIC_PAPERS_DB": str(root / "library/rag/academic.db"),
+               "CODEX_HOME": str(empty), "MULTICODEX_HOME": str(empty), "MULTICODEX_DEFAULT_CODEX_HOME": str(empty)}
+        prompt = root / "prompt"
+        prompt.write_text("CUSTOM REQUEST")
+        pack = ws / "packs/admitted"
+        request = {"param_grid": {"a": {"stop": 40}}, "arms": ["a"], "mode": "standalone", "eval_mode": "same",
+                   "kill_rule": "all_dev_gates", "settings": {}}
+        strategy_source = HOST_STRATEGY + """
+import os
+from pathlib import Path
+from harness import data
+if os.environ.get('HARNESS_DEV_TRAIN') == '1':
+    assert os.statvfs(__file__).f_flag & os.ST_RDONLY
+    assert not (data.STATE_ROOT / 'inputs/post2023_archive_fixtures.json').exists()
+    assert not data.UNADJ_DEV.exists() and not data.NT_BACKADJ_DEV.exists()
+    if os.environ['HARNESS_PASS1_ONLY'] == '0':
+        assert (data.ROOT / 'packs/DEV_TRAIN_PRIORS.md').is_file()
+        assert not (data.ROOT / 'packs/DEV_TRAIN_PASS1_PRIORS.md').exists()
+        assert not data.UNADJ_PASS1.exists() and not data.NT_BACKADJ_PASS1.exists()
+        assert max(data.load_unadj_train().dates).startswith('2023')
+        assert max(data.load_nt_backadj_train().dates).startswith('2023')
+        assert Path(os.environ['ACADEMIC_PAPERS_DB']).name == 'academic_pre2024.db'
+        assert not (data.STATE_ROOT / 'inputs/academic_pre2022.db').exists()
+"""
+        runner = scripts / "multicodex"
+        runner.write_text(f"""#!/usr/bin/env python3
+import json, os, subprocess, sys
+from pathlib import Path
+from harness import context, data, lucid_bridge, registry, research_lab, stats, studies, tbbo
+prompt = sys.stdin.read()
+assert prompt.startswith('# Phase 1 research contract') and prompt.endswith('CUSTOM REQUEST')
+assert 'DEV_TRAIN_PASS1_PRIORS.md' in prompt and 'DEV_TRAIN_PRIORS.md' not in prompt
+assert (data.ROOT / 'packs/DEV_TRAIN_PASS1_PRIORS.md').is_file()
+assert not (data.ROOT / 'packs/DEV_TRAIN_PRIORS.md').exists()
+assert not (data.STATE_ROOT / 'data/dev_train').exists()
+assert not (data.STATE_ROOT / 'inputs/execution_physics.json').exists()
+assert not (data.STATE_ROOT / 'registry/phase1_lucid_mnq.jsonl').exists()
+assert not (data.STATE_ROOT / 'registry/phase1_frontier.jsonl').exists()
+assert Path(os.environ['ACADEMIC_PAPERS_DB']) == Path({str(early)!r})
+assert not Path({str(late)!r}).exists()
+assert not Path({env["ACADEMIC_PAPERS_DB"]!r}).is_file()
+assert not Path(tbbo.__file__).with_name('_post2023_archive_fixtures.json').exists()
+archive = data.STATE_ROOT / 'inputs' / tbbo.ARCHIVE_NAME
+assert not archive.exists() and not archive.with_suffix('.json.sha256').exists()
+for module, name in ((studies, 'MEASURED_1'), (tbbo, 'SPD011_PUBLISHED')):
+    try:
+        getattr(module, name)
+    except PermissionError:
+        continue
+    raise AssertionError(name)
+for grid in (data.load_unadj_train(), data.load_nt_backadj_train()):
+    assert max(grid.dates).startswith('2021')
+    assert context.load_daily_context(grid).synthetic.notna().all()
+query = [sys.executable, '-B', str(data.ROOT / 'scripts/query_papers_ro.py'), 'query', '--query']
+text = subprocess.check_output(query + ['futures slippage'], text=True)
+assert 'sha256=' + 'a'*64 in text and 'chunk_index=3' in text
+def hits(q):
+    return json.loads(subprocess.check_output(query + [q, '--json']))['hits']
+assert hits('futures slippage')[0]['chunk_index'] == 3
+assert not hits('chronologytrap') and not hits('laterstudy')
+ledger = stats.TrialLedger(Path('ledger/trials.jsonl'))
+ledger.seed_prior_trials(registry.PRIOR_MNQ_TRIALS)
+tid = ledger.preregister(os.environ['HARNESS_CLAIM_ID'], 'a', {{'stop': 40}}, 'synthetic', 'a'*40)
+ledger.complete(tid, {{}}, 'screen')
+strategy = {strategy_source!r}
+if Path.cwd().name == 'rejected':
+    strategy = strategy.replace('930, 1, 1,', '930, 1, -1,')
+Path('strategy.py').write_text(strategy)
+Path('reports/FREEZE.json').write_text({json.dumps(request)!r})
+Path(sys.argv[sys.argv.index('-o') + 1]).write_text('PASS1_OK')
+""")
+        runner.chmod(0o700)
+
+        def run(*cmd, error=None):
+            proc = subprocess.run(cmd, cwd=ws, env=env, capture_output=True, text=True, timeout=1200)
+            if error is not None:
+                self.assertNotEqual(proc.returncode, 0, proc.stdout)
+                self.assertIn(error, proc.stderr)
+            else:
+                self.assertEqual(proc.returncode, 0, (proc.stdout, proc.stderr))
+            return proc.stdout
+
+        def claim(key, field="close"):
+            return ["--mechanism", key, "--params-json", json.dumps({"inputs": [field], "components": [key]})]
+
+        quote_path = state / "data" / self.QUOTES[1]
+        good_quotes = quote_path.read_bytes()
+        pd.read_parquet(quote_path).assign(exit_ns=data.QUARANTINE_START.value).to_parquet(quote_path)
+        run(sandbox, "--mode=sweep", "--allow-high-load", "--", "true", error="exit_ns exceeds allowed cutoff")
+        quote_path.write_bytes(good_quotes)
+
+        discover = [launcher, "--slot", "2", "--dev-train", "--runner", "multicodex",
+                    "--concurrency", "2", "--prompt-file", prompt, "--pack"]
+        first = [*discover, pack.name, *claim("host fixture")]
+        sandbox_agent = [sandbox, "--mode=agent", "--dev-train", "--worker-pack"]
+        check = [*sandbox_agent, pack.name, "--", "python3", "-B", "-m", "harness.research_lab"]
+        run(*check, "--mode", "standalone", error="host-selected")
+        for name in ("genesis", "unchanged"):
+            ledger = stats.TrialLedger(ws / "packs" / name / "ledger/trials.jsonl")
+            ledger.seed_prior_trials(registry.PRIOR_MNQ_TRIALS)
+            if name == "unchanged":
+                ledger.complete(ledger.preregister("old", "old", {}, "old", "old"), {}, "rejected")
+            run(*sandbox_agent, name, "--pass1-only", *claim(name), "--", "true",
+                error="Clean discovery" if name == "unchanged" else "newly registered")
+        run(*sandbox_agent, "empty", "--pass1-only", *claim("empty", "eod_vixtlt"), "--", "true",
+            error="No finite observations")
+        for stage, snapshot in ((first, early), (check, late)):
+            checksum = snapshot.with_suffix(".db.sha256")
+            previous = checksum.read_bytes()
+            checksum.chmod(0o600)
+            checksum.write_text("invalid")
+            run(*stage, error="mismatched literature")
+            checksum.write_bytes(previous)
+            checksum.chmod(0o444)
+            if stage == first:
+                self.assertIn("PHASE1_WORKER_OK", run(*first))
+
+        rejected = ws / "packs/rejected"
+        self.assertIn("REJECTED", run(*discover, rejected.name, *claim("negative screen")))
+        final = phase1_frontier.status()[rejected.name]
+        self.assertEqual(final["status"], "REJECTED")
+        self.assertEqual(final["ledger"], phase1_frontier.ledger_snapshot(rejected))
+        self.assertEqual((final["ledger"]["open"], final["ledger"]["terminal"]), (0, 2))
+        self.assertFalse((rejected / "FREEZE_TRANSITION.json").exists())
+        run(*sandbox_agent, "overlap", "--pass1-only", *claim("host fixture"), "--", "true", error="Overlapping")
+        freeze = pack / "FREEZE_TRANSITION.json"
+        expected = freeze.read_bytes()
+        frozen = json.loads(expected)
+        for field, change in (("mode", "composite"), ("param_grid", {"a": {"stop": 41}}),
+                              ("arms", ["b"]), ("eval_mode", "incumbent_v48"), ("kill_rule", "loosen")):
+            freeze.write_text(json.dumps({**frozen, field: change}))
+            run(*check, error="Changed freeze")
+        freeze.write_bytes(expected)
+        strategy = pack / "strategy.py"
+        strategy.write_text(strategy_source + "\n")
+        run(*check, error="Changed frozen strategy")
+        strategy.write_text(strategy_source)
+        extra = pack / "helper.py"
+        extra.write_text("# New executable input\n")
+        run(*check, error="Changed frozen strategy")
+        extra.unlink()
+        run(launcher, "--slot", "2", "--pack", pack.name, "--validate-frozen", "--concurrency", "2")
+        receipt = json.loads((pack / "DEV_ADMISSION_RECEIPT.json").read_text())
+        self.assertIs(receipt["solvency_all_ok"], True)
+        scenarios = {"base", "all_in_3.30", "track2_2tick", "track2_4tick", "list_223", "half_edge", "target_first"}
+        self.assertEqual(len(receipt["seeds"]), 3)
+        for seed in receipt["seeds"].values():
+            for feed in ("unadj", "nt"):
+                prices = seed["feeds"][feed]["arms"]["a"]
+                self.assertEqual(set(prices), scenarios)
+                for block in ("21", "63"):
+                    self.assertGreaterEqual(prices["base"][block]["delta"], 1500)
+                    self.assertLessEqual(prices["base"][block]["p"], 0.04)
+        run(*check, error="existing development receipt")
+        receipt_file = pack / "DEV_ADMISSION_RECEIPT.json"
+        moved = receipt_file.rename(root / "saved_receipt.json")
+        run(*check, error="No unused freeze transition")
+        moved.rename(receipt_file)
+        rows = phase1_frontier._frontier()._rows()
+        candidate = [r for r in rows if r.get("pack") == pack.name]
+        self.assertEqual([r["event"] for r in candidate],
+                         ["CLAIM", "PASS1_DONE", "SCREEN", "FROZEN", "CONSUMED", "VALIDATED"])
+        self.assertEqual({r["claim_id"] for r in candidate}, {frozen["claim_id"]})
+        write_registration(pack)
+        exam = ("from pathlib import Path\nfrom test_private_exam import exercise_admitted_exam\n"
+                f"exercise_admitted_exam(Path({str(pack)!r}))")
+        result = run(sandbox, "--mode=sweep", "--private-exam", "--allow-high-load", "--", "python3", "-B", "-c", exam)
+        self.assertIn("PRIVATE_EXAM_OK", result)
+        run(sandbox, "--mode=build", "--", "python3", "-B", "-c",
+            "from test_research_lab import ResearchLabTests\n"
+            "ResearchLabTests('test_delay_insolvency_and_symmetric_retention').debug()\n"
+            "ResearchLabTests('test_measured_reproduction_uses_development_context').debug()")
+
     def _prepare_checkout(self, ws, state):
         import shutil
+        stage_synthetic_archive(state)
         for sub in ("src", "scripts", "configs"):
             shutil.copytree(self.WS / sub, ws / sub, ignore=shutil.ignore_patterns("__pycache__"))
         self._write_quote_handoff(ws, state)
@@ -2484,7 +2752,7 @@ time.sleep(60)
                 before = regs[phase].verify_chain()
                 for damage in ("tamper", "missing"):
                     if damage == "tamper":
-                        path.write_bytes(original + b"changed")
+                        path.write_bytes(self._tampered_payload(original))
                     else:
                         path.unlink()
                     proc = subprocess.run(commands[phase], env=env, capture_output=True, text=True)
@@ -2596,8 +2864,7 @@ time.sleep(60)
                 }
 
                 # 0. General sandbox mode masks drift files, derived ES/MES parquets,
-                # replication/per-future raw files in sweep mode (preserving MNQ_m1.parquet unless listed in
-                # HARNESS_QUARANTINE_FILES), while keeping execution_physics.json readable!
+                # and all raw bars while keeping execution_physics.json readable.
                 derived_dir = Path.home() / "git" / "reverse-engineered-trading" / "data" / "market-data" / "derived"
                 for fn in ("es_session_volume_2010_20261028.parquet", "mes_session_volume_2010_20261028.parquet"):
                     self.assertTrue((derived_dir / fn).is_file(), f"HostFlow requires host derived parquet {derived_dir / fn}")
@@ -2629,11 +2896,10 @@ echo "GENERAL_MASK_OK"
                 )
                 self.assertIn("GENERAL_MASK_OK", r0.stdout)
 
-                # General --mode=sweep masks replication MGC_1min.csv & MES_Minute1 CSV while preserving MNQ_m1.parquet
-                # unless explicitly added to HARNESS_QUARANTINE_FILES.
+                # General research excludes all legacy raw files, including MNQ.
                 r0_sw = subprocess.run(
                     [str(self.WS / "scripts" / "sandbox.sh"), "--mode=sweep", "--allow-high-load", "--", "bash", "-c",
-                     f'set -e; test -c "{synth_mgc}"; test -c "{synth_mes}"; test -f "{synth_mnq}"; '
+                     f'set -e; test -c "{synth_mgc}"; test -c "{synth_mes}"; test -c "{synth_mnq}"; '
                      f'test -r "{state}/data/mnq_unadj_dev_2019_20260731.parquet"; test ! -e "{state}/data/phase3"; '
                      f'test -r "{state}/registry/phase1_lucid_mnq.jsonl"; echo "SWEEP_RAW_MASK_OK"'],
                     env={**env_base, "HARNESS_BACKTESTS_DIR": str(synth_bt)},
@@ -2669,11 +2935,11 @@ echo "GENERAL_MASK_OK"
                     sp.write_bytes(b"HUB_SENTINEL")
                 r0_md = subprocess.run(
                     [str(self.WS / "scripts" / "sandbox.sh"), "--mode=sweep", "--allow-high-load", "--", "bash", "-c",
-                     f'set -e; test -c "{synth_md_env}"; test ! -s "{synth_md_env}"; '
-                     f'test -c "{synth_md_bundle}"; test -c "{synth_md_ctx_ho}"; '
-                     f'test -c "{synth_md_ofi}"; test -c "{synth_md_td}"; test -c "{synth_md_rolls}"; '
-                     f'test -c "{synth_md_dbn}"; test -c "{synth_md_bbo}"; '
-                     f'test -c "{synth_md_nt_mes}"; test -f "{synth_md_nt_mnq}"; echo "HUB_GENERAL_MASK_OK"'],
+                     f'set -e; test ! -e "{synth_md_env}"; test ! -s "{synth_md_env}"; '
+                     f'test ! -e "{synth_md_bundle}"; test ! -e "{synth_md_ctx_ho}"; '
+                     f'test ! -e "{synth_md_ofi}"; test ! -e "{synth_md_td}"; test ! -e "{synth_md_rolls}"; '
+                     f'test ! -e "{synth_md_dbn}"; test ! -e "{synth_md_bbo}"; '
+                     f'test ! -e "{synth_md_nt_mes}"; test ! -e "{synth_md_nt_mnq}"; echo "HUB_GENERAL_MASK_OK"'],
                     env={**env_base, "MARKET_DATA_ROOT": str(synth_md_root)},
                     capture_output=True, text=True, check=True,
                 )
