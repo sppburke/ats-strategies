@@ -3564,6 +3564,13 @@ def _current_bar_session(bars, today):
 def _publish_mode(doc, directory, output, deployment, now, session):
     if deployment.mode in doc.get("unavailable_candidates", ()):
         return "skipped_unavailable_candidate"
+    accounts = {source[:3] for source in deployment.sources}
+    if any(
+        s.get("bar_status") == "PENDING_BAR_FLUSH"
+        and (s.get("firm"), s.get("alias"), s.get("bot")) in accounts
+        for s in doc.get("sessions", ())
+    ):
+        return "skipped_stale_bars"
     mode = deployment.mode
     snapshot = build_execution_physics(doc, trading_mode=mode, deployment=deployment)
     target = output / f"execution_physics_{mode}.json"

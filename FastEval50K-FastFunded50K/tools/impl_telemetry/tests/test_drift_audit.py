@@ -5364,6 +5364,22 @@ class DeploymentTests(SyntheticAuditHarness):
         publish(today, "published_validation_queued")
         self.assertEqual(json.loads(ready.read_bytes())["evidence_session"], "2027-03-09")
 
+        # Pending bar coverage on any deployment session (such as an unconfirmed early close) withholds readiness.
+        ready.unlink()
+        with closing(store.connect(readonly=True)) as db:
+            doc = drift_audit.audit(db, bars=self.bars)
+        firm, alias, bot, _ = sorted(self.sim.sources)[0]
+        doc["sessions"] = self.signals(self.sim, 30) + [
+            {"firm": firm, "alias": alias, "bot": bot, "tradingDate": "2027-03-09",
+             "bar_status": "PENDING_BAR_FLUSH", "trades": []}
+        ]
+        store.write_private(self.state / "drift_cumulative.json", store.canonical(doc).encode())
+        with patch("builtins.print") as output, patch.object(subprocess, "run") as dispatch:
+            self.assertEqual(drift_audit.publish_current(started, refresh), 0)
+        self.assertEqual(json.loads(output.call_args.args[0])["publication"]["broker_sim"], "skipped_stale_bars")
+        self.assertFalse(dispatch.called)
+        self.assertFalse(ready.exists())
+
     def test_separate_publication_handoff_and_stale_or_failed_runs(self):
         class Clock(datetime):
             @classmethod
