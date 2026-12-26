@@ -233,19 +233,22 @@ Create `sources.tsv` in the telemetry state directory. Each non-comment row has 
 After configuring the installed copy, rehearse against isolated local fixtures only (initializing empty fixture files/directories and explicitly unsetting SSH/pull/shared-physics variables so a rehearsal never contacts production hosts or writes shared state) before enabling the timer:
 
 ```bash
-FIXTURE_DIR=$(mktemp -d /tmp/ats_telemetry_fixture.XXXXXX)
-mkdir -p "$FIXTURE_DIR/fleet" "$FIXTURE_DIR/livewatch"
-: > "$FIXTURE_DIR/sources.tsv"
-env -u ATS_TELEMETRY_SSH_HOST -u ATS_TELEMETRY_PULL_MAP \
-    -u ATS_TELEMETRY_OPS_JSON -u ATS_EXECUTION_PHYSICS_OUT \
-    ATS_TELEMETRY_DIR="$FIXTURE_DIR" \
-    ATS_TELEMETRY_SOURCES="$FIXTURE_DIR/sources.tsv" \
-    ATS_TELEMETRY_BARS_PULL=0 \
-    ATS_MACRO_CALENDAR_REFRESH=0 \
-    ATS_TELEMETRY_FLEET_DIR="$FIXTURE_DIR/fleet" \
-    ATS_TELEMETRY_LIVEWATCH_DIR="$FIXTURE_DIR/livewatch" \
-    bash telemetry_sync.sh
-rm -rf "$FIXTURE_DIR"
+(
+  set -euo pipefail
+  FIXTURE_DIR=$(mktemp -d /tmp/ats_telemetry_fixture.XXXXXX)
+  trap 'rm -rf "$FIXTURE_DIR"' EXIT
+  mkdir -p "$FIXTURE_DIR/fleet" "$FIXTURE_DIR/livewatch"
+  : > "$FIXTURE_DIR/sources.tsv"
+  env -u ATS_TELEMETRY_SSH_HOST -u ATS_TELEMETRY_PULL_MAP \
+      -u ATS_TELEMETRY_OPS_JSON -u ATS_EXECUTION_PHYSICS_OUT \
+      ATS_TELEMETRY_DIR="$FIXTURE_DIR" \
+      ATS_TELEMETRY_SOURCES="$FIXTURE_DIR/sources.tsv" \
+      ATS_TELEMETRY_BARS_PULL=0 \
+      ATS_MACRO_CALENDAR_REFRESH=0 \
+      ATS_TELEMETRY_FLEET_DIR="$FIXTURE_DIR/fleet" \
+      ATS_TELEMETRY_LIVEWATCH_DIR="$FIXTURE_DIR/livewatch" \
+      bash telemetry_sync.sh
+)
 
 # Then enable the production user timer separately:
 systemctl --user daemon-reload
