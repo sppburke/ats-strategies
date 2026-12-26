@@ -1187,7 +1187,9 @@ def _promotion_evidence(reg, promotion, provenance):
         raise ValueError("Missing matching exam pass or independent lead reproduction")
 
     trials = phase1_frontier._ledger(pack)
-    registry.check_prior_trials(registry.MNQ_FAMILY, phase1_frontier._snapshot(trials)["prior_trials"])
+    registry.check_prior_trials(registry.MNQ_FAMILY, registered["prior_trials_total"])
+    registry.check_prior_trials(design.get("discovery_family", registry.MNQ_FAMILY),
+                                phase1_frontier._snapshot(trials)["prior_trials"])
     opened = {r["trial_id"]: r for r in trials if r["status"] == "PRE_REGISTERED"}
     closed = {r["trial_id"]: r for r in trials if r["status"] == "COMPLETED"}
     winner = [r for r in opened.values() if r["hypothesis_id"] == arm and r["params"].get("reservation_id") == rid]

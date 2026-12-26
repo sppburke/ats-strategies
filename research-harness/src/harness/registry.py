@@ -64,6 +64,25 @@ DEFAULT_HOLDOUT = {
 DISABLED_HOLDOUT = {"enabled": False, "max_looks": 0, "role": "disabled_in_dev_cycle"}
 
 
+def record_private_state_root(state: Path) -> None:
+    """Remember private registries for later launches under a different HARNESS_STATE."""
+    root = str(state.resolve())
+    if "\n" in root:
+        raise ValueError("Private state roots must fit on one line")
+    home = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
+    path = home / "ats-harness/private_state_roots"
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    fd = os.open(path, os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "a+", encoding="utf-8") as roots:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        os.fchmod(fd, 0o600)
+        roots.seek(0)
+        if root not in roots.read().splitlines():
+            roots.write(root + "\n")
+            roots.flush()
+            os.fsync(fd)
+
+
 def normalize_phase(phase: str) -> str:
     phase = PHASE_ALIASES.get(phase, phase)
     if phase not in PHASE_CONFIGS:
@@ -124,6 +143,17 @@ def normalize_mechanism_key(mechanism_key: str) -> str:
     return norm
 
 
+def normalize_family(value: str) -> str:
+    if not isinstance(value, str):
+        raise ValueError("Expected a mechanism name")
+    return normalize_mechanism_key(value.replace("-", " ").replace("_", " "))
+
+
+def discovery_family(value: str) -> str:
+    key = normalize_family(value)
+    return MNQ_FAMILY if key in (normalize_family(MNQ_FAMILY), "incumbent native") else key
+
+
 def _check_open_families(state: dict, names: Iterable[str | None]) -> None:
     separators = str.maketrans("", "", " _-")
 
@@ -142,7 +172,7 @@ def params_digest(params: Any) -> str:
 
 
 def check_prior_trials(family: str, count: int) -> None:
-    if family == MNQ_FAMILY:
+    if discovery_family(family) == MNQ_FAMILY:
         if count < sum(PRIOR_MNQ_TRIALS.values()):
             raise ValueError("mnq_incumbent requires >= 113,231 prior trials")
     elif count != 0:
@@ -413,6 +443,7 @@ class Phase1Registry:
         ledger = Path(pack_ledger_path or "")
         pack = ledger.parent.parent
         registered = design.get("runner") == "harness.lucid_bridge.run_phase1_lucid_study"
+        ledger_family = family
         if self.phase == "phase1" and (registered or (pack / "DEV_ADMISSION_RECEIPT.json").exists()):
             from .lucid_bridge import verify_phase1_dispatch
 
@@ -422,6 +453,7 @@ class Phase1Registry:
             if pack.name != pack_id or ledger != pack / "ledger/trials.jsonl":
                 raise ValueError("Locked Phase-1 studies require the registered pack ledger")
             verify_phase1_dispatch(pack, design, reservation_hashes=dataset_hashes)
+            ledger_family = design.get("discovery_family", family)
 
         with self._admission_lock(), self._locked() as (rows, append):
             if not rows:
@@ -449,7 +481,7 @@ class Phase1Registry:
             if canon_lp and (self.phase != "phase1" or full_design) and Path(canon_lp).exists():
                 trials = _verified_rows(Path(canon_lp).read_bytes())
                 if trials:
-                    check_prior_trials(family, trials[0]["n_trials"])
+                    check_prior_trials(ledger_family, trials[0]["n_trials"])
             study_s = self._next_study(states, family)
             min_b = min_bootstrap_for_study(study_s)
             _check_bootstrap(design, study_s, min_b)

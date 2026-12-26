@@ -496,13 +496,13 @@ def _screen_dev_train(
         A = base["A"]
         preserved = {}
         arms_out: dict[str, dict[str, Any]] = {}
-        delta_mats: dict[int, list[np.ndarray]] = {int(L): [] for L in blocks}
+        deltas: dict[int, dict[str, np.ndarray]] = {int(L): {} for L in blocks}
 
-        measured = []
         for arm in arm_names:
-            if opposing is not None and arm in opposing:
+            base_only = ((full_arms is not None and arm not in full_arms)
+                         or (opposing is not None and arm in opposing))
+            if base_only and (delay or not blocks or "base" not in scenarios):
                 continue
-            deltas = {}
             try:
                 tape, preserved[arm] = lucid_bridge.build_challenger_tape(
                     grid, A, strategy_fn, dict(param_grid[arm]), mode=mode, instrument=inst, delay=delay,
@@ -510,7 +510,7 @@ def _screen_dev_train(
                 sc_out: dict[str, Any] = {}
                 for sc_name in scenarios:
                     # Rejected scouts still supply their paired base series to the joint test.
-                    if full_arms is not None and arm not in full_arms and sc_name != "base":
+                    if base_only and sc_name != "base":
                         continue
                     baseline = base["scenarios"][sc_name]
                     stock = tuple(baseline[k] for k in ("eo", "E", "P", "ev", "policy"))
@@ -523,12 +523,20 @@ def _screen_dev_train(
                         yrs = base["years_by_L"][int(L)]
                         b_cash = baseline["per_L"][int(L)]["cash"]
                         b_row = baseline["per_L"][int(L)]["row"]
-                        c_cash, c_row = lucid_bridge._simulate_fleet_matrix(yrs, A, *replay)
+                        try:
+                            c_cash, c_row = lucid_bridge._simulate_fleet_matrix(yrs, A, *replay)
+                        except fleet_sim.OpposingExposureError:
+                            if opposing is None or sc_name != "base":
+                                raise
+                            opposing.add(arm)
+                            base_only = True
+                            continue
                         per_L[int(L)] = _comparison(c_cash, c_row, b_cash, b_row, sc_name)
                         if sc_name == "base":
-                            deltas[int(L)] = (c_cash - b_cash).mean(axis=1)
+                            # A later exposure veto cannot erase an already measured paired series.
+                            deltas[int(L)][arm] = (c_cash - b_cash).mean(axis=1)
                     sc_out[sc_name] = per_L
-                    if chronological and sc_name == "base":
+                    if chronological and not base_only and sc_name == "base":
                         if check_exposure:
                             paths = lucid_bridge._chronological_paths(grid, *window)
                             if not fleet_sim.check_cross_account_hedging(paths, A, *replay):
@@ -541,17 +549,13 @@ def _screen_dev_train(
                     raise
                 opposing.add(arm)
                 continue
-            for block, values in deltas.items():
-                delta_mats[block].append(values)
-            measured.append(arm)
             arms_out[arm] = sc_out
 
         rw_fwer = {}
-        if measured and "base" in scenarios:
-            for L in blocks:
-                mat = np.column_stack(delta_mats[int(L)])
-                rw = stats.romano_wolf_max_t(mat)
-                rw_fwer[int(L)] = {arm: float(rw["p_adj"][i]) for i, arm in enumerate(measured)}
+        for block, paired in deltas.items():
+            if paired:
+                rw = stats.romano_wolf_max_t(np.column_stack(list(paired.values())))
+                rw_fwer[block] = {arm: float(rw["p_adj"][i]) for i, arm in enumerate(paired)}
         out_feeds[label] = {"window": window, "arms": arms_out, "romano_wolf_base": rw_fwer}
         if delay:
             out_feeds[label]["preserved_incumbent_entries"] = preserved
@@ -664,6 +668,9 @@ def _verify_grid(grid_u, grid_n, strategy_fn, param_grid, *, mode, eval_mode, wa
             if opposing is None:
                 raise
             opposing.add(arm)
+            # The historical matrix completed before these independent diagnostics.
+            verified[arm] = dict(seeds=screens, zero_cross_account_hedging=False, delay_base=None,
+                                 evaluation={}, solvency_all_ok=False)
     return verified
 
 
@@ -780,8 +787,10 @@ def _verify_arm(grid_u, grid_n, strategy_fn, pdict, arm, screens, *, mode, eval_
 def _check_family(family, mode, eval_mode):
     if not isinstance(family, str) or not family.strip():
         raise ValueError("Expected a nonempty hypothesis family")
+    family = registry.discovery_family(family)
     if family != registry.MNQ_FAMILY and (mode != "standalone" or eval_mode != "same"):
         raise ValueError("An incumbent descendant cannot claim an independent trial family")
+    return family
 
 
 def _validate_design(design: dict, module) -> None:
@@ -896,9 +905,11 @@ def _scout(grids, strategy_fn, param_grid, *, mode, eval_mode, nq_grid):
             "B": _SCOUT_B, "min_gain": _SCOUT_GAIN, "selection_family": sorted(param_grid),
             "causality": probes[arm], "zero_cross_account_hedging": arm not in opposing,
         }
+        adjusted = {label: {str(L): base[label]["romano_wolf_base"].get(L, {}).get(arm) for L in stats.BLOCKS}
+                    for label in _FEEDS}
         if arm in opposing:
             scout["promote_to_full"] = False
-            results[arm] = dict(scout=scout, failure="failed_hedging")
+            results[arm] = dict(scout=scout, failure="failed_hedging", romano_wolf_base=adjusted)
             continue
         feeds = {label: base[label]["arms"][arm] for label in _FEEDS}
         scout.update(nq=_nq_durability(nq_grid, strategy_fn, params), feeds=feeds,
@@ -908,10 +919,7 @@ def _scout(grids, strategy_fn, param_grid, *, mode, eval_mode, nq_grid):
         results[arm] = {
             "scout": scout, "failure": failure,
             "chronological_delta": {label: feeds[label]["chronological_delta"] for label in _FEEDS},
-            "romano_wolf_base": {
-                label: {str(L): base[label]["romano_wolf_base"][L][arm] for L in stats.BLOCKS}
-                for label in _FEEDS
-            },
+            "romano_wolf_base": adjusted,
             "clock_shift": {key: {label: clock[label]["arms"][arm]["chronological_delta"] for label in _FEEDS}
                             for key, clock in clocks.items()},
         }
@@ -922,11 +930,14 @@ def _scout(grids, strategy_fn, param_grid, *, mode, eval_mode, nq_grid):
 def scout_pass1(grid_u, grid_n, strategy_fn, param_grid, *, pack_dir, mode="standalone", eval_mode="same",
                 hypothesis_family=registry.MNQ_FAMILY, nq_grid=None):
     """Register the entire tested grid before any callbacks. Promotion only permits full screening."""
-    _check_family(hypothesis_family, mode, eval_mode)
+    hypothesis_family = _check_family(hypothesis_family, mode, eval_mode)
     pack = Path(pack_dir)
     worker = os.environ.get("HARNESS_WORKER_PACK")
     if worker and pack.resolve() != (data.ROOT / "packs" / worker).resolve():
         raise PermissionError("Use the assigned worker pack for the trial ledger")
+    if (worker and hypothesis_family != registry.MNQ_FAMILY
+            and hypothesis_family != registry.normalize_family(os.environ.get("HARNESS_MECHANISM_FAMILY"))):
+        raise ValueError("Independent trial family must match its standalone claim")
     with context.development_only(pass1_only=True):
         grids = tuple(_bounded_grid(g, data.PASS1_CUTOFF[0]) for g in (grid_u, grid_n))
         if (nq_grid is None and os.environ.get("HARNESS_DEV_TRAIN") == "1"
@@ -989,11 +1000,14 @@ def _full_pass1(result, arm):
             for name, blocks in feed["arms"][arm].items():
                 for block, cell in blocks.items():
                     cells.append(row(label, name, block, seed, cell))
-    for label in _FEEDS:
-        ordinary = result["delay_base"]["feeds"][label]["arms"]["cand"]["base"][21]
-        for name, cell in (("delay_base", ordinary), ("delay_symmetric", result["delay_symmetric"].get(label))):
-            if cell is not None:
-                delays.append(dict(row(label, name, 21, _SEEDS[0], cell), passed=_cell_ok(cell, name)))
+    if result["delay_base"] is None:
+        delays = None
+    else:
+        for label in _FEEDS:
+            ordinary = result["delay_base"]["feeds"][label]["arms"]["cand"]["base"][21]
+            for name, cell in (("delay_base", ordinary), ("delay_symmetric", result["delay_symmetric"].get(label))):
+                if cell is not None:
+                    delays.append(dict(row(label, name, 21, _SEEDS[0], cell), passed=_cell_ok(cell, name)))
     return dict(cells=cells, **pass1_summary(cells), delay=delays, romano_wolf_base=adjustment,
                 evaluation=result["evaluation"], solvent=result["solvency_all_ok"])
 
@@ -1043,7 +1057,7 @@ def near_miss_autopsy(pack_dir, metrics):
                  else "futures drawdown clustered losses position sizing")
         arms[arm] = {
             "failed_cells": failed, "historical_count": len(full["cells"]), "base_count": 12,
-            "delay": full["delay"], "delay_count": len(full["delay"]),
+            "failure": entry["failure"], "delay": full["delay"], "delay_count": len(full["delay"] or []),
             "evaluation": {k: _evaluation_summary(full["evaluation"].get(k)) for k in _FEEDS},
             "clock_shift": entry["clock_shift"], "plateau": entry["neighbors"],
             "paper_query": f'python3 -B scripts/query_papers_ro.py --db "$HARNESS_STATE/inputs/academic_pre2022.db" '
@@ -1058,9 +1072,8 @@ def near_miss_autopsy(pack_dir, metrics):
     return arms
 
 
-@_host_screen
-def screen_pass1_chronological(grid_u, grid_n, strategy_fn, param_grid, *, mode, eval_mode,
-                               verify_promotions=False, nq_grid=None) -> dict:
+def _screen_pass1_chronological(grid_u, grid_n, strategy_fn, param_grid, *, mode, eval_mode,
+                                verify_promotions=False, nq_grid=None) -> dict:
     """Assess perturbations only on first-pass bars. No perturbed design opens validation."""
     with context.development_only(pass1_only=True):
         grids = tuple(_bounded_grid(g, data.PASS1_CUTOFF[0]) for g in (grid_u, grid_n))
@@ -1073,17 +1086,23 @@ def screen_pass1_chronological(grid_u, grid_n, strategy_fn, param_grid, *, mode,
                                     B=_B, cutoff=data.PASS1_CUTOFF[0], full_arms=promoted, opposing=opposing)
         for arm, params in param_grid.items():
             entry = results[arm]
-            if arm in opposing:
+            if arm in opposing and arm not in verified:
                 entry.update(full=None, failure="failed_hedging")
                 continue
             if verify_promotions and arm not in promoted:
                 entry["full"] = None
                 continue
+            if verify_promotions:
+                entry["full"] = _full_pass1(verified[arm], arm)
             neighbors = stats.dev_plateau_neighbors(params)
-            nearby = _screen_dev_train(
-                *grids, strategy_fn, neighbors, mode=mode, eval_mode=eval_mode, pass1_only=True,
-                split="2020-2021", blocks=(), chronological=True,
-            )["feeds"] if neighbors else {}
+            try:
+                nearby = _screen_dev_train(
+                    *grids, strategy_fn, neighbors, mode=mode, eval_mode=eval_mode, pass1_only=True,
+                    split="2020-2021", blocks=(), chronological=True,
+                )["feeds"] if neighbors else {}
+            except fleet_sim.OpposingExposureError:
+                entry.update(neighbors=None, failure="failed_hedging")
+                continue
             entry["neighbors"] = [
                 {"perturbation": key, "params": settings, "feeds": {
                     label: {"window": list(nearby[label]["window"]),
@@ -1092,17 +1111,21 @@ def screen_pass1_chronological(grid_u, grid_n, strategy_fn, param_grid, *, mode,
                     for label in _FEEDS
                 }} for key, settings in neighbors.items()
             ]
-            if verify_promotions:
-                entry["full"] = _full_pass1(verified[arm], arm)
+            if arm in opposing:
+                entry["failure"] = "failed_hedging"
+            elif verify_promotions:
                 entry["failure"] = _full_failure(entry["full"], entry, params)
         return results
 
 
+screen_pass1_chronological = _host_screen(_screen_pass1_chronological)
+
+
 def _first_pass(module, grid, digest, inputs):
     nq = context.load_pre2019_nq_grid() if context._PRE2019_FILE in inputs.get("context", {}) else None
-    results = screen_pass1_chronological(*_train_grids(), module.generate_events, grid,
-                                         mode=module.MODE, eval_mode=module.EVAL_MODE,
-                                         verify_promotions=True, nq_grid=nq)
+    results = _screen_pass1_chronological(*_train_grids(), module.generate_events, grid,
+                                          mode=module.MODE, eval_mode=module.EVAL_MODE,
+                                          verify_promotions=True, nq_grid=nq)
     for arm, metrics in results.items():
         metrics["inputs"] = inputs
         metrics["design"] = stats.dev_plateau_design(
@@ -1117,7 +1140,8 @@ def _pass1_ok(metrics, params) -> bool:
         return all(math.isfinite(row[label]) and row[label] > 0 for label in _FEEDS)
 
     return (
-        ("full" not in metrics or metrics["full"] is not None and metrics["failure"] is None)
+        metrics.get("failure") != "failed_hedging"
+        and ("full" not in metrics or metrics["full"] is not None and metrics["failure"] is None)
         and gains(metrics["chronological_delta"])
         and all(gains(metrics["clock_shift"][str(shift)]) for shift in (-1, 1))
         and stats.dev_plateau_ok(params, metrics["neighbors"], require_positive_stock=True)
@@ -1152,7 +1176,7 @@ def _trial_batch(pack, params, dataset_id, revision, *, family=registry.MNQ_FAMI
                 if arm not in params or registry.params_digest(row["params"]) != registry.params_digest(params[arm]):
                     raise ValueError("Pass 1 must include every attempted arm and its exact parameters")
     ledger = stats.TrialLedger(pack / "ledger/trials.jsonl")
-    prior = registry.PRIOR_MNQ_TRIALS if family == registry.MNQ_FAMILY else {}
+    prior = registry.PRIOR_MNQ_TRIALS if registry.discovery_family(family) == registry.MNQ_FAMILY else {}
     genesis = ledger.seed_prior_trials(prior_trials=prior)
     registry.check_prior_trials(family, genesis["n_trials"])
     trials = {}
@@ -1187,7 +1211,7 @@ def _screen_request(pack: Path) -> None:
     with context.development_only(pass1_only=True):
         inputs, dataset_id = _verified_inputs()
         grid = request["param_grid"]
-        family = request["settings"].get("hypothesis_family", registry.MNQ_FAMILY)
+        family = registry.discovery_family(request["settings"].get("hypothesis_family", registry.MNQ_FAMILY))
         with _trial_batch(pack, grid, dataset_id, optimizer.resolve_code_version(), family=family) as outcomes:
             module = private_exam.load_strategy_bytes(pack, digest)
             _validate_design(request, module)

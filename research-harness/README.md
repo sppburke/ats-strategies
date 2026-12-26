@@ -141,7 +141,7 @@ Start with these:
 
 Use the [native execution contract](PLAYBOOK.md#native-execution-and-account-roles) in `strategy.py`. Composite packs can export `modify_native_events` beside `generate_events`. Native rows keep their raw risk, yardstick sizing, next-open exits and sleeve-specific costs. The fixed `MAX_FILLS_PER_DAY` and `FILL_SLEEVES` settings apply to actual fills on each challenger account. Every Phase 1 replay must establish zero opposing minutes across active accounts, even when evaluation and funded accounts share signals.
 
-The optional `EVAL_RISK_SCALE_BPS` replaces the event scale for challenger evaluations only, before integer sizing. Omission preserves both books. Keep the same frozen setting through all replays, including measured pricing on simultaneous fleet quantities. All fleet kernels cache compiled code privately under each worker's `$WORKER_BUILD/numba`. The cache key includes harness source, Python and Numba versions and thread count. Reopening the same pack with the same key permits reuse. Changing an imported simulator or the runtime selects a different directory.
+The optional `EVAL_RISK_SCALE_BPS` replaces the event scale for challenger evaluations only, before integer sizing. Omission preserves both books. Keep the same frozen setting through all replays, including measured pricing on simultaneous fleet quantities. Worker caches stay private under `$WORKER_BUILD/numba`. General runs use `$HARNESS_STATE/.cache/numba`. Both select a subdirectory by harness source, firm configuration, Python and Numba versions and thread count.
 
 `research_lab.role_attribution_report` compares stock and challenger in all four combinations for diagnosis only. Reports include all 23 fleet means, resolved pass rate, passes per slot-year, ruin on either side of first approval, bank settlements, paired chronological starts and rolling dispersion. A six-entry, 512 MiB cache shares pricing across seeds and keeps independent copies of paired cash. The [synthetic promotion test](tests/test_private_exam.py) exercises the full single-arm path with local generated feeds and costs. Run `bash scripts/ci_local.sh --scope harness` from the repository root.
 
@@ -190,7 +190,9 @@ Keep statistical verdicts separate from evidence coverage. Only `FULL_DUAL_FEED`
 
 Run these commands on the host from `research-harness/` with an explicit external `HARNESS_STATE`. Keep all output private. The review can change how the next group of ideas is generated. It cannot change any data cutoff, statistical test, solvency limit, execution rule or promotion gate.
 
-Claimed workers use `scout_pass1` in the assigned pack. Host replay owns full verification and publishes all qualifying autopsies together. Retries preserve the strategy digest, role, execution settings and complete tested grid. A confirmed opposing trade disqualifies its arm. Unverifiable exposure stops scoring. Independent designs with a zero-prior genesis are research-only under the current Phase 1 registered-study rules. Check ancestry before spending an exam.
+Claimed workers use `scout_pass1` in the assigned pack. Host replay owns full verification and publishes all qualifying autopsies together. Retries preserve the strategy digest, role, execution settings and complete tested grid. A confirmed opposing trade disqualifies its arm. Keep every available paired base series in the joint correction and all 84 completed historical cells for autopsies even if delay or plateau checks fail. Unverifiable exposure stops scoring.
+
+Verified independent standalone designs retain their zero-prior discovery ledger. The pinned receipt binds their discovery family. Every registered Phase 1 study still spends the `mnq_incumbent` study number and records at least 113,231 prior trials from the phase registry.
 
 ### Activate and allocate
 
@@ -221,14 +223,14 @@ HARNESS_AGENT_CONCURRENCY=2 scripts/sandbox.sh --mode=agent --phase phase1 \
     done'
 ```
 
-Stop if the probe fails. Explicitly unscored probes appear in overall accounting and stay out of decision groups and allocation. Check the default and alternate state roots in quick, build, both development passes and ordinary sweeps. The lead's `--private-exam` sweep retains its authorized access. Keep the scorecard out of deployment cost validation, worker prompts, priors, signals and reports.
+Stop if the probe fails. Explicitly unscored probes appear in overall accounting and stay out of decision groups and allocation. Check the default and alternate state roots in quick, build, both development passes and ordinary sweeps. The host tracks private roots in the owner-only file `${XDG_STATE_HOME:-$HOME/.local/state}/ats-harness/private_state_roots`. Keep this location consistent when changing `HARNESS_STATE`. The lead's `--private-exam` sweep exposes only the active private registry. Keep the scorecard out of deployment cost validation, worker prompts, priors, signals and reports.
 
 Use `PYTHONPATH=src python3 -B -m harness.phase1_frontier allocate --slots 2` before a wave. Respect the two-agent limit across all slots and nested agents. Exclude permanently closed families and apply the following host restrictions before ranking.
 
 | Restriction | Required action |
 |---|---|
 | At least 12 completed designs in a family with zero Pass 1 survivors and zero near misses | Supply `--unlock-cooled --changed-premise "$PREMISE"` citing a newly staged feature, component or execution capability. |
-| At least two distinct finalized exam failures and no passes in a family | Keep `META_OVERFIT_FROZEN` private. Use `--unlock-frozen "$DIGEST"` only after verifying a fresh structural autopsy at `$HARNESS_STATE/inputs/phase1_reopen/<sha256>.json` with the normalized `mechanism_family` and nonempty `structural_autopsy` and `evidence` strings. Each digest is single-use. |
+| At least two distinct finalized exam failures and no passes in a family | Keep `META_OVERFIT_FROZEN` private. Use `--unlock-frozen "$DIGEST"` only after verifying a fresh structural autopsy at `$HARNESS_STATE/registry/private_exam/phase1_reopen/<sha256>.json` with the normalized `mechanism_family` and nonempty `structural_autopsy` and `evidence` strings. The adjacent `.used` file links the single use to its claim. |
 | Five or more instances of one eligible operational or Pass 1 failure in the rolling 20-completion window | The claim lock blocks new launches for each unresolved `FORCED_MUTATION_REQUIRED`. Record the concrete change and its evidence before retrying. |
 
 The unlocks are distinct. Neither opens a permanent closure or waives the independent overlap proof. Recurring failures include wasted attempts and discovery failures in NQ durability, clock stability, base gain, chronology, base or stress ruin, delay, plateau or opposing exposure. Record each `FORCED_MUTATION_DISPOSED` with the requirement's entry hash and an evidence reference. Choose `preflight_guard`, `pass1_prior_rule`, `shared_harness_unlock` or `targeted_paper_query`. Never derive these changes from validation or exam results.

@@ -20,6 +20,7 @@ import tempfile
 import numpy as np
 
 from . import data, registry, stats
+from .registry import normalize_family as _key
 
 _GENESIS = "0" * 64
 _MINIMUM = {f"{series}{i:02d}" for series, n in (("S", 46), ("F", 14)) for i in range(1, n + 1)}
@@ -185,12 +186,6 @@ def _f02(path: Path) -> list[str]:
             raise ValueError(f"Broken F02 provenance chain at row {i}")
         heads.append(digest)
     return heads
-
-
-def _key(value: str) -> str:
-    if not isinstance(value, str):
-        raise ValueError("Expected a mechanism name")
-    return registry.normalize_mechanism_key(re.sub(r"[-_]+", " ", value))
 
 
 def _historical(pack: Path) -> tuple[dict, list[str]]:
@@ -373,8 +368,9 @@ def _history(rows):
             key = row["attempt_id"]
             if attempts.get(key, {}).get("event") == event:
                 raise _AdmissionRefusal(47, "Duplicate attempt")
-            attempts[key] = {**row, "dispatch_seq": row.get("dispatch_seq", attempts.get(key, row)["seq"]),
-                             "unscored": attempts.get(key, {}).get("unscored", False)}
+            origin = attempts.get(key, row)
+            attempts[key] = {**row, "dispatch_seq": row.get("dispatch_seq", origin["seq"]),
+                             "unscored": origin.get("unscored", False)}
         elif event == "CLAIM":
             claim = row["claim_id"]
             designs[claim] = dict(
@@ -475,7 +471,8 @@ def dispose_mutation(requirement: str, action: str, evidence: str) -> None:
 
 def record_attempt(pack_dir, attempt_id, exit_code, wall_seconds, *, token_count=None, failure_code=None,
                    mechanism=None, params=None, pipeline_version=_VERSION, mechanism_family=None,
-                   idea_source="orthogonal_exploration", design_id=None, validation=False, dispatch_index=None):
+                   idea_source="orthogonal_exploration", design_id=None, validation=False, dispatch_index=None,
+                   unscored=False):
     """Launcher EXIT receipt. Claim identity always wins over mutable caller defaults."""
     if (not attempt_id or failure_code is not None and failure_code not in _WASTE
             or wall_seconds is not None and (type(wall_seconds) not in (int, float)
@@ -497,6 +494,7 @@ def record_attempt(pack_dir, attempt_id, exit_code, wall_seconds, *, token_count
                             mechanism_family=claim.get("mechanism_family", claim["mechanism"]),
                             idea_source=claim.get("idea_source"), design_id=claim.get("design_id", claim["claim_id"]))
             validation = not matches or matches[0]["event"] == "CONSUMED"
+            unscored = claim.get("unscored", False)
         else:
             try:
                 identity = _identity(name, mechanism or name, params, pipeline_version, mechanism_family,
@@ -515,7 +513,7 @@ def record_attempt(pack_dir, attempt_id, exit_code, wall_seconds, *, token_count
         dispatch = (max(0.5, dispatch_index - 0.5) if dispatch_index is not None else
                     matches[0]["seq"] if matches else len(rows))
         append(event="ATTEMPT", attempt_id=attempt_id, dispatch_pack=name, exit_code=exit_code,
-               dispatch_seq=dispatch,
+               dispatch_seq=dispatch, unscored=unscored,
                failure_code=failure_code, wall_seconds=None if wall_seconds is None else float(wall_seconds),
                token_count=token_count, validation=validation, **identity)
         _mutations(rows, append)
@@ -604,13 +602,19 @@ def _admit_family(rows, append, family, keys, unlock_cooled, changed_premise, un
     if state == "META_OVERFIT_FROZEN":
         if unlock_cooled or changed_premise or not re.fullmatch("[0-9a-f]{64}", unlock_frozen or ""):
             raise _AdmissionRefusal(49, "META_OVERFIT_FROZEN requires a structural autopsy")
-        raw = _read(_state() / "inputs/phase1_reopen" / f"{unlock_frozen}.json")
-        artifact = json.loads(raw)
-        if (hashlib.sha256(raw).hexdigest() != unlock_frozen or artifact.get("mechanism_family") != family
+        path = _state() / "registry/private_exam/phase1_reopen" / f"{unlock_frozen}.json"
+        try:
+            raw = _read(path)
+            artifact = json.loads(raw)
+        except (OSError, ValueError):
+            raise _AdmissionRefusal(49, "Missing or invalid structural autopsy") from None
+        if (hashlib.sha256(raw).hexdigest() != unlock_frozen or not isinstance(artifact, dict)
+                or artifact.get("mechanism_family") != family
                 or not all(isinstance(artifact.get(k), str) and artifact[k].strip()
                            for k in ("structural_autopsy", "evidence"))
-                or any(r.get("premise_sha256") == unlock_frozen for r in rows)):
+                or path.with_suffix(".used").exists()):
             raise _AdmissionRefusal(49, "Invalid or reused structural autopsy")
+        return path
     elif state == "COOLED":
         if not unlock_cooled or not (changed_premise or "").strip() or unlock_frozen:
             raise _AdmissionRefusal(49, "COOLED requires --unlock-cooled and a changed premise")
@@ -659,6 +663,11 @@ def _verdict(current, previous):
     return "REVERT_RECOMMENDED"
 
 
+def _follows_design(attempt):
+    # Governance refusals are unsuccessful dispatches even though they are not wasted compute.
+    return not attempt.get("exit_code") and not attempt["failure_code"]
+
+
 def _scorecard(rows):
     designs, attempts = _history(rows)
     _attribute_exams(designs)
@@ -675,7 +684,7 @@ def _scorecard(rows):
             if attempt["pipeline_version"] != version:
                 continue
             index = bisect_right(endings, attempt["dispatch_seq"])
-            if not attempt["failure_code"]:
+            if _follows_design(attempt):
                 index = assigned.get(attempt["design_id"], index)
             buckets[index].append(attempt)
         baseline = previous
@@ -693,8 +702,8 @@ def _scorecard(rows):
         lower = done[end - _COHORT - 1]["completed"] if end > _COHORT else 0
         upper = window[-1]["completed"]
         ids = {d["design_id"] for d in window}
-        sample = [a for a in scored if (lower < a["dispatch_seq"] <= upper if a["failure_code"]
-                                        else a["design_id"] in ids)]
+        sample = [a for a in scored if (a["design_id"] in ids if _follows_design(a)
+                                        else lower < a["dispatch_seq"] <= upper)]
         rolling.append(dict(through=end, failures=dict(_failures(done[:end], sample, until=upper)),
                             **_metrics(window, sample)))
     return dict(schema="research-yield/v1", frontier_head=rows[-1]["entry_hash"] if rows else _GENESIS,
@@ -709,6 +718,7 @@ def _private_dir():
     folder = _state() / "registry/private_exam"
     if folder.is_symlink():
         raise ValueError("Invalid private registry")
+    registry.record_private_state_root(_state())
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     return folder
 
@@ -745,15 +755,20 @@ def retrospective(packs: Path = data.ROOT / "packs"):
     """Read one outstanding group of twenty. No strategy code or later reports are opened."""
     folder = _private_dir()
     card_path = folder / "RESEARCH_YIELD_SCORECARD.json"
-    with _frontier()._locked() as (rows, _):
-        card = json.loads(_read(card_path))
-        if not rows or card["frontier_head"] != rows[-1]["entry_hash"]:
-            raise ValueError("Refresh the research yield scorecard first")
-        for window in card["rolling"]:
-            end = window["through"]
-            path = folder / f"RETROSPECTIVE_{end:06d}.json"
-            if end % _COHORT or path.exists():
-                continue
+    with (folder / "retrospective.lock").open("a+") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        with _frontier()._locked() as (rows, _):
+            snapshot = _read(card_path)
+            card = json.loads(snapshot)
+            if not rows or card["frontier_head"] != rows[-1]["entry_hash"]:
+                raise ValueError("Refresh the research yield scorecard first")
+            for window in card["rolling"]:
+                end = window["through"]
+                path = folder / f"RETROSPECTIVE_{end:06d}.json"
+                if end % _COHORT == 0 and not path.exists():
+                    break
+            else:
+                return None
             summaries = {}
             for d in card["designs"][end - _COHORT:end]:
                 if d.get("autopsy_sha256"):
@@ -761,22 +776,21 @@ def retrospective(packs: Path = data.ROOT / "packs"):
                     if hashlib.sha256(raw).hexdigest() != d["autopsy_sha256"]:
                         raise ValueError("Changed near-miss evidence")
                     summaries[d["design_id"]] = json.loads(raw)["arms"]
-            db = _state() / "inputs/academic_pre2022.db"
-            digest = _sha(db)
-            if _read(db.with_suffix(".db.sha256")).decode().strip() != f"{digest}  {db.name}":
-                raise ValueError("Unverified literature snapshot")
-            failures = window["failures"]
-            cause = min(failures, key=lambda k: (-failures[k], k)) if failures else None
-            topic = (cause or "research validation").replace("_", " ")
-            query = [sys.executable, "-B", str(data.ROOT / "scripts/query_papers_ro.py"), "--db", str(db),
-                     "query", "--query", f"futures slippage {topic}", "--top-k", "8", "--json"]
-            citations = json.loads(subprocess.check_output(query, timeout=30))
-            review = dict(through=end, scorecard_sha256=_sha(card_path), frontier_head=card["frontier_head"],
-                          dominant_failure=cause, counts=failures, autopsies=summaries, database_sha256=digest,
-                          literature=citations)
-            _publish(path, json.dumps(review, allow_nan=False, sort_keys=True) + "\n")
-            return review
-    return None
+        db = _state() / "inputs/academic_pre2022.db"
+        digest = _sha(db)
+        if _read(db.with_suffix(".db.sha256")).decode().strip() != f"{digest}  {db.name}":
+            raise ValueError("Unverified literature snapshot")
+        failures = window["failures"]
+        cause = min(failures, key=lambda k: (-failures[k], k)) if failures else None
+        topic = (cause or "research validation").replace("_", " ")
+        query = [sys.executable, "-B", str(data.ROOT / "scripts/query_papers_ro.py"), "--db", str(db),
+                 "query", "--query", f"futures slippage {topic}", "--top-k", "8", "--json"]
+        citations = json.loads(subprocess.check_output(query, timeout=30))
+        review = dict(through=end, scorecard_sha256=hashlib.sha256(snapshot).hexdigest(),
+                      frontier_head=card["frontier_head"], dominant_failure=cause, counts=failures,
+                      autopsies=summaries, database_sha256=digest, literature=citations)
+        _publish(path, json.dumps(review, allow_nan=False, sort_keys=True) + "\n")
+        return review
 
 
 def check_rollback(packs, supported_execution_keys):
@@ -848,7 +862,7 @@ def claim(pack_dir: str | Path, mechanism: str, params: dict, *, unscored: bool 
         inventory = _inventory(rows)
         if not inventory:
             raise ValueError("Seed the verified frontier before claiming work")
-        _admit_family(rows, append, family, keys, unlock_cooled, changed_premise, unlock_frozen)
+        autopsy = _admit_family(rows, append, family, keys, unlock_cooled, changed_premise, unlock_frozen)
         if attempt_id and any(r.get("attempt_id") == attempt_id for r in rows):
             raise _AdmissionRefusal(47, "Duplicate attempt")
         if any(r["event"] == "CLAIM" and r.get("design_id") == identity["design_id"] for r in rows):
@@ -871,10 +885,13 @@ def claim(pack_dir: str | Path, mechanism: str, params: dict, *, unscored: bool 
         _check_reopening(params.get("reopen_sha256"), design, overlaps)
         start = clean_discovery_snapshot(pack)
         claim_id = registry.params_digest([pack.name, design, rows[-1]["entry_hash"]])
+        if autopsy:
+            registry.record_private_state_root(_state())
+            _publish(autopsy.with_suffix(".used"), claim_id + "\n")
         append(event="CLAIM", pack=pack.name, claim_id=claim_id, ledger=start, unscored=unscored,
                pass1_data=data_digest, reopen_sha256=params.get("reopen_sha256"), **design, **identity,
                attempt_id=attempt_id, library_components=sorted(set(component)),
-               changed_premise=changed_premise, premise_sha256=unlock_frozen)
+               changed_premise=changed_premise)
         return claim_id
 
 
@@ -977,6 +994,7 @@ def screen(pack_dir: str | Path) -> str:
     family = settings.get("hypothesis_family", registry.MNQ_FAMILY)
     if not isinstance(family, str) or not family.strip():
         raise ValueError("Invalid hypothesis family")
+    family = registry.discovery_family(family)
     arms, grid = request["arms"], request["param_grid"]
     if (request["mode"] not in ("standalone", "composite") or request["eval_mode"] not in lucid_bridge.VALID_EVAL_MODES
             or not isinstance(grid, dict) or not 1 <= len(grid) <= 4
@@ -997,7 +1015,7 @@ def screen(pack_dir: str | Path) -> str:
         if len(arms) == 3 and len(original["components"]) < 2:
             raise ValueError("Three frozen arms require multiple distinct components")
         if family != registry.MNQ_FAMILY and (request["mode"] != "standalone" or request["eval_mode"] != "same"
-                                               or _key(family) != original.get("mechanism_family")):
+                                               or family != original.get("mechanism_family")):
             raise ValueError("Independent trial family must match its standalone claim")
         registry.check_prior_trials(family, last["ledger"]["prior_trials"])
         for row in trials:
@@ -1139,8 +1157,8 @@ def main(argv=None) -> None:
             sub.add_argument("--pipeline-version", default=_VERSION)
             sub.add_argument("--idea-source", default="orthogonal_exploration")
             sub.add_argument("--design-id")
-        if name == "claim":
             sub.add_argument("--unscored", action="store_true")
+        if name == "claim":
             sub.add_argument("--component", action="append", default=[])
             sub.add_argument("--unlock-cooled", action="store_true")
             sub.add_argument("--changed-premise")

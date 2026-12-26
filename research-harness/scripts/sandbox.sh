@@ -74,6 +74,8 @@ PASS1_ONLY=0
 FROZEN=0
 SCREEN=0
 CLAIM_ARGS=()
+CLAIM_MECHANISM=""
+CLAIM_FAMILY=""
 ATTEMPT_ARGS=()
 PRIVATE_EXAM=0
 DEPLOYMENT_VALIDATION=0
@@ -128,6 +130,8 @@ while [[ $# -gt 0 ]]; do
             ;;
         --mechanism|--params-json|--pipeline-version|--mechanism-family|--idea-source|--design-id|--component|--changed-premise|--unlock-frozen)
             [[ $# -ge 2 && -n "$2" && "$2" != --* ]] || { echo "ERROR: $1 requires a value" >&2; exit 2; }
+            [[ "$1" == --mechanism ]] && CLAIM_MECHANISM="$2"
+            [[ "$1" == --mechanism-family ]] && CLAIM_FAMILY="$2"
             CLAIM_ARGS+=("$1" "$2")
             shift 2
             ;;
@@ -289,12 +293,13 @@ if [[ -n "$WORKER_PACK" ]]; then
     mkdir -p "$WORKER_BUILD/tmp" "$WORKER_BUILD/dotnet" "$STATE/.locks"
     TMP_BIND="$WORKER_BUILD/tmp"
     DOTNET_HOME_BIND="$WORKER_BUILD/dotnet"
+    NUMBA_ROOT="$WORKER_BUILD/numba"
 else
-    mkdir -p "$STATE/.build/tmp" "$STATE/.build/dotnet" "$STATE/.build/workers" "$STATE/.cache/numba" "$STATE/.locks"
+    mkdir -p "$STATE/.build/tmp" "$STATE/.build/dotnet" "$STATE/.build/workers" "$STATE/.locks"
     chmod 700 "$STATE/.build/workers"
     TMP_BIND="$STATE/.build/tmp"
     DOTNET_HOME_BIND="$STATE/.build/dotnet"
-    NUMBA_BIND="$STATE/.cache/numba"
+    NUMBA_ROOT="$STATE/.cache/numba"
 fi
 
 # Validate and check measured disk & memory headroom for --mode=sweep (shared by pre-admission & supervisor).
@@ -605,6 +610,18 @@ _hide_directory() {
 # A file mask alone would expose the next atomic publication. Hide the directories
 # even before the first receipt, then bind only this operation's permitted inputs.
 STATE_ROOTS=("$STATE" "$DEFAULT_STATE" "$WS")
+PRIVATE_ROOTS="${XDG_STATE_HOME:-$REAL_HOME/.local/state}/ats-harness/private_state_roots"
+if (( PRIVATE_EXAM )); then
+    # The registry of roots is itself masked inside the exam sandbox.
+    PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B -c \
+        'from harness import data, registry; registry.record_private_state_root(data.STATE_ROOT)' </dev/null
+fi
+if [[ -f "$PRIVATE_ROOTS" ]]; then
+    while IFS= read -r root; do
+        [[ "$root" == /* && -d "$root" ]] && STATE_ROOTS+=("$root")
+    done < "$PRIVATE_ROOTS"
+    _hide_directory "${PRIVATE_ROOTS%/*}"
+fi
 for path in "${PUBLICATION_DIRS[@]}"; do
     case "${path%/}" in
         */inputs|*/deployment)
@@ -680,12 +697,12 @@ if (( DEV_TRAIN )) || [[ "$MODE" == quick || ( "$MODE" == sweep && "$PRIVATE_EXA
 fi
 
 HARNESS_REVISION=""
-if (( FROZEN || SCREEN || PRIVATE_EXAM || DEPLOYMENT_VALIDATION )) || \
+if (( PRIVATE_EXAM || DEPLOYMENT_VALIDATION )) || \
     [[ -n "$RESERVE_SPEC" && "$PHASE" == phase1 && -f "$PACK_DIR/DEV_ADMISSION_RECEIPT.json" ]]; then
     # Pack outputs change between passes. Pin the harness revision independently.
     HARNESS_REVISION=$(PYTHONPATH="$WS/src" python3 -B -c \
         'from harness import studies; print(studies.code_version(harness_only=True))' </dev/null) || exit 45
-    if (( FROZEN || SCREEN || PRIVATE_EXAM )); then CODE_VERSION="$HARNESS_REVISION"; fi
+    if (( PRIVATE_EXAM )); then CODE_VERSION="$HARNESS_REVISION"; fi
     if (( DEPLOYMENT_VALIDATION )); then
         CODE_VERSION=$(PYTHONPATH="$WS/src" python3 -B -c \
             'from harness import studies; print(studies.code_version())' </dev/null) || exit 45
@@ -747,10 +764,9 @@ if (( FROZEN || PRIVATE_EXAM )); then
     PHASE_BINDS+=(--ro-bind "$FRONTIER" "$FRONTIER")
 fi
 
-if [[ -n "$WORKER_PACK" ]]; then
-    # Numba's per-function cache does not track changes to imported simulator dependencies.
-    NUMBA_THREADS="${NUMBA_NUM_THREADS:-${AGENT_NUMBA_THREADS:-4}}"
-    CACHE_KEY=$(python3 -B -P - "$WS" "$NUMBA_THREADS" <<'PY'
+# Numba's per-function cache does not track changes to imported simulator dependencies.
+_numba_cache_key() {
+    python3 -B -P - "$WS" "$NUMBA_THREADS" <<'PY'
 import hashlib, importlib.metadata, platform, sys
 from pathlib import Path
 
@@ -763,10 +779,19 @@ for field in (platform.python_version(), importlib.metadata.version("numba"), sy
     digest.update(field.encode() + b"\0")
 print(digest.hexdigest())
 PY
-    )
-    NUMBA_BIND="$WORKER_BUILD/numba/$CACHE_KEY"
-    [[ "$(realpath -m -- "$NUMBA_BIND")" == "$NUMBA_BIND" ]] || { echo "ERROR: symlinked worker cache" >&2; exit 2; }
+}
+
+NUMBA_THREADS=4
+if [[ -n "$WORKER_PACK" ]]; then
+    NUMBA_THREADS="${NUMBA_NUM_THREADS:-${AGENT_NUMBA_THREADS:-4}}"
+fi
+if (( ! DEPLOYMENT_VALIDATION )); then
+    NUMBA_BIND="$NUMBA_ROOT/$(_numba_cache_key)"
+    [[ "$(realpath -m -- "$NUMBA_BIND")" == "$NUMBA_BIND" ]] || { echo "ERROR: symlinked Numba cache" >&2; exit 2; }
     mkdir -p -m 700 "$NUMBA_BIND"
+fi
+
+if [[ -n "$WORKER_PACK" ]]; then
     # Positive allowlist confinement over /mnt/data, $REAL_HOME, and custom credential roots.
     REAL_HOME_CANON=$(realpath -e "$REAL_HOME" 2>/dev/null || printf '%s' "$REAL_HOME")
     BWRAP_ARGS=(
@@ -1022,8 +1047,6 @@ PY
         HARNESS_STATE="$STATE"
         HARNESS_PHASE="$PHASE"
         HARNESS_WORKER_PACK="$WORKER_PACK"
-        HARNESS_CODE_VERSION="$CODE_VERSION"
-        HARNESS_REVISION="$HARNESS_REVISION"
         HARNESS_STUDY_S="${HARNESS_STUDY_S:-}"
         HARNESS_RESERVATION_ID="${HARNESS_RESERVATION_ID:-}"
         ACADEMIC_PAPERS_DB="$ACAD_DB"
@@ -1043,6 +1066,9 @@ PY
         NUMBA_CACHE_DIR="$NUMBA_BIND"
         TMPDIR="$TMP_BIND"
     )
+    if (( ! DEV_TRAIN )); then
+        CLEAN_ENV+=(HARNESS_CODE_VERSION="$CODE_VERSION" HARNESS_REVISION="$HARNESS_REVISION")
+    fi
     if [[ "$MODE" == "agent" ]]; then
         CLEAN_ENV+=(
             CLAUDE_CODE_DISABLE_AUTO_MEMORY=1
@@ -1071,7 +1097,7 @@ PY
                 "${AGENT_SCOPE[@]}" env PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" HARNESS_PASS1_ONLY="$PASS1_ONLY" \
                     HARNESS_CODE_VERSION="$CODE_VERSION" OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
                     NUMBA_NUM_THREADS="$AGENT_NUMBA_THREADS" python3 -B -P - "$@" <<'PY'
-import os, sys, time
+import os, subprocess, sys, time
 from pathlib import Path
 from harness import phase1_frontier, registry
 
@@ -1079,6 +1105,16 @@ try:
     if sys.argv[1] in ("claim", "screen", "consume"):
         # Enumerate mounts in the same host process that verifies hashes, bounds and finite inputs.
         from harness.datasets import train_data_paths
+        if "--unscored" in sys.argv:
+            print()
+        else:
+            from harness import studies
+            try:
+                os.environ["HARNESS_CODE_VERSION"] = studies.code_version(harness_only=True)
+            except (OSError, subprocess.CalledProcessError, ValueError) as exc:
+                print(exc, file=sys.stderr)
+                raise SystemExit(45)
+            print(os.environ["HARNESS_CODE_VERSION"])
         registry.Phase1Registry().init()
         for phase in registry.PHASE_CONFIGS:
             reg = registry.Phase1Registry(phase=phase)
@@ -1107,11 +1143,15 @@ PY
                 AGENT_CWD="$WS"
                 CLEAN_ENV+=(PYTHONSAFEPATH=1 PATH=/usr/local/bin:/usr/bin:/bin
                     HARNESS_FROZEN_VALIDATION_MANIFEST="$PACK_DIR/FREEZE_TRANSITION.json")
+            else
+                CLEAN_ENV+=(HARNESS_MECHANISM_FAMILY="${CLAIM_FAMILY:-$CLAIM_MECHANISM}")
             fi
             PENDING_SIG=0
             trap 'PENDING_SIG=130' INT
             trap 'PENDING_SIG=143' TERM
             ADMISSION=$(trap '' INT TERM; _frontier "$ACTION" "$PACK_DIR" "${CLAIM_ARGS[@]}" "${ATTEMPT_ARGS[@]}")
+            CODE_VERSION="${ADMISSION%%$'\n'*}"
+            ADMISSION="${ADMISSION#*$'\n'}"
             CLAIM_ID="${ADMISSION##*$'\n'}"
             _finish_dispatch() {
                 local rc="$1"
@@ -1130,6 +1170,7 @@ PY
                 (set -o noclobber; : > "$RECEIPT")
             fi
             CLEAN_ENV+=(HARNESS_DEV_TRAIN=1 HARNESS_PASS1_ONLY="$PASS1_ONLY"
+                HARNESS_CODE_VERSION="$CODE_VERSION" HARNESS_REVISION="$CODE_VERSION"
                 HARNESS_CLAIM_ID="$CLAIM_ID" PYTHONPATH="$WS/src")
         fi
         AGENT_CMD=("${AGENT_SCOPE[@]}" bwrap "${BWRAP_ARGS[@]}" "${QUARANTINE_MASKS[@]}" "${RESOURCE_MASKS[@]}"
@@ -1434,7 +1475,7 @@ GEN_ENV+=(
     HARNESS_PHASE="$PHASE"
     HARNESS_CODE_VERSION="$CODE_VERSION"
     PYTHONDONTWRITEBYTECODE=1
-    NUMBA_NUM_THREADS=4
+    NUMBA_NUM_THREADS="$NUMBA_THREADS"
     OMP_NUM_THREADS=1
     OPENBLAS_NUM_THREADS=1
     DOTNET_ROOT="$REAL_HOME/.dotnet-sdk"

@@ -351,6 +351,7 @@ def examination_outcomes() -> dict[str, dict]:
 def _locked_exam_ledger():
     _require_private_exam()
     ledger_path = default_exam_ledger_path()
+    registry.record_private_state_root(ledger_path.parents[2])
     ledger_path.parent.mkdir(parents=True, exist_ok=True)
     with ledger_path.with_suffix(".lock").open("a+") as lock:
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)

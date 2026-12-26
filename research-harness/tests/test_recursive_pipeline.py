@@ -1,6 +1,7 @@
 """Synthetic evidence only. Run HostFlow with PHASE1_HOST_TEST=1 on the sandbox host."""
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -9,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from threading import Event
 import time
 from types import SimpleNamespace
 import unittest
@@ -66,7 +68,7 @@ def _full_metrics(gains, excess, *, base=0):
 class AccountingTests(unittest.TestCase):
     def setUp(self):
         self.state = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        self.enterContext(patch.dict(os.environ, HARNESS_STATE=str(self.state)))
+        self.enterContext(patch.dict(os.environ, HARNESS_STATE=str(self.state), XDG_STATE_HOME=str(self.state / "xdg")))
         self.enterContext(patch.object(data, "STATE_ROOT", self.state))
         self.phase = registry.Phase1Registry()
         self.phase.init()
@@ -147,6 +149,40 @@ class AccountingTests(unittest.TestCase):
         self.assertIsNone(phase1_frontier.retrospective())
         self.assertEqual(len(list(directory.glob("RETROSPECTIVE_*.json"))), 5)
 
+    def test_retrospective_query_allows_preflight_and_pins_original_scorecard(self):
+        from test_papers import stage_synthetic_papers
+
+        self._cohort("a", 2)
+        stage_synthetic_papers(self.state / "papers", self.state / "inputs")
+        head = phase1_frontier.yield_scorecard()["frontier_head"]
+        card_path = self.state / "registry/private_exam/RESEARCH_YIELD_SCORECARD.json"
+        digest = phase1_frontier._sha(card_path)
+        started, release = Event(), Event()
+        query = subprocess.check_output
+
+        def slow_query(*args, **kwargs):
+            started.set()
+            release.wait(5)
+            return query(*args, **kwargs)
+
+        with patch.object(subprocess, "check_output", slow_query), ThreadPoolExecutor(1) as pool:
+            review = pool.submit(phase1_frontier.retrospective)
+            try:
+                self.assertTrue(started.wait(5))
+                start = time.monotonic()
+                with self.assertRaisesRegex(ValueError, "Design already claimed"):
+                    phase1_frontier.claim(self.state / "duplicate", "fresh", dict(components=["new"], inputs=["close"]),
+                                          design_id="a_1")
+                phase1_frontier.record_attempt("duplicate", "duplicate", 47, 1., design_id="a_1")
+                self.assertLess(time.monotonic() - start, 2.)
+                self.assertNotEqual(phase1_frontier.yield_scorecard()["frontier_head"], head)
+                self.assertFalse(review.done())
+            finally:
+                release.set()
+            report = review.result()
+        self.assertEqual((report["frontier_head"], report["scorecard_sha256"]), (head, digest))
+        self.assertIsNone(phase1_frontier.retrospective())
+
     def test_batch_only_reproduction_aborts_pending_duplicate_identity_and_tamper(self):
         for name in ("winner", "loser", "pending", "aborted", "ungraded", "alias"):
             self._design(name, "exam", admitted=True)
@@ -213,13 +249,36 @@ class AccountingTests(unittest.TestCase):
             claim("miss", unlock_cooled=True, changed_premise="new data")
         raw = json.dumps(dict(mechanism_family="miss", structural_autopsy="late entries", evidence="timing report")).encode()
         digest = hashlib.sha256(raw).hexdigest()
-        artifact = self.state / "inputs/phase1_reopen" / f"{digest}.json"
+        artifact = self.state / "registry/private_exam/phase1_reopen" / f"{digest}.json"
         artifact.parent.mkdir(parents=True)
-        artifact.write_bytes(raw+b" ")
-        with self.assertRaisesRegex(ValueError, "structural autopsy"):
-            claim("miss", unlock_frozen=digest)
+        for invalid in (None, b"{", raw + b" "):
+            if invalid is not None:
+                artifact.write_bytes(invalid)
+            with self.assertRaisesRegex(ValueError, "structural autopsy") as refused:
+                claim("miss", unlock_frozen=digest)
+            self.assertEqual(refused.exception.code, 49)
         artifact.write_bytes(raw)
-        self.assertTrue(claim("miss", unlock_frozen=digest))
+        with patch.dict(os.environ, HARNESS_PASS1_ONLY="1"):
+            claim_id = claim("miss", unlock_frozen=digest)
+        self.assertEqual(artifact.with_suffix(".used").read_text().strip(), claim_id)
+        with self.assertRaisesRegex(ValueError, "reused structural autopsy"):
+            claim("miss", unlock_frozen=digest)
+        shared = self.chain.path.read_text()
+        for marker in (digest, "premise_sha256", "META_OVERFIT_FROZEN", "structural_autopsy", "late entries"):
+            self.assertNotIn(marker, shared)
+
+    def test_private_writes_register_resolved_roots_once(self):
+        roots = self.state / "xdg/ats-harness/private_state_roots"
+        alias = self.state / "alias"
+        alias.symlink_to(self.state, target_is_directory=True)
+        with patch.dict(os.environ, HARNESS_STATE=str(alias)):
+            phase1_frontier.yield_scorecard()
+        phase1_frontier.yield_scorecard()
+        other = self.state / "another"
+        with patch.dict(os.environ, HARNESS_STATE=str(other), HARNESS_PRIVATE_EXAM="1"):
+            private_exam.freeze_exam_batch({"fixture": "b" * 64})
+        self.assertEqual(roots.read_text().splitlines(), [str(self.state.resolve()), str(other.resolve())])
+        self.assertEqual(roots.stat().st_mode & 0o777, 0o600)
 
     def test_lock_disposition_recurrence_and_non_discovery_exclusions(self):
         for i in range(5):
@@ -260,6 +319,32 @@ class AccountingTests(unittest.TestCase):
         previous, current = phase1_frontier.yield_scorecard()["cohorts"]
         self.assertEqual(previous["wasted_attempts"], {"duplicate_claim": 1})
         self.assertEqual(current["wasted_attempts"], {"blocked_missing_spec": 1})
+
+    def test_governance_refusal_stays_in_dispatch_cohort_after_retry_succeeds(self):
+        self._cohort("a", 2)
+        for i in range(19):
+            name = f"b_{i}"
+            self._design(name, "b", version="b", admitted=i < 3)
+            if i < 2:
+                _discovery(name)
+        phase1_frontier.record_attempt("retry", "refused", 49, None, pipeline_version="b", design_id="retry")
+        self._design("last", "b", version="b")
+        self._design("retry", "b", version="b")
+        card = phase1_frontier.yield_scorecard()
+        _, first, second = card["cohorts"]
+        self.assertEqual(first["verdict"], "INSUFFICIENT_EVIDENCE")
+        self.assertEqual(first["measured_wall_coverage"], 20/21)
+        self.assertEqual(first["wasted_attempts"], {})
+        self.assertEqual(second["attempts"], 1)
+        self.assertEqual(card["rolling"][-2]["measured_wall_coverage"], 20/21)
+
+    def test_unscored_refusal_before_claim_is_excluded_from_decisions(self):
+        phase1_frontier.main(["attempt", "test", "--attempt-id", "preflight", "--exit-code", "48",
+                              "--wall-seconds", "1", "--unscored"])
+        card = phase1_frontier.yield_scorecard()
+        self.assertTrue(card["attempts"][0]["unscored"])
+        self.assertEqual(card["totals"]["attempts"], 1)
+        self.assertEqual(card["cohorts"], [])
 
     def test_scale_request_and_rollback_guard(self):
         pack = _pack(self.state / "scale")
@@ -588,7 +673,9 @@ class ScoutTests(unittest.TestCase):
     def test_genesis_precedes_callbacks_and_interruptions_close_all_arms(self):
         params = {"a": {"stop": 40}, "b": {"stop": 60}}
         u, n = self._grids()
-        for family, prior in ((registry.MNQ_FAMILY, registry.PRIOR_MNQ_TRIALS), ("independent", {})):
+        for family, prior in ((registry.MNQ_FAMILY, registry.PRIOR_MNQ_TRIALS),
+                              ("MnQ-Incumbent", registry.PRIOR_MNQ_TRIALS),
+                              ("Incumbent-Native", registry.PRIOR_MNQ_TRIALS), ("independent", {})):
             with (self.subTest(family=family), tempfile.TemporaryDirectory() as td,
                   patch.dict(os.environ, HARNESS_CLAIM_ID="s", HARNESS_CODE_VERSION="f" * 40)):
                 pack = Path(td)
@@ -624,6 +711,10 @@ class ScoutTests(unittest.TestCase):
                     helper(None, None, None, {})
             with self.assertRaisesRegex(PermissionError, "assigned"):
                 research_lab.scout_pass1(None, None, None, {}, pack_dir="elsewhere")
+            with (patch.dict(os.environ, HARNESS_MECHANISM_FAMILY="MNQ-Incumbent"),
+                  self.assertRaisesRegex(ValueError, "match its standalone claim")):
+                research_lab.scout_pass1(None, None, None, {}, pack_dir=data.ROOT / "packs/assigned",
+                                         hypothesis_family="novel")
 
     def test_opposing_exposure_rejects_only_offending_arm_and_preserves_trial_identity(self):
         with (tempfile.TemporaryDirectory() as td,
@@ -695,6 +786,41 @@ class ScoutTests(unittest.TestCase):
         self.assertEqual(micro.call_args.args[1][:, 6].tolist(), [960])
 
 
+class PromptTests(unittest.TestCase):
+    def test_pass1_custom_prompt_sources(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        ws = root / "checkout"
+        scripts = ws / "scripts"
+        scripts.mkdir(parents=True)
+        launcher = shutil.copy2(data.ROOT / "scripts/run_phase1_worker.sh", scripts)
+        cmd = [launcher, "--slot", "1", "--pack", "fresh", "--pass1-only", "--dry-run",
+               "--mechanism", "fixture", "--params-json", '{"inputs":["close"],"components":["fixture"]}']
+
+        def launch(path):
+            return subprocess.run([*cmd, "--prompt-file", path], cwd=ws, text=True, capture_output=True, timeout=2)
+
+        (root / "alias.md").symlink_to(ws / "README.md")
+        for name in ("README.md", "../alias.md", "../research-harness/README.md", "packs/DEV_TRAIN_PRIORS.md",
+                     "study_report.md", "V1_DECISION_REPORT.md", "DEV_ADMISSION_RECEIPT.sha256",
+                     "DEV_REJECTED.json.bak", "REGISTRATION.md", "REGISTRATION.sha256",
+                     "FREEZE_TRANSITION.json", "inputs/execution_physics.v2.json",
+                     "deployment/replay.md", "private_exam/results.json", "registry/phase1_frontier.jsonl",
+                     "packs/legacy/ledger/trials.jsonl", "studies/old/reports/nested/metrics.json"):
+            with self.subTest(path=name):
+                path = ws / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("restricted")
+                proc = launch(name)
+                self.assertEqual(proc.returncode, 48, proc.stderr)
+                self.assertIn("validation and private registry", proc.stderr)
+        self.assertFalse((ws / "packs/fresh").exists())
+        for path in (root / "custom prompt.md", ws / "PLAYBOOK.md", ws / "packs/DEV_TRAIN_PASS1_PRIORS.md"):
+            path.write_text("discovery instructions")
+            proc = launch(path)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("DRY_RUN STAGE1", proc.stdout)
+
+
 def exercise_worker_cache(test, ws, env):
     """Probe the real parallel kernel in separate, resource-capped worker processes."""
     probe = """
@@ -723,14 +849,24 @@ print(json.dumps([os.environ["NUMBA_CACHE_DIR"], sum(cache.cache_hits.values()),
         test.assertEqual(Path(path).parent, Path(env["HARNESS_STATE"]) / ".build/workers" / name / "numba")
         return Path(path), (hits, misses), output, wall
 
+    def check_sweep_cache(key):
+        cmd = [ws / "scripts/sandbox.sh", "--mode=sweep", "--allow-high-load", "--", "printenv", "NUMBA_CACHE_DIR"]
+        proc = subprocess.run(cmd, cwd=ws, env=env, capture_output=True, text=True, timeout=60)
+        test.assertEqual(proc.returncode, 0, proc.stderr)
+        path = Path(proc.stdout.strip())
+        test.assertEqual(path, Path(env["HARNESS_STATE"]) / ".cache/numba" / key)
+        test.assertTrue(path.is_dir())
+
     cold = run("cache_one")
     warm = run("cache_one")
     other = run("cache_two")
+    check_sweep_cache(cold[0].name)
     dependency = ws / "src/harness/sim_core.py"
     source = dependency.read_bytes()
     try:
         dependency.write_bytes(source + b"\n# synthetic dependency revision\n")
         changed = run("cache_one")
+        check_sweep_cache(changed[0].name)
     finally:
         dependency.write_bytes(source)
     firm = ws / "configs/firms/lucidpro_50k_dll_off.json"
@@ -752,7 +888,7 @@ print(json.dumps([os.environ["NUMBA_CACHE_DIR"], sum(cache.cache_hits.values()),
         test.assertEqual(run_result[2], warm[2])
 
 
-def exercise_launcher(test, root, ws, state, env):
+def exercise_launcher(test, root, ws, state, env, previous):
     """Make real host-side admissions and refusals against an isolated copy of the staged fixtures."""
     external = root / "publication"
     active = root / "alternate"
@@ -774,9 +910,11 @@ def exercise_launcher(test, root, ws, state, env):
     for path in map(Path, cards):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("synthetic private scorecard")
+    cards.extend(str(previous / "registry/private_exam" / f"RESEARCH_YIELD_SCORECARD.{ext}") for ext in ("json", "md"))
     masked = f"from pathlib import Path\nassert not any(Path(p).exists() for p in {cards!r})\n"
-    runner.write_text("#!/usr/bin/env python3\nfrom pathlib import Path\nimport sys\n"
+    runner.write_text("#!/usr/bin/env python3\nfrom pathlib import Path\nimport os, sys\n"
                       "Path('reports/runner_call').touch()\n" + masked +
+                      "assert not os.environ['HARNESS_CODE_VERSION'] and not os.environ['HARNESS_REVISION']\n"
                       "assert 'synthetic private scorecard' not in sys.stdin.read()\n"
                       "if Path.cwd().name == 'timed_out': sys.exit(124)\nprint('worker_ok')\n")
     runner.chmod(0o700)
@@ -794,13 +932,15 @@ def exercise_launcher(test, root, ws, state, env):
     def attempts(rows):
         return [r for r in rows if r["event"] == "ATTEMPT"]
 
-    def launch(name, *extra, error=None, **settings):
+    def launch(name, *extra, error=None, unscored=True, **settings):
         before = attempts(phase1_frontier._frontier()._rows())
         cmd = [launcher, "--phase", "phase1", "--slot", "1", "--dev-train", "--pass1-only",
-               "--runner", "claude", "--concurrency", "2", "--pack", name, "--unscored",
+               "--runner", "claude", "--concurrency", "2", "--pack", name,
                "--pipeline-version=v3_recursive", "--idea-source", "component_synthesis",
                "--mechanism-family", "launch", "--mechanism", name, "--component", "noise_band_events",
                "--params-json", json.dumps({"inputs": ["close"], "components": [name]}), *extra]
+        if unscored:
+            cmd.append("--unscored")
         start = time.monotonic()
         proc = subprocess.run(cmd, cwd=ws, env=dict(env, **settings), text=True, capture_output=True, timeout=60)
         elapsed = time.monotonic() - start
@@ -816,6 +956,7 @@ def exercise_launcher(test, root, ws, state, env):
         test.assertEqual(len(rows), len(before) + 1)
         last = rows[-1]
         test.assertEqual((last["dispatch_pack"], last["exit_code"]), (name, proc.returncode))
+        test.assertEqual(last["unscored"], unscored)
         test.assertGreater(last["wall_seconds"], 0.)
         test.assertLessEqual(last["wall_seconds"], elapsed)
         return last
@@ -826,7 +967,7 @@ def exercise_launcher(test, root, ws, state, env):
         meminfo.write_text("MemAvailable: 10485760 kB\n")
         launch("env_mem", error="< 12.00 GiB", HARNESS_AGENT_MIN_MEM_GIB="12")
         launch("disk", error="BLOCKED_DISK_HEADROOM", HARNESS_MIN_DISK_FREE_GIB="999999")
-        missing = launch("missing", "--component", "missing", error="Unknown Pass-1 component")
+        missing = launch("missing", "--component", "missing", unscored=False, error="Unknown Pass-1 component")
         test.assertEqual(missing["failure_code"], "blocked_missing_spec")
         for name, flag, value, error in (
             ("no_spec", "--params-json", "{}", "requires --mechanism"),
@@ -846,7 +987,8 @@ def exercise_launcher(test, root, ws, state, env):
         test.assertEqual(required["cause"], "blocked_infra")
         launch("unresolved", error="FORCED_MUTATION_REQUIRED")
         phase1_frontier.dispose_mutation(required["entry_hash"], "preflight_guard", "fixture manifest audit")
-        ok = launch("resumed", "--token-count", "120", "--min-mem-gib=10", HARNESS_AGENT_MIN_MEM_GIB="12")
+        ok = launch("resumed", "--token-count", "120", "--min-mem-gib=10", HARNESS_AGENT_MIN_MEM_GIB="12",
+                    HARNESS_CODE_VERSION="unverified\nnot-a-mount")
         test.assertEqual((ok["token_count"], ok["mechanism_family"], ok["idea_source"]),
                          (120, "launch", "component_synthesis"))
         duplicate = launch("duplicate", "--design-id", ok["design_id"], error="already claimed")
@@ -867,7 +1009,7 @@ class HostFlow(unittest.TestCase):
         fixture = Fixtures()
         root = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="recursive_", dir=data.ROOT)))
         ws, state = root / "checkout", root / "state"
-        self.enterContext(patch.dict(os.environ, HARNESS_STATE=str(state)))
+        self.enterContext(patch.dict(os.environ, HARNESS_STATE=str(state), XDG_STATE_HOME=str(root / "xdg")))
         self.enterContext(patch.object(data, "STATE_ROOT", state))
         u, n = make_synthetic_feeds(state / "data", native=True)
         fixture._stage_quotes(state / "data")
@@ -889,13 +1031,19 @@ class HostFlow(unittest.TestCase):
         sandbox = scripts / "sandbox.sh"
         sandbox.write_text(sandbox.read_text().replace(f'DEFAULT_STATE="{data._DEFAULT_STATE}"',
                                                       f'DEFAULT_STATE="{state}/synthetic_default"'))
+        revision = subprocess.check_output(["git", "-C", data.ROOT, "log", "-1", "--format=%H",
+                                            "--", "src", "configs", "scripts"], text=True).strip()
         git = root / "git"
-        git.write_text('#!/bin/sh\ncase "$3" in log|rev-parse) echo ' + "a"*40 + ';; status) ;; *) exit 2;; esac\n')
+        git.write_text(f'#!/bin/sh\ncase "$3" in log|rev-parse) echo {revision};; status) ;; *) exit 2;; esac\n')
         git.chmod(0o700)
         env = dict(os.environ, PATH=f"{root}:{scripts}:{os.environ['PATH']}", PYTHONPATH=str(ws / "src"),
                    HARNESS_AGENT_CONCURRENCY="2", ATS_TELEMETRY_ENV=str(root / "unused"),
                    OPENBLAS_NUM_THREADS="1", NUMBA_NUM_THREADS="4", CLAUDE_HOME=str(root / "empty_claude"))
-        exercise_launcher(self, root, ws, state, env)
+        # This prior custom root remains visible through the read-only root mount even in worker modes.
+        previous = Path(self.enterContext(tempfile.TemporaryDirectory(dir="/var/tmp")))
+        with patch.dict(os.environ, HARNESS_STATE=str(previous)):
+            phase1_frontier.yield_scorecard()
+        exercise_launcher(self, root, ws, state, env, previous)
 
         def run(*cmd):
             proc = subprocess.run(cmd, cwd=ws, env=env, text=True, capture_output=True, timeout=1200)
@@ -903,30 +1051,33 @@ class HostFlow(unittest.TestCase):
             return proc.stdout
 
         run(sys.executable, "-B", "-m", "harness.phase1_frontier", "scorecard")
-        strategy = NATIVE_STRATEGY + '''
+        strategy = NATIVE_STRATEGY + f'''
 EVAL_RISK_SCALE_BPS = 9000
 from pathlib import Path
 import os
 from harness import data
 if os.environ.get('HARNESS_PRIVATE_EXAM') != '1':
-    for root in (data.ROOT, data.STATE_ROOT, data.STATE_ROOT / "synthetic_default"):
+    for root in (data.ROOT, data.STATE_ROOT, data.STATE_ROOT / "synthetic_default", Path({str(previous)!r})):
         for ext in ("json", "md"):
             assert not (root / "registry/private_exam" / ("RESEARCH_YIELD_SCORECARD." + ext)).exists()
 '''
         pack = ws / "packs/scaled"
         runner = scripts / "claude"
         runner.write_text(f"""#!/usr/bin/env python3
-import json, os, sys
+import hashlib, json, os, sys
 from pathlib import Path
-from harness import registry, stats
+from harness import data, private_exam, research_lab
 assert 'Pass 1' in sys.stdin.read()
+assert not (data.ROOT / '.git').exists()
+assert os.environ['HARNESS_CODE_VERSION'] == os.environ['HARNESS_REVISION']
+assert os.environ['HARNESS_MECHANISM_FAMILY'] == 'scaled'
 Path('strategy.py').write_text({strategy!r})
-grid = {{"native": {{"target": 60}}}}
-ledger = stats.TrialLedger(Path('ledger/trials.jsonl'))
-ledger.seed_prior_trials(registry.PRIOR_MNQ_TRIALS)
-trial = ledger.preregister(os.environ['HARNESS_CLAIM_ID'], 'native', grid['native'], 'fixture', 'a'*40)
-ledger.complete(trial, {{}}, 'screen')
-request = dict(mode='composite', eval_mode='same', param_grid=grid, arms=['native'],
+mod = private_exam.load_strategy_bytes(Path.cwd(), hashlib.sha256(Path('strategy.py').read_bytes()).hexdigest())
+scout = research_lab.scout_pass1(data.load_unadj_train(), data.load_nt_backadj_train(), mod.generate_events,
+                                 mod.PARAM_GRID, pack_dir=Path.cwd(), mode=mod.MODE, eval_mode=mod.EVAL_MODE,
+                                 hypothesis_family='Incumbent-Native')
+assert scout['native']['scout']['promote_to_full']
+request = dict(mode=mod.MODE, eval_mode=mod.EVAL_MODE, param_grid=mod.PARAM_GRID, arms=['native'],
                kill_rule='all_dev_gates', settings=dict(eval_risk_scale_bps=9000))
 Path('reports/FREEZE.json').write_text(json.dumps(request))
 print('ready')
@@ -937,6 +1088,8 @@ print('ready')
         run(*launch, "--pass1-only", "--runner", "claude", "--mechanism", "scaled",
             "--params-json", '{"inputs":["close"],"components":["range"]}', "--idea-source", "academic_paper")
         transition = json.loads((pack / "FREEZE_TRANSITION.json").read_bytes())
+        self.assertEqual(phase1_frontier._ledger(pack)[1]["git_sha"], revision)
+        self.assertEqual(transition["revision"], revision)
         self.assertEqual(transition["settings"]["eval_risk_scale_bps"], 9000)
         run(*launch, "--validate-frozen")
         receipt = json.loads((pack / "DEV_ADMISSION_RECEIPT.json").read_bytes())

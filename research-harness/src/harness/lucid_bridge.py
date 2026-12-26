@@ -18,7 +18,7 @@ from typing import Any, Callable
 
 import numpy as np
 
-from . import stats, studies, tbbo
+from . import registry, stats, studies, tbbo
 from .data import RESEARCH, BarGrid, QuarantineError
 from .fleet_sim import (
     FLEET_COLUMNS,
@@ -1045,9 +1045,12 @@ def _locked_phase1_design(
         raise ValueError("Study differs from frozen development admission")
     rows = phase1_frontier._ledger(pack)
     frozen = receipt["ledger"]
-    if (phase1_frontier._snapshot(rows)["open"] or frozen["open"]
+    ledger = phase1_frontier._snapshot(rows)
+    if (ledger["open"] or frozen["open"]
             or phase1_frontier._snapshot(rows[:frozen["rows"]])["head"] != frozen["head"]):
         raise ValueError("Missing frozen development ledger or open trials")
+    family = registry.discovery_family(receipt.get("settings", {}).get("hypothesis_family", registry.MNQ_FAMILY))
+    registry.check_prior_trials(family, ledger["prior_trials"])
     if len(param_grid) == 1:
         stats.verify_dev_plateau_evidence(pack, receipt)
 
@@ -1064,6 +1067,10 @@ def _locked_phase1_design(
         bootstrap_stride=horizon if bootstrap_stride is None else bootstrap_stride, outlay_budget=outlay_budget,
         required_minutes=(1095, 1096, 1290, 1291),
     )
+    if family != registry.MNQ_FAMILY:
+        if mode != "standalone" or eval_mode != "same":
+            raise ValueError("Independent discovery requires a standalone strategy")
+        design["discovery_family"] = family
     design.update(
         cost_scenarios=deepcopy(SCENARIOS), warmup_end_date=warmup_end_date, pack_id=pack.name,
         registration_sha256=registration_sha256, receipt_sha256=receipt_sha256, exam_sha256=exam_sha256,
@@ -1528,8 +1535,10 @@ def run_phase1_lucid_study(
             eval_risk_scale_bps=eval_risk_scale_bps,
         )
         info = prop_bridge._verify_reservation(design, study_s, resolved_sha, ledger_path)
+        registry.check_prior_trials(registry.MNQ_FAMILY, info["prior_trials_total"])
         strategy_fn = _registered_strategy(pack, design)
         provenance = dict(design=design, reservation_id=host_res_id, params_hash=info["params_hash"],
+                          prior_trials_total=info["prior_trials_total"],
                           dataset_hashes=info["dataset_hashes"], quote_hashes=info.get("quote_hashes", {}),
                           pack_ledger_path_sha256=hashlib.sha256(info["pack_ledger_path"].encode()).hexdigest())
         grids = _registered_grids(design)
@@ -1633,13 +1642,12 @@ def run_phase1_lucid_study(
         raise ValueError("Refusing to register study containing private identifiers")
 
     ledger = stats.TrialLedger(path=ledger_path)
-    genesis = ledger.seed_prior_trials(prior_trials=PRIOR_MNQ_TRIALS if incumbent_descendant else {})
-    required_prior = sum(PRIOR_MNQ_TRIALS.values())
-    if incumbent_descendant and int(genesis.get("n_trials", 0)) < required_prior:
-        raise ValueError(
-            f"Existing ledger {ledger_path} has only {genesis.get('n_trials', 0)} prior trials; "
-            f"incumbent_descendant=True requires >= {required_prior}"
-        )
+    # Registered studies spend incumbent alpha even when the pinned discovery ledger started at zero.
+    family = (design or {}).get("discovery_family", registry.MNQ_FAMILY)
+    prior = PRIOR_MNQ_TRIALS if incumbent_descendant and family == registry.MNQ_FAMILY else {}
+    genesis = ledger.seed_prior_trials(prior_trials=prior)
+    if incumbent_descendant:
+        registry.check_prior_trials(family, genesis["n_trials"])
 
     trials: dict[str, str] = {}
     main_block = blocks[0]
@@ -1836,7 +1844,7 @@ def _write_phase1_report(result: dict[str, Any], path: Path) -> None:
         import json
 
         fields = ("design", "reservation_id", "params_hash", "dataset_hashes", "quote_hashes", "pack_ledger_path_sha256",
-                  "git_sha", "study_s", "alpha_s", "zero_cross_account_hedging", "primary_base")
+                  "git_sha", "study_s", "alpha_s", "prior_trials_total", "zero_cross_account_hedging", "primary_base")
         lines += [
             "", "## Registration and unrounded comparisons", "", "```json",
             json.dumps({k: result[k] for k in fields}, sort_keys=True, indent=2, allow_nan=False), "```",
