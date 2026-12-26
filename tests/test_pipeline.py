@@ -491,7 +491,11 @@ def test_the_mcp_reader_opens_forward_test_files(tmp_path):
     from ats.paths import Layout
     from ats.rag.mcp_server import _safe_path
 
+    (tmp_path / "AGENTS.md").write_text("# Contract\n", encoding="utf-8")
+    (tmp_path / "CLAUDE.md").symlink_to("AGENTS.md")
     layout = Layout(tmp_path)
     assert _safe_path(layout, "forwardtest/README.md") == (tmp_path / "forwardtest" / "README.md").resolve()
+    assert _safe_path(layout, "AGENTS.md") == (tmp_path / "AGENTS.md").resolve()
+    assert _safe_path(layout, "CLAUDE.md") == (tmp_path / "AGENTS.md").resolve()
     with pytest.raises(ValueError):
         _safe_path(layout, "../outside.md")

@@ -32,7 +32,7 @@
       "dev_train": ["2019-05-06", "2023-12-31"],
       "private_exam": ["2024-01-01", "2026-07-31"],
       "sealed_holdout_from": "2026-08-01",
-      "notes": "Layer-1 NinjaTrader 8 back-adjusted 1m futures bars (MNQ, NQ, MES, ES, Treasuries, Energy, Eurex). Extract cutoff-bounded slices via harness.data.extract_nt_backadj_dev / extract_instrument_dev."
+      "notes": "Layer-1 NinjaTrader 8 back-adjusted 1m futures bars (MNQ, NQ, MES, ES, Treasuries, Energy, Eurex). Raw files span post-cutoff dates; extract physically byte-bounded dev slices via harness.data.extract_instrument_dev (extract_nt_backadj_dev loads full parquet into pandas before filtering and is not byte-bounded)."
     },
     "futures_cme_1s": {
       "path": "/mnt/data/market-data/local/futures/cme-1s",

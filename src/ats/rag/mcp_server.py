@@ -23,7 +23,7 @@ MAX_READ_BYTES = 16 * 1024 * 1024
 TEXT_SUFFIXES = {".md", ".txt", ".cs", ".csv", ".tsv", ".json", ".xml", ".py", ".yml", ".yaml", ".toml", ".ini",
                  ".cfg", ".html", ".htm", ".js", ".ts", ".sql", ".log", ".pine", ".mq4", ".mq5", ".mqh", ".ps1",
                  ".bat", ".sh", ".config", ".xaml", ".template"}
-ALLOWED_TOP_LEVEL = ("content", "strategies", "downloads", "forwardtest", "data", "README.md", "CLAUDE.md")
+ALLOWED_TOP_LEVEL = ("content", "strategies", "downloads", "forwardtest", "data", "README.md", "AGENTS.md", "CLAUDE.md")
 
 INSTRUCTIONS = """Search tools over a local archive of the "Automated Trading Strategies" (ATS) Substack: \
 every post, reader comment and podcast transcript, plus the NinjaTrader strategy files (source code, \
