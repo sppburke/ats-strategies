@@ -256,10 +256,11 @@ if [[ -n "$PROMPT_FILE" ]]; then
     PROMPT_FILE=$(realpath -e -- "$PROMPT_FILE")
     # A pack's reports and ledger can include later passes even when discovery created them.
     case "$PROMPT_FILE" in
-        "$WS"/README.md|*/research-harness/README.md|*/DEV_TRAIN_PRIORS.md|\
-        */study_report.md|*/V1_DECISION_REPORT.md|*/ledger/trials.jsonl|*/reports/*|\
+        "$WS"/README.md|*/research-harness/README.md|*/DEV_TRAIN_PRIORS.md|*/HANDOFF_TO_LIVE_OPS.md|\
+        */study_report.md|*/V1_DECISION_REPORT.md|*/packs/*/RESULT.md|*/ledger/trials.jsonl|*/reports/*|\
         */DEV_ADMISSION_RECEIPT*|*/DEV_REJECTED*|*/REGISTRATION*|*/FREEZE_TRANSITION*|\
-        */execution_physics*|*/deployment/*|*/private_exam/*|*/registry/phase1_frontier.jsonl)
+        */execution_physics*|*/deployment/*|*/private_exam/*|*/registry/phase1_frontier.jsonl|\
+        */archive/*|*/fixtures/*)
             echo "ERROR: validation and private registry files cannot supply development prompts" >&2
             exit 48 ;;
     esac

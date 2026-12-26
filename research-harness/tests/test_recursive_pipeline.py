@@ -801,11 +801,13 @@ class PromptTests(unittest.TestCase):
 
         (root / "alias.md").symlink_to(ws / "README.md")
         for name in ("README.md", "../alias.md", "../research-harness/README.md", "packs/DEV_TRAIN_PRIORS.md",
+                     "packs/mnq_fast50k/HANDOFF_TO_LIVE_OPS.md", "packs/older/RESULT.md",
                      "study_report.md", "V1_DECISION_REPORT.md", "DEV_ADMISSION_RECEIPT.sha256",
                      "DEV_REJECTED.json.bak", "REGISTRATION.md", "REGISTRATION.sha256",
                      "FREEZE_TRANSITION.json", "inputs/execution_physics.v2.json",
                      "deployment/replay.md", "private_exam/results.json", "registry/phase1_frontier.jsonl",
-                     "packs/legacy/ledger/trials.jsonl", "studies/old/reports/nested/metrics.json"):
+                     "packs/legacy/ledger/trials.jsonl", "studies/old/reports/nested/metrics.json",
+                     "archive/post2023.json", "tests/fixtures/exam.json"):
             with self.subTest(path=name):
                 path = ws / name
                 path.parent.mkdir(parents=True, exist_ok=True)

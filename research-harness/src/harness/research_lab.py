@@ -663,19 +663,24 @@ def _verify_grid(grid_u, grid_n, strategy_fn, param_grid, *, mode, eval_mode, wa
         if (full_arms is not None and arm not in full_arms) or (opposing is not None and arm in opposing):
             continue
         try:
-            verified[arm] = _verify_arm(grid_u, grid_n, strategy_fn, dict(params), arm, screens, **settings)
+            verified[arm] = _verify_arm(
+                grid_u, grid_n, strategy_fn, dict(params), arm, screens,
+                allow_partial_exposure=opposing is not None, **settings,
+            )
+            if opposing is not None and not verified[arm]["zero_cross_account_hedging"]:
+                opposing.add(arm)
         except fleet_sim.OpposingExposureError:
             if opposing is None:
                 raise
             opposing.add(arm)
             # The historical matrix completed before these independent diagnostics.
             verified[arm] = dict(seeds=screens, zero_cross_account_hedging=False, delay_base=None,
-                                 evaluation={}, solvency_all_ok=False)
+                                 delay_symmetric={}, evaluation={}, solvency_all_ok=False)
     return verified
 
 
 def _verify_arm(grid_u, grid_n, strategy_fn, pdict, arm, screens, *, mode, eval_mode, warmup_end_date,
-                B, horizon, bootstrap_stride, split, cutoff):
+                B, horizon, bootstrap_stride, split, cutoff, allow_partial_exposure=False):
     inst = load_instrument("MNQ")
     causality = {
         "unadj": lucid_bridge.verify_causality_suite(grid_u, inst, strategy_fn, pdict),
@@ -683,24 +688,33 @@ def _verify_arm(grid_u, grid_n, strategy_fn, pdict, arm, screens, *, mode, eval_
     }
 
     seed = next(iter(screens))
-    delay_screen = _screen_dev_train(
-        grid_u, grid_n, strategy_fn, {"cand": pdict}, delay=True, cutoff=cutoff,
-        mode=mode, eval_mode=eval_mode, split=split, warmup_end_date=warmup_end_date,
-        scenarios=("base",), blocks=(21,), B=B, seed=seed,
-        horizon=horizon, bootstrap_stride=bootstrap_stride,
-    )
-    preserved_counts = {
-        label: feed["preserved_incumbent_entries"].get("cand", 0)
-        for label, feed in delay_screen["feeds"].items()
-    }
+    hedging_ok = True
+    delay_screen = None
+    preserved_counts = {label: 0 for label in _FEEDS}
+    try:
+        delay_screen = _screen_dev_train(
+            grid_u, grid_n, strategy_fn, {"cand": pdict}, delay=True, cutoff=cutoff,
+            mode=mode, eval_mode=eval_mode, split=split, warmup_end_date=warmup_end_date,
+            scenarios=("base",), blocks=(21,), B=B, seed=seed,
+            horizon=horizon, bootstrap_stride=bootstrap_stride,
+        )
+        preserved_counts = {
+            label: feed["preserved_incumbent_entries"].get("cand", 0)
+            for label, feed in delay_screen["feeds"].items()
+        }
+    except fleet_sim.OpposingExposureError:
+        if not allow_partial_exposure:
+            raise
+        hedging_ok = False
     ruin_violations: list[dict[str, Any]] = []
 
     def check_ruin(s, feed, scenario, block, cell):
         if not cell["ruin_ok"]:
             ruin_violations.append({"seed": s, "feed": feed, "scenario": scenario, "L": block, **cell})
 
-    for label, feed in delay_screen["feeds"].items():
-        check_ruin(seed, label, "delay_base", 21, feed["arms"]["cand"]["base"][21])
+    if delay_screen is not None:
+        for label, feed in delay_screen["feeds"].items():
+            check_ruin(seed, label, "delay_base", 21, feed["arms"]["cand"]["base"][21])
     for s, screen in screens.items():
         for label, feed in screen["feeds"].items():
             for scenario, per_L in feed["arms"][arm].items():
@@ -731,29 +745,41 @@ def _verify_arm(grid_u, grid_n, strategy_fn, pdict, arm, screens, *, mode, eval_
             sessions = lucid_bridge._chronological_paths(grid, *DEV_SPLITS["2020-2021"], max_starts=1)
             if len(sessions):
                 evaluation[label] = fleet_sim.evaluation_diagnostics(sessions[0], A, *challenger)
-        if preserved_counts[label] > 0:
+        if delay_screen is not None and preserved_counts[label] > 0:
             window = delay_screen["feeds"][label]["window"]
             base = _get_baseline(grid, window, warmup_end_date, ("base",), (21,), B, seed, horizon, bootstrap_stride)
             yrs = base["years_by_L"][21]
             inc_del, c_del, _ = price_pair(*(private_exam.shift_tape_entry_delay(t, len(grid.days))
                                              for t in (incumbent, tape)))
-            i_del_cash, i_del_row = lucid_bridge._simulate_fleet_matrix(yrs, A, *inc_del)
-            c_del_cash, c_del_row = lucid_bridge._simulate_fleet_matrix(yrs, A, *c_del)
-            delay_symmetric[label] = {
-                "preserved_incumbent_entries": preserved_counts[label],
-                **_comparison(c_del_cash, c_del_row, i_del_cash, i_del_row, "delay_symmetric"),
-            }
-            check_ruin(seed, label, "delay_symmetric", 21, delay_symmetric[label])
+            try:
+                i_del_cash, i_del_row = lucid_bridge._simulate_fleet_matrix(yrs, A, *inc_del)
+                c_del_cash, c_del_row = lucid_bridge._simulate_fleet_matrix(yrs, A, *c_del)
+            except fleet_sim.OpposingExposureError:
+                if not allow_partial_exposure:
+                    raise
+                hedging_ok = False
+            else:
+                delay_symmetric[label] = {
+                    "preserved_incumbent_entries": preserved_counts[label],
+                    **_comparison(c_del_cash, c_del_row, i_del_cash, i_del_row, "delay_symmetric"),
+                }
+                check_ruin(seed, label, "delay_symmetric", 21, delay_symmetric[label])
         priced = _one_micro_from_tape(grid, inst, candidate)
         inc = _one_micro_from_tape(grid, inst, stock)
         inc_series = inc["daily_trades"] > 0, inc["daily_r"]
         annual[label] = {}
         for year in sorted({date[:4] for date in grid.dates if date >= "2020-01-01"}):
             start, end = year + "-01-01", year + "-12-31"
-            cash = private_exam._chronological_cash(grid, A, *challenger, start, end, max_starts=1)
+            try:
+                cash = private_exam._chronological_cash(grid, A, *challenger, start, end, max_starts=1)
+            except fleet_sim.OpposingExposureError:
+                if not allow_partial_exposure:
+                    raise
+                hedging_ok = False
+                cash = float("nan")
             micro = _summarize_one_micro(grid, priced, start, end, inc_series)
             annual[label][year] = {
-                "cash": cash, "survived": cash > 0, **{
+                "cash": cash if math.isfinite(cash) else None, "survived": bool(math.isfinite(cash) and cash > 0), **{
                     key: micro[key] if math.isfinite(micro[key]) else None
                     for key in ("trades", "mean_r", "profit_factor", "max_dd_r", "active_day_overlap_with_incumbent",
                                 "daily_r_corr_with_incumbent")
@@ -765,13 +791,18 @@ def _verify_arm(grid_u, grid_n, strategy_fn, pdict, arm, screens, *, mode, eval_
             if s_d > cutoff:
                 continue
             e_d = min(e_d, cutoff)
-            halves_out[label][h_name] = lucid_bridge._paired_chronological(
-                grid, A, challenger, stock, s_d, e_d, rolling=True,
-            )
+            try:
+                halves_out[label][h_name] = lucid_bridge._paired_chronological(
+                    grid, A, challenger, stock, s_d, e_d, rolling=True,
+                )
+            except fleet_sim.OpposingExposureError:
+                if not allow_partial_exposure:
+                    raise
+                hedging_ok = False
 
     return {
         "causality": causality,
-        "zero_cross_account_hedging": True,
+        "zero_cross_account_hedging": hedging_ok,
         "delay_base": delay_screen,
         "delay_symmetric": delay_symmetric,
         "halves_21start": halves_out,
@@ -780,7 +811,7 @@ def _verify_arm(grid_u, grid_n, strategy_fn, pdict, arm, screens, *, mode, eval_
         "evaluation": evaluation,
         "seeds": screens,
         "ruin_violations": ruin_violations,
-        "solvency_all_ok": len(ruin_violations) == 0,
+        "solvency_all_ok": hedging_ok and len(ruin_violations) == 0,
     }
 
 

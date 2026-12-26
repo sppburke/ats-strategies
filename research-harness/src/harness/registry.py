@@ -149,20 +149,22 @@ def normalize_family(value: str) -> str:
     return normalize_mechanism_key(value.replace("-", " ").replace("_", " "))
 
 
+_FAMILY_SEPARATORS = str.maketrans("", "", " _-")
+
+
+def _compact_family_key(name: str) -> str:
+    return normalize_mechanism_key(name).translate(_FAMILY_SEPARATORS)
+
+
 def discovery_family(value: str) -> str:
     key = normalize_family(value)
-    return MNQ_FAMILY if key in (normalize_family(MNQ_FAMILY), "incumbent native") else key
+    return MNQ_FAMILY if _compact_family_key(key) in (_compact_family_key(MNQ_FAMILY), "incumbentnative") else key
 
 
 def _check_open_families(state: dict, names: Iterable[str | None]) -> None:
-    separators = str.maketrans("", "", " _-")
-
-    def key(name):
-        return normalize_mechanism_key(name).translate(separators)
-
-    requested = {key(name) for name in names if name}
+    requested = {_compact_family_key(name) for name in names if name}
     for family in state["closed_families"]:
-        if key(family) in requested:
+        if _compact_family_key(family) in requested:
             raise ValueError(f"Family {family!r} is permanently closed")
 
 

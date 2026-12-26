@@ -199,9 +199,85 @@ class ResearchLabTests(unittest.TestCase):
                                  ("nt", "track2_4tick", 63, 1042))
             self.assertIsNone(arms["delay"]["delay"])
             self.assertEqual(arms["delay"]["delay_count"], 0)
+            self.assertEqual(set(arms["delay"]["evaluation"]), {"unadj", "nt"})
+            self.assertIsNotNone(arms["delay"]["evaluation"]["unadj"])
+            self.assertIsNotNone(arms["delay"]["evaluation"]["nt"])
             self.assertTrue(arms["delay"]["plateau"])
             self.assertIsNone(arms["plateau"]["plateau"])
             self.assertEqual(arms["plateau"]["delay_count"], 2)
+
+    def test_late_symmetric_delay_exposure_preserves_delay_base_and_eval_diagnostics(self):
+        from test_private_exam import HOST_STRATEGY
+        from test_recursive_pipeline import ScoutTests
+
+        for alias in ("MNQIncumbent", "IncumbentNative", "mnq_incumbent", "Incumbent-Native"):
+            self.assertEqual(research_lab.registry.discovery_family(alias), research_lab.registry.MNQ_FAMILY)
+            with self.assertRaises(ValueError):
+                research_lab.registry.check_prior_trials(alias, 0)
+
+        grids = ScoutTests._grids()
+        params = {"sym": {"stop": 40}}
+        with tempfile.TemporaryDirectory() as td:
+            pack = Path(td)
+            (pack / "reports").mkdir()
+            (pack / "strategy.py").write_text(HOST_STRATEGY.replace('{"a": {"stop": 40}}', repr(params)))
+            strategy = research_lab.private_exam.load_strategy_bytes(
+                pack, hashlib.sha256((pack / "strategy.py").read_bytes()).hexdigest()
+            ).generate_events
+            screen = research_lab._screen_dev_train
+            sim_orig = lucid_bridge._simulate_fleet_matrix
+            sym_calls = {"n": 0}
+
+            def with_preserved(u, n, fn, grid, **kwargs):
+                res = screen(u, n, fn, grid, **kwargs)
+                if kwargs.get("delay"):
+                    for f in res["feeds"].values():
+                        f["preserved_incumbent_entries"]["cand"] = 1
+                elif kwargs.get("full_arms") and kwargs["seed"] == 1042:
+                    cell = res["feeds"]["nt"]["arms"]["sym"]["track2_4tick"][63]
+                    cell.update(p_ruin=1 / cell["paths"], cand_ruins=1, ruin_ok=False)
+                return res
+
+            def fail_cand_sym(*args, **kwargs):
+                sym_calls["n"] += 1
+                # Second call inside symmetric-delay loop is the candidate matrix; raise on first unadj symmetric candidate call.
+                if sym_calls["n"] == 3:
+                    raise fleet_sim.OpposingExposureError("late symmetric opposing")
+                return sim_orig(*args, **kwargs)
+
+            with (patch.object(research_lab, "_B", 16),
+                  patch.dict(os.environ, HARNESS_CLAIM_ID="late_sym", HARNESS_PASS1_ONLY="1",
+                             HARNESS_DEV_TRAIN="1", HARNESS_CODE_VERSION="f" * 40),
+                  patch.object(research_lab, "_screen_dev_train", with_preserved)):
+                opposing = set()
+                settings = dict(mode="standalone", eval_mode="same", warmup_end_date="2019-12-31",
+                                split="2020-2021", B=16, horizon=60, bootstrap_stride=21,
+                                cutoff=data.PASS1_CUTOFF[0])
+                screens = {
+                    int(s): with_preserved(*grids, strategy, params, scenarios=research_lab.MANDATORY_STRESSES,
+                                           seed=int(s), full_arms={"sym"}, opposing=opposing, **settings)
+                    for s in research_lab._SEEDS
+                }
+                delay_res = with_preserved(*grids, strategy, {"cand": params["sym"]}, delay=True,
+                                           scenarios=("base",), blocks=(21,), seed=research_lab._SEEDS[0], **settings)
+                with (patch.object(research_lab, "_screen_dev_train", return_value=delay_res),
+                      patch.object(lucid_bridge, "_simulate_fleet_matrix", side_effect=fail_cand_sym)):
+                    res = research_lab._verify_arm(*grids, strategy, dict(params["sym"]), "sym", screens,
+                                                   allow_partial_exposure=True, **settings)
+                self.assertFalse(res["zero_cross_account_hedging"])
+                self.assertFalse(res["solvency_all_ok"])
+                self.assertIsNotNone(res["delay_base"])
+                self.assertEqual(set(res["evaluation"]), {"unadj", "nt"})
+                full = research_lab._full_pass1(res, "sym")
+                self.assertGreaterEqual(len(full["delay"]), 2)
+                self.assertEqual(sum(1 for row in full["delay"] if row["scenario"] == "delay_base"), 2)
+                metrics = {"sym": {"full": full, "failure": "failed_hedging",
+                                   "clock_shift": {}, "neighbors": []}}
+                autopsy = research_lab.near_miss_autopsy(pack, metrics)["sym"]
+                self.assertEqual(autopsy["historical_count"], 84)
+                self.assertGreaterEqual(autopsy["delay_count"], 2)
+                self.assertIsNotNone(autopsy["evaluation"]["unadj"])
+                self.assertIsNotNone(autopsy["evaluation"]["nt"])
 
     def test_vbreak2_only_pass1_clock_shifts_preserve_open_and_native_advantage(self):
         grid = _vbreak2_grid()
