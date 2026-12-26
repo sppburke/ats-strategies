@@ -5038,6 +5038,62 @@ class DeploymentTests(SyntheticAuditHarness):
         event = schema.parse_wire(wire, dict(firm="lucid", bot="FastEval50K", alias="broker_sim-a"))
         self.assertEqual(event["slot"], "GEN_4")
 
+    @unittest.skipUnless(HAS_MODEL and HARNESS_DIR, "requires the model and research harness")
+    def test_missing_entry_on_booked_trade_stops_one_fill_candidate(self):
+        from harness import studies
+
+        pack = Path(self.env["ATS_RESEARCH_HARNESS_DIR"]) / "packs/fixture"
+        pack.mkdir(parents=True)
+        (pack / "strategy.py").write_text(
+            'MODE = "standalone"\nEVAL_MODE = "same"\nPARAM_GRID = {"base": {}}\nMAX_FILLS_PER_DAY = 1\n'
+            'def generate_events(grid, instrument, params):\n'
+            '    d = grid.dates.index("2026-12-29")\n'
+            '    return [[d, 945, 4, 1, 40, 60, 955], [d, 960, 4, 1, 40, 60, 990]]\n'
+        )
+        (pack / "REGISTRATION.md").write_text("One fill per day")
+        (pack / "DEV_ADMISSION_RECEIPT.json").write_text(json.dumps(dict(pack=pack.name, code_version="a" * 40)))
+        hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in pack.iterdir()}
+        manifest = "".join(f"{digest}  {name}\n" for name, digest in sorted(hashes.items()))
+        (pack / "REGISTRATION.sha256").write_text(manifest)
+        candidate = self.receipt(
+            "broker_sim", pack_id=pack.name, mode="standalone", eval_mode="same",
+            registration_sha256=hashlib.sha256(manifest.encode()).hexdigest(), strategy_sha256=hashes["strategy.py"],
+            execution_config=dict(modify_native_events=False, max_fills_per_day=1, fill_sleeves=[]),
+        )
+        day = "2026-12-29"
+        first = trade(day, "08:45:00", "08:50:00", "GEN_4", "LONG", 28080, 28070, 1, 40, 60,
+                      build="v48", holdSeconds=None)
+        second = trade(day, "09:00:00", "09:05:00", "GEN_4", "LONG", 28028, 28018, 1, 40, 60, build="v48")
+        log = self.snapshot(f"{first}\n{second}\n{day} 09:05:01.000 {CLEARED}\n", "broker_sim-a_FastEval50K.log")
+        self.ingest("--strategy-log", log, "--firm", "lucid", "--alias", "broker_sim-a",
+                    "--bot", "FastEval50K", "--trading-mode", "broker_sim")
+        with patch.object(studies, "_deployment_checkout"), patch.object(studies, "code_version", return_value="a" * 40):
+            doc = self.audit()
+            self.assertEqual(doc["unavailable_candidates"], [])
+            trades = doc["sessions"][0]["trades"]
+            earlier, later = [t for t in trades if t["slot"] == "GEN_4"]
+            self.assertEqual((earlier["settlement"], earlier["liveEntryTime"]), ("CONFIRMED", None))
+            self.assertNotIn("candidateEntry", later)
+            self.assertEqual(doc["summary"]["gate_d"]["broker_sim"]["qualified"], 0)
+            trades.remove(earlier)
+            drift_audit._candidate_entries(twin(), doc["sessions"], candidate)
+            self.assertEqual(drift_audit.summarize(doc["sessions"])["gate_d"]["broker_sim"]["qualified"], 1)
+
+    def test_submission_must_follow_decision_within_clock_bound(self):
+        candidate = self.receipt("broker_sim", pack_id="fixture", strategy_sha256="c" * 64,
+                                 mode="composite", eval_mode="same")
+        rows = self.signals(candidate, 30)
+        for row in rows:
+            expected = dict(bot=row["bot"], slot="VORB", side="SHORT", signalBar="09:00", fill=961,
+                            qty=1, stop=40, target=60, entryVsNextOpenTicks=1)
+            row["trades"][0].update(candidateEntry=expected, liveStopTicks=40, liveTargetTicks=60)
+        first = rows[0]["trades"][0]
+        first.update(submitToFillMs=1300, clockOffsetBoundMs=5, clockOffsetMinMs=-5, clockOffsetMaxMs=5)
+        self.assertEqual(self.profile(rows, candidate)["status"], "UNCALIBRATED")
+        for latency, bound, eligible in ((505.0, 5, True), (506, 5, False), (501, None, False), (500, -1, True)):
+            with self.subTest(latency=latency), patch.dict(first, submitToFillMs=latency, clockOffsetBoundMs=bound):
+                self.assertEqual(candidate.matches(rows[0], first), eligible)
+
     def test_partial_fill_cannot_bypass_requested_quantity_cap(self):
         rows = self.signals(self.sim, 30)
         last = rows[-1]["trades"][0]
@@ -5082,6 +5138,33 @@ class DeploymentTests(SyntheticAuditHarness):
         groups, _ = drift_audit._qualify_gate_d_signals(settled, trading_mode="broker_sim", deployment=deployment)
         self.assertEqual([group["quantity"] for group in groups], [6])
 
+    @unittest.skipUnless(HAS_MODEL, "backtest model not present")
+    def test_plain_fill_without_completion_blocks_synchronized_signal(self):
+        day = "2026-12-29"
+        deployment = self.receipt("broker_sim", max_units_per_slot=3)
+        (self.state / "pull_map.tsv").write_text(
+            "".join(f"lane\t{firm}\t{alias}\t{bot}\tbroker_sim\n" for firm, alias, bot, _ in deployment.sources)
+        )
+        plain = (first_trade("v48", cash=False).replace(DAY, day).replace("MaxMicros 1", "MaxMicros 3")
+                 .replace("qty 1", "qty 3").replace("short 1 micros", "short 3 micros")
+                 .replace("-200.00", "-600.00").replace("-202.00", "-606.00"))
+        wire = trade(day, "09:00:00.621", "09:49:08.559", "VORB", "SHORT", 28032, 28132, 3, 400, 500, build="v48")
+        for alias, completion in (("broker_sim-a", wire), ("broker_sim-b", "")):
+            log = self.snapshot(plain + f"{completion}\n{day} 11:20:00.000 {CLEARED}\n", f"{alias}_FastEval50K.log")
+            self.assertEqual(drift_audit.read_log(log, "lucid", alias)["trades"][0]["qtyFilled"], 3)
+            result = self.ingest("--strategy-log", log, "--firm", "lucid", "--alias", alias,
+                                 "--bot", "FastEval50K", "--trading-mode", "broker_sim")
+            self.assertEqual(result["rejected"], 0)
+        doc = self.audit()
+        self.assertEqual([t["status"] for s in doc["sessions"] for t in s["trades"] if t["slot"] == "VORB"],
+                         ["MATCHED", "MISSED_UNEXPLAINED"])
+        groups, excluded = drift_audit._qualify_gate_d_signals(doc, trading_mode="broker_sim", deployment=deployment)
+        self.assertEqual((len(groups), excluded["incomplete_group"]), (0, 1))
+        # A rolling snapshot can retain the fill after its session header has rotated away.
+        log.write_text(plain[plain.index(f"{day} 09:00:00.141"):])
+        groups, excluded = drift_audit._qualify_gate_d_signals(self.audit(), trading_mode="broker_sim", deployment=deployment)
+        self.assertEqual((len(groups), excluded["incomplete_group"]), (0, 1))
+
     def test_unresolved_sibling_withholds_entire_signal(self):
         deployment = self.receipt("broker_sim", max_units_per_slot=3)
         rows = self.signals(deployment, 30, qty=3)
@@ -5090,6 +5173,7 @@ class DeploymentTests(SyntheticAuditHarness):
             {"settlement": "UNSETTLED"}, {"settlement": "UNPROVEN"}, {"liveQtyRequested": None},
             {"build": "v47"}, {"tradingMode": None}, {"deploymentId": None}, {"qtyMatch": False},
             {"status": "PENDING_LIVE_LOG", "tradingMode": None}, {"status": "PENDING", "signalBar": None},
+            {"status": "MISSED_BLOCKED", "source": "live_log", "signalBar": None, "tradingMode": None},
         ):
             with self.subTest(changes=changes), patch.dict(siblings[-1]["trades"][0], changes):
                 data = siblings + rows
@@ -5210,15 +5294,75 @@ class DeploymentTests(SyntheticAuditHarness):
         calendar.parent.mkdir(parents=True)
         calendar.write_text(json.dumps({"full_holidays": ["2026-12-25"],
                                         "early_closes": {"2026-04-03": 915, "2026-12-24": 1155}}))
-        bars = dict(last_complete_session="2026-12-23", through="2026-12-24T12:15")
+        bars = dict(last_complete_session="2026-12-24", through="2026-12-24T12:15")
         for day in range(24, 28):
             today = date(2026, 12, day)
             self.assertEqual(drift_audit._current_bar_session(bars, today), date(2026, 12, 24))
             self.assertIsNone(drift_audit._current_bar_session(dict(bars, through="2026-12-24T12:14"), today))
         self.assertIsNone(drift_audit._current_bar_session(bars, date(2026, 12, 28)))
         friday = date(2026, 4, 3)
-        self.assertEqual(drift_audit._current_bar_session(dict(through="2026-04-03T08:15"), friday), friday)
+        short = dict(last_complete_session="2026-04-03", through="2026-04-03T08:15")
+        self.assertEqual(drift_audit._current_bar_session(short, friday), friday)
+        self.assertIsNone(drift_audit._current_bar_session(dict(short, last_complete_session="2026-04-02"), friday))
         self.assertIsNone(drift_audit._current_bar_session(dict(last_complete_session="2026-04-02"), friday))
+
+    @unittest.skipUnless(HAS_MODEL, "backtest model not present")
+    def test_publication_requires_current_log_activity_and_complete_bars(self):
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return cls(2027, 3, 9, 21, 15, tzinfo=timezone.utc).astimezone(tz)
+
+        self.enterContext(patch.object(drift_audit, "datetime", Clock))
+        started = int(Clock.now().timestamp()) - 60
+        refresh = dict(ok=True, pulled=1, skipped=0, bars_through="2027-03-09T15:00")
+        (self.state / "pull_map.tsv").write_text(
+            "".join(f"lane\t{firm}\t{alias}\t{bot}\tbroker_sim\n" for firm, alias, bot, _ in self.sim.sources)
+        )
+        (self.private / "promotion_broker_sim.json").write_text(json.dumps({"deployment_id": self.sim.digest}))
+        ready = self.private / "ready_broker_sim.json"
+
+        def pull(day):
+            for firm, alias, bot, _ in self.sim.sources:
+                log = self.snapshot(f"{day} 15:05:00.000 status trading\n", f"{alias}_{bot}.log")
+                os.utime(log, (started,) * 2)
+                result = self.ingest("--strategy-log", log, "--firm", firm, "--alias", alias,
+                                     "--bot", bot, "--trading-mode", "broker_sim")
+                self.assertEqual(result["inserted"], 0)
+            with closing(store.connect()) as db, db:
+                db.execute("UPDATE ingested_sources SET updated_utc='2027-03-09T21:14:30+00:00'")
+
+        history = pd.concat([session(d, i) for i, d in enumerate(pd.bdate_range(end="2027-03-08", periods=125))])
+        today = session("2027-03-09", 125, last=1320)
+        with closing(store.connect()) as db, db:
+            store.insert(db, schema.parse_line(closed("2027-03-08"), {"firm": "lucid", "alias": "lane-a"}))
+
+        def publish(frame, expected):
+            pd.concat([history, frame]).to_parquet(self.bars, index=False)
+            with closing(store.connect(readonly=True)) as db:
+                doc = drift_audit.audit(db, bars=self.bars)
+            self.assertIsNone(doc["problem"])
+            doc["sessions"] = self.signals(self.sim, 30)
+            store.write_private(self.state / "drift_cumulative.json", store.canonical(doc).encode())
+            with patch("builtins.print") as output, patch.object(subprocess, "run") as dispatch:
+                self.assertEqual(drift_audit.publish_current(started, refresh), 0)
+            status = json.loads(output.call_args.args[0])["publication"]
+            self.assertEqual(status["broker_sim"] if isinstance(status, dict) else status, expected)
+            self.assertEqual(dispatch.called, expected == "published_validation_queued")
+            self.assertEqual(ready.exists(), dispatch.called)
+
+        pull("2027-02-16")
+        pull("2027-02-16")
+        publish(today, "skipped_stale_sources")
+        pull("2027-03-09")
+        for missing in (1, 931, 1100):
+            with self.subTest(missing=missing):
+                publish(today.drop(missing), "skipped_stale_bars")
+        refresh["bars_through"] = "2027-03-09T17:01"
+        publish(pd.concat([today.loc[:1155], session("2027-03-10", 126, last=1)]), "skipped_stale_bars")
+        refresh["bars_through"] = "2027-03-09T15:00"
+        publish(today, "published_validation_queued")
+        self.assertEqual(json.loads(ready.read_bytes())["evidence_session"], "2027-03-09")
 
     def test_separate_publication_handoff_and_stale_or_failed_runs(self):
         class Clock(datetime):

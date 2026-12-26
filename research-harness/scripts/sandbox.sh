@@ -32,8 +32,30 @@ INCOMING_CRED_ROOTS=(
     "${AGY_HOME:-}"
 )
 PUBLICATION_DIRS=("${ATS_EXECUTION_PHYSICS_DIR:-}" "${ATS_DEPLOYMENT_DIR:-}")
-for output in "${ATS_EXECUTION_PHYSICS_OUT:-}" "${ATS_EXECUTION_PHYSICS_BROKER_SIM_OUT:-}" \
-              "${ATS_EXECUTION_PHYSICS_REAL_MONEY_OUT:-}"; do
+PUBLICATION_FILES=("${ATS_EXECUTION_PHYSICS_OUT:-}" "${ATS_EXECUTION_PHYSICS_BROKER_SIM_OUT:-}"
+                   "${ATS_EXECUTION_PHYSICS_REAL_MONEY_OUT:-}")
+TELEMETRY_ENV=${ATS_TELEMETRY_ENV:-$HOME/.config/ats_telemetry/environment}
+# The daily service loads its own environment. Read only literal destination paths.
+if [[ -f "$TELEMETRY_ENV" && -r "$TELEMETRY_ENV" ]]; then
+    while IFS=$' \t=' read -r key value || [[ -n "$key" ]]; do
+        case "$key" in
+            ATS_DEPLOYMENT_DIR|ATS_EXECUTION_PHYSICS_DIR|ATS_EXECUTION_PHYSICS_OUT|\
+            ATS_EXECUTION_PHYSICS_BROKER_SIM_OUT|ATS_EXECUTION_PHYSICS_REAL_MONEY_OUT) ;;
+            *) continue ;;
+        esac
+        case "$value" in
+            \"*\"|\'*\') value=${value:1:-1} ;;
+        esac
+        [[ "$value" == /* ]] || continue
+        if [[ "$key" == *_DIR ]]; then
+            PUBLICATION_DIRS+=("$value")
+        else
+            PUBLICATION_FILES+=("$value")
+        fi
+    done < "$TELEMETRY_ENV"
+    unset key value
+fi
+for output in "${PUBLICATION_FILES[@]}"; do
     [[ -n "$output" ]] || continue
     PUBLICATION_DIRS+=("$(dirname -- "$output")")
     if [[ -L "$output" ]]; then
@@ -41,7 +63,7 @@ for output in "${ATS_EXECUTION_PHYSICS_OUT:-}" "${ATS_EXECUTION_PHYSICS_BROKER_S
         PUBLICATION_DIRS+=("$(dirname -- "$target")")
     fi
 done
-unset "${!ATS_EXECUTION_PHYSICS_@}" "${!ATS_DEPLOYMENT_@}" ATS_RESEARCH_HARNESS_DIR
+unset "${!ATS_EXECUTION_PHYSICS_@}" "${!ATS_DEPLOYMENT_@}" ATS_RESEARCH_HARNESS_DIR ATS_TELEMETRY_ENV
 
 MODE=""
 PHASE=phase1
@@ -541,6 +563,7 @@ _add_mask() {
     fi
 }
 
+_add_mask "$TELEMETRY_ENV"
 BACKTESTS_ROOTS=("/mnt/data/ats-strategies-backtests")
 if [[ -n "${HARNESS_BACKTESTS_DIR:-}" && "$HARNESS_BACKTESTS_DIR" != "/mnt/data/ats-strategies-backtests" ]]; then
     BACKTESTS_ROOTS+=("$HARNESS_BACKTESTS_DIR")

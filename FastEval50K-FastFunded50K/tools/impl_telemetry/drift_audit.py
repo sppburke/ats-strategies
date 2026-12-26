@@ -179,6 +179,13 @@ def full_holiday(day):
     )
 
 
+def _bar_schedule():
+    # Some Good Fridays have a short session. Use the same calendar as the registered replay.
+    harness = os.environ.get("ATS_RESEARCH_HARNESS_DIR")
+    calendar = Path(harness) / "configs/calendars/cme_equity_index.json" if harness else None
+    return schema.strict_json(calendar.read_text()) if calendar and calendar.is_file() else None
+
+
 def size(cfg, kind, side, yard, stop, target, x, floor, today, entries):
     """Contracts, stop ticks and target ticks the strategy submits, or None when it declines.
 
@@ -265,6 +272,17 @@ class Twin:
         start = np.isfinite(data["O"][rows, data["ref"]])
         self.opened = (start & np.isfinite(data["O"][:, 1])).tolist()
         self.full = np.cumsum(start & seen[:, 931 : LAST_CASH + 1].all(axis=1)).tolist()
+        schedule = _bar_schedule()
+        early = schedule["early_closes"] if schedule else {}
+        self.last_complete_session = None
+        for i in reversed(range(len(self.days))):
+            day = self.days[i].isoformat()
+            end = early.get(day, LAST_CASH)
+            # A session ending before the cash open has only the overnight bars to verify.
+            first = 931 if end >= 931 else 1
+            if self.opened[i] and seen[i, first : end + 1].all():
+                self.last_complete_session = day
+                break
 
     def _whole(self, d):
         """The cash session has ended. A short session counts once a later one proves it was final."""
@@ -827,6 +845,7 @@ class Evidence:
         self.fill_latencies = defaultdict(list)
         self.entry_dispatches = defaultdict(list)
         self.evidence_days = defaultdict(set)
+        self.unreconciled = defaultdict(set)
         with db:
             db.execute("BEGIN")
             for kind in (
@@ -1186,7 +1205,12 @@ class Evidence:
             if obs is not None:
                 trade.setdefault("_clock_obs", []).append(obs)
             self.trades.append(trade)
-            self._session(trade["tradingDate"], trade["firm"], (trade["alias"], trade["bot"]))
+        elif trade["slot"] == "Drill":
+            return
+        else:
+            # A rolling log may retain a fill but neither its session header nor its completion.
+            self.unreconciled[trade["tradingDate"], trade["alias"], trade["bot"]].add(trade["slot"])
+        self._session(trade["tradingDate"], trade["firm"], (trade["alias"], trade["bot"]))
 
     def _fleet_cap_proof(self, who, moment, *, expected_build=None, expected_firm=None):
         """Return Fleet-proven MaxMicros when firm, bot, build, cap, and pre-decision continuous observation agree."""
@@ -2094,15 +2118,19 @@ def audit(db, *, bars=None, days="all", through=None, legacy=(), calendar_path=N
 
             frame = pd.read_parquet(bars, columns=["time", "open", "high", "low", "close", "volume"])
             twin = Twin(frame)
-            done = [d for i, d in enumerate(twin.days) if twin._whole(i)]
             coverage = {
                 "from": twin.days[0].isoformat(),
                 "through": frame["time"].max().isoformat(timespec="minutes"),
-                "last_complete_session": done[-1].isoformat() if done else None,
+                "last_complete_session": twin.last_complete_session,
             }
         except Exception:
             twin, problem = None, "MODEL_UNAVAILABLE"
-    sessions = [audit_session(evidence, twin, *key, macro_lookup=macro_lookup) for key in keys]
+    sessions = []
+    for day, firm, alias, bot in keys:
+        result = audit_session(evidence, twin, day, firm, alias, bot, macro_lookup=macro_lookup)
+        if slots := evidence.unreconciled.get((day, alias, bot)):
+            result["unreconciled_slots"] = sorted(slots)
+        sessions.append(result)
     if twin is not None and not problem:
         for who, obs_days in sorted(by_who.items(), key=lambda kv: tuple(v or "" for v in kv[0])):
             alias, bot = who
@@ -2843,6 +2871,14 @@ class Deployment(NamedTuple):
         day = session["tradingDate"]
         signal = moment_of(date.fromisoformat(day), _session_minute_of_signal(day, trade["signalBar"], None))
         entry = datetime.fromisoformat(schema.timestamp(trade["liveEntryTime"]))
+        latency = trade.get("submitToFillMs")
+        if type(latency) in (int, float) and latency >= 0:
+            submit = entry - timedelta(milliseconds=latency)
+            bound = trade.get("clockOffsetBoundMs")
+            tolerance = timedelta(milliseconds=max(0, bound) if type(bound) in (int, float) else 0)
+            latest = submit + tolerance
+            if latest < signal or latest < self.start or latest <= self.frozen:
+                return False
         if self.candidate:
             expected = trade.get("candidateEntry")
             if not expected or (
@@ -2983,11 +3019,12 @@ def _candidate_entries(twin, sessions, deployment):
             continue
         state = fleet_sim._NEW._replace(cash=x, floor=floor)
         book = fleet_sim._Book(x, x, 0., 0., -1, 0, 0)
-        trades = sorted((t for t in session["trades"] if t.get("liveEntryTime") and t["slot"] != "Drill"),
-                        key=lambda t: t["liveEntryTime"])
+        trades = sorted((t for t in session["trades"] if t["status"] in BOOKED and t["slot"] != "Drill"),
+                        key=lambda t: t.get("liveEntryTime") or t.get("liveExitTime") or "")
         k = tape.eo[d]
         for trade in trades:
-            if trade.get("deploymentId") != [deployment.digest[:32], deployment.digest[32:]]:
+            if (not trade.get("liveEntryTime")
+                    or trade.get("deploymentId") != [deployment.digest[:32], deployment.digest[32:]]):
                 break
             fill = minute_of(datetime.fromisoformat(trade["liveEntryTime"]), day)
             while k < tape.eo[d + 1] and tape.fills[k, 0] < fill:
@@ -3002,24 +3039,25 @@ def _candidate_entries(twin, sessions, deployment):
                             qty=order.n, stop=order.st, target=order.tg,
                             entryVsNextOpenTicks=side * (trade["liveAvgEntry"] - tape.fills[order.k, 1]) / TICK)
             exit_price = trade.get("liveExpectedExit")
-            if trade.get("liveExitReason") == "FPX":
+            exit_time = trade.get("liveExitTime")
+            if trade.get("liveExitReason") == "FPX" and exit_time:
                 # The incumbent can have a different timed exit, and the wire can echo the fill.
                 row = tape.E[order.k]
                 be, trail = (int(row[7]), int(row[8])) if generic and len(row) >= 10 else (0, 0)
                 bar, price, why, _ = fleet_sim._walk_event(
                     tape, d, order.k, code, side, order.st, order.tg, order.nt, be, trail, order.changed
                 )
-                if REASON[why] == "FPX" and agree(minute_of(datetime.fromisoformat(trade["liveExitTime"]), day), bar, 1):
+                if REASON[why] == "FPX" and agree(minute_of(datetime.fromisoformat(exit_time), day), bar, 1):
                     exit_price = price
             if exit_price is not None:
                 expected["exitVsExpectedTicks"] = side * (exit_price - trade["liveAvgExit"]) / TICK
             matches.append((trade, expected))
             k = order.k + 1
-            net, actual = trade["liveNetModeledUSD"], trade["liveNetActualUSD"]
-            if net is None or not trade.get("liveExitTime"):
+            net, actual = trade.get("liveNetModeledUSD"), trade.get("liveNetActualUSD")
+            if net is None or not exit_time:
                 break
             cash = book.cash + (net if actual is None else actual)
-            busy = minute_of(datetime.fromisoformat(trade["liveExitTime"]), day)
+            busy = minute_of(datetime.fromisoformat(exit_time), day)
             book = fleet_sim._Book(cash, book.model + net, cash - x, book.modeled_day + net, busy,
                                    book.filled + int(order.scoped), int(cash <= floor or is_eval and cash >= FIRM_PASS))
     for trade, expected in matches:
@@ -3083,6 +3121,9 @@ def _qualify_gate_d_signals(doc, *, trading_mode=None, deployment=None):
             continue
         day_str = session.get("tradingDate", "")
         account = (session.get("firm"), session.get("alias"), session.get("bot"))
+        if deployment and account in accounts:
+            for slot in session.get("unreconciled_slots", ()):
+                grouped.setdefault((req_mode, day_str, slot, None), [])
         sess_raw_mode = session.get("tradingMode") if "tradingMode" in session else session.get("trading_mode")
         sess_norm_mode = _normalize_trading_mode(sess_raw_mode)
         if day_str > LAST_PRE_V48_DATE and sess_norm_mode is not None:
@@ -3093,13 +3134,18 @@ def _qualify_gate_d_signals(doc, *, trading_mode=None, deployment=None):
                 deployment and deployment.candidate and schema.GENERIC_SLOT.fullmatch(slot or "")
             ):
                 continue
-            if deployment and deployment.candidate and tr.get("candidateEntry"):
+            if tr.get("status") not in _GATE_D_ROW_STATUSES:
+                # A dropped completion can leave only the model's unexplained miss for a sibling fill.
+                if not deployment or not (
+                    tr.get("status") == "MISSED_UNEXPLAINED" or tr.get("source") == "live_log"
+                    or tr.get("liveQty") or tr.get("liveEntryTime")
+                ):
+                    continue
+            elif deployment and deployment.candidate and tr.get("candidateEntry"):
                 expected = tr["candidateEntry"]
                 tr = dict(tr, status="MATCHED", signalBar=expected["signalBar"],
                           entryVsNextOpenTicks=expected["entryVsNextOpenTicks"],
                           exitVsExpectedTicks=expected.get("exitVsExpectedTicks"))
-            if tr.get("status") not in _GATE_D_ROW_STATUSES:
-                continue
             if day_str <= LAST_PRE_V48_DATE:
                 excluded["before_v48"] += 1
                 continue
@@ -3460,31 +3506,48 @@ def write_execution_physics(
 
 
 def _refreshed_sources(mode, session, since, generated):
-    """A successful ingest checkpoints even a source with no new trades."""
+    """Check the ingested log itself. A fresh download can contain only old sessions."""
     refreshed = set()
+    opened = moment_of(session, 0)
+    next_open = opened + timedelta(days=1)
     with closing(store.connect(readonly=True)) as db:
         for path, labels, pulled in _mapped_logs(mode):
             context = source_context(*labels, mode)
             checkpoint = db.execute(
-                "SELECT updated_utc, last_offset FROM ingested_sources WHERE source_path_hash=? AND context_hash=?",
+                "SELECT updated_utc, last_offset, prefix_hash FROM ingested_sources "
+                "WHERE source_path_hash=? AND context_hash=?",
                 (store.digest(str(path)), store.digest(store.canonical(["strategy", context]))),
             ).fetchone()
             if not checkpoint or not path.is_file():
                 continue
             updated = _utc(checkpoint["updated_utc"]).timestamp()
-            info = path.stat()
-            earliest = since if pulled else moment_of(session, 0).timestamp()
-            if (since <= int(updated) <= generated and earliest <= info.st_mtime <= updated
-                    and info.st_size == checkpoint["last_offset"]):
+            earliest = since if pulled else opened.timestamp()
+            with open_source(path) as stream:
+                info = os.fstat(stream.fileno())
+                if not (since <= int(updated) <= generated and earliest <= info.st_mtime <= updated
+                        and info.st_size == checkpoint["last_offset"]):
+                    continue
+                digest = hashlib.sha256()
+                active = False
+                for raw in stream:
+                    digest.update(raw)
+                    if active:
+                        continue
+                    line = raw.decode("utf-8-sig", "replace")
+                    if head := _LINE.match(line):
+                        stamp = schema.parse_log_ts(f"{head[1]}T{head[2]}")
+                    elif line.startswith(schema.MARKER):
+                        stamp = schema.parse_log_ts(schema.parse_wire(line, context)["ts"])
+                    else:
+                        continue
+                    active = opened <= stamp < next_open and stamp.timestamp() <= updated
+            if active and digest.hexdigest() == checkpoint["prefix_hash"]:
                 refreshed.add(labels)
     return refreshed
 
 
 def _current_bar_session(bars, today):
-    # Some Good Fridays have a short session. Use the same calendar as the registered replay.
-    harness = os.environ.get("ATS_RESEARCH_HARNESS_DIR")
-    calendar = Path(harness) / "configs/calendars/cme_equity_index.json" if harness else None
-    schedule = schema.strict_json(calendar.read_text()) if calendar and calendar.is_file() else None
+    schedule = _bar_schedule()
     session = today
     while session.weekday() >= 5 or (
         session.isoformat() in schedule["full_holidays"] if schedule else full_holiday(session)
@@ -3492,12 +3555,10 @@ def _current_bar_session(bars, today):
         session -= timedelta(days=1)
     day = session.isoformat()
     through = bars.get("through") or ""
-    if bars.get("last_complete_session") == day and through >= day + "T15:00":
-        return session
+    if bars.get("last_complete_session") != day:
+        return None
     end = schedule and schedule["early_closes"].get(day)
-    if end and through == day + "T" + clock(end):
-        return session
-    return None
+    return session if through >= day + "T" + clock(end or LAST_CASH) else None
 
 
 def _publish_mode(doc, directory, output, deployment, now, session):

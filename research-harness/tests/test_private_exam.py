@@ -959,7 +959,14 @@ def generate_events(g, inst, params):
                 "ATS_EXECUTION_PHYSICS_REAL_MONEY_OUT": str(publication_alias / "live/snapshot.json"),
                 "ATS_RESEARCH_HARNESS_DIR": str(ws),
             }
-            env.update(promotion)
+            env.update(promotion, ATS_TELEMETRY_ENV=str(root / "unused"))
+            service_env = external / "environment"
+            service_env.write_text(
+                f"UNRELATED_SERVICE_SETTING=$(touch {external / 'sourced'})\n"
+                f"ATS_EXECUTION_PHYSICS_DIR='{publication_alias / 'inputs'}'\n"
+                f'ATS_DEPLOYMENT_DIR="{publication_alias / "deployment"}"\n'
+                + "\n".join(f"{key}={value}" for key, value in promotion.items() if key.endswith("_OUT"))
+            )
             roots = (state, default, ws, publication)
             deployment = [str(base / name) for base in roots for name in (
                 "inputs/execution_physics_broker_sim.json", "inputs/execution_physics_real_money.json",
@@ -976,15 +983,21 @@ def generate_events(g, inst, params):
 
             def probe(mode, script, *options, active_state=state, initial=(), omit=None):
                 hidden = deployment + configured
+                probe_env = dict(env, HARNESS_STATE=str(active_state))
                 if initial:
                     hidden += list(map(str, late))
                 if "--dev-train" in options or "--private-exam" in options:
                     hidden += legacy_physics
+                    for key in list(probe_env):
+                        if key.startswith(("ATS_EXECUTION_PHYSICS_", "ATS_DEPLOYMENT_")) or key == "ATS_RESEARCH_HARNESS_DIR":
+                            del probe_env[key]
+                    probe_env["ATS_TELEMETRY_ENV"] = str(service_env)
                 checks = f"""
 import os
 from pathlib import Path
 assert "HARNESS_DEPLOYMENT_VALIDATION" not in os.environ and "HARNESS_DEPLOYMENT_OWNER_PID" not in os.environ
-assert os.environ.keys().isdisjoint({list(promotion)!r})
+assert os.environ.keys().isdisjoint({[*promotion, 'ATS_TELEMETRY_ENV', 'UNRELATED_SERVICE_SETTING']!r})
+assert not Path("{probe_env['ATS_TELEMETRY_ENV']}").is_file()
 assert Path("{publication_alias / 'control'}").is_file()
 print("ready", flush=True)
 input()
@@ -994,7 +1007,6 @@ for path in {hidden!r}:
 """
                 cmd = [sandbox, f"--mode={mode}", "--phase", "phase1", "--allow-high-load", *options,
                        "--", "python3", "-B", "-c", checks + script]
-                probe_env = dict(env, HARNESS_STATE=str(active_state))
                 if omit:
                     probe_env.pop(omit)
                 if "--private-exam" in options:
@@ -1010,6 +1022,7 @@ for path in {hidden!r}:
                             pending.replace(marker)
                     _, error = proc.communicate("\n", timeout=60)
                     self.assertEqual((ready, proc.returncode), ("ready", 0), error)
+                self.assertFalse((external / "sourced").exists())
                 for marker in publications:
                     marker.unlink()
 
