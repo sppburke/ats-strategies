@@ -79,7 +79,7 @@ Running unmodified `FastEval50K` (`v46`–`v49`) or `FastFunded50K` (`v7`–`v10
    - Any cross-firm, wrong-phase, wrong-preset, wrong-feed, or over-micros configuration fails closed immediately.
 5. **Host & Pipeline Isolation:**
    - Monday's 41 frozen `v46` single-account artifacts (`tools/impl_livewatch/`, `tools/impl_vpskit/vps_bundle_v46/`, `FastEval50K/v46/`, `FastFunded50K/v7/`) remain 100% byte-identical and untouched.
-   - Live Fleet v2 (`fleetwatch_ro`, `C:\ats-fleet\`, `tools/impl_fleet/`) enforces the current authoritative builds in Section 1 (`v49` / `v10` / `MFFU v3`; `chi1` runs `v48` until the first eligible post-holiday `16:00–16:50 CT` CME break). All installations, upgrades, and Eval → Funded promotions occur strictly inside verified-flat `16:00–16:50 CT` CME maintenance breaks with dry-start verification preserved (never activating after `17:00 CT` or skipping dry starts).
+   - Live Fleet v2 (`fleetwatch_ro`, `C:\ats-fleet\`, `tools/impl_fleet/`) enforces the current authoritative builds in Section 1 (`v49` / `v10` / `MFFU v3`; `chi1` runs `v48` until the first eligible post-holiday `16:00–16:50 CT` CME break). All installations, upgrades, and Eval → Funded file/config cutovers occur strictly inside verified-flat `16:00–16:48 CT` CME maintenance breaks (never during active daytime trading hours or on holiday/shortened sessions), followed by mandatory dry-start verification and live enablement at the verified-flat `17:00 CT` Globex reopen before the next full session (plus `-PinLoadedMvid` for funded cutovers; never skipping dry starts).
 
 ---
 

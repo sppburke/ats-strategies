@@ -5,7 +5,7 @@ Moves `lucid_e1` on FastEval50K v49 to `lucid_f1` on FastFunded50K v10 (preset 1
 - `promote_eval_to_funded_v8.ps1` runs on the VPS. Its file name and `StagedV8Path` predate v10 and still work. It installs and compiles v10, archives the evaluation's state files, updates the two Fleet config files and grants `fleetwatch_ro` read access.
 - `fleet_promote_cutover.py` runs on Linux after the funded row is live. It retires the evaluation and enrolls the funded account in Fleet.
 
-Neither tool enables, disables, adds or edits a strategy row. You do that by hand. Both change nothing until every check passes, and put the original files back if a later step fails.
+Neither tool enables, disables, adds or edits a strategy row. You do that by hand. Both change nothing until every check passes, and restore the original config and archived evaluation state files on a later failure (including rolling back `profiles.json` if `-PinLoadedMvid` verification fails; once NinjaTrader compiles `v10`, the compiled `v10` build remains installed until a rerun succeeds).
 
 ## Before pass day
 
@@ -63,7 +63,7 @@ Use the desktop session, not SSH, because the compile helper presses F5 in Ninja
    .\promote_eval_to_funded_v8.ps1 @promote
    ```
 
-   Allow five minutes for the compile. The real run refuses to start after 16:48. Without `CompileScript`, press F5 in the NinjaScript Editor when it asks.
+   Allow five minutes for the compile. `Test-BreakWindow` enforces the `16:00–16:48 CT` clock window at both startup and pre-config cutover; the operator must also confirm the host is flat and that the next session is not a holiday or on Fleet's shortened-session list. Without `CompileScript`, press F5 in the NinjaScript Editor when it asks.
 4. Wait for `RESULT=OK`. The last line is the handoff JSON, also saved as `handoff.json` in the archive folder it names. That folder holds the real account names, so keep it on the VPS.
 5. Remove the old FastEval50K row. Add a FastFunded50K row with the **Dry start** settings below. Leave it disabled, then reopen it to check every value.
 
@@ -157,7 +157,7 @@ If the next trading date is on Fleet's shortened list, leave the row off until t
    Check that the binding on the `RETIRE` line equals `retiredBinding` in the handoff.
 8. Run `linux/fleet_check.sh evidence lucid_f1` from the Fleet folder. It must exit 0 with `"issues":[]`.
 
-If step 6, 7 or 8 fails, disable the row while you fix it. Preset 11 has no night trades and its first possible fill is 08:45 CT, so there is time. If you are running late, you can skip the dry start for the same reason and begin at step 5.
+If step 6, 7 or 8 fails, disable the row while you fix it. Always complete the dry start cleanly before enabling live settings; if time runs out inside the eligible window, leave the row disabled until the next eligible `16:00–16:50 CT` CME break.
 
 ## If something fails
 

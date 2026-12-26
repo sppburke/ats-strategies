@@ -14,6 +14,7 @@ MARKER = "TELEMETRY_V1 "
 SCHEMA = "telemetry.v1"
 SLOTS = ("VORB", "VBreak2", "Night", "Drill")
 SIDES = ("LONG", "SHORT")
+TRADING_MODES = ("broker_sim", "real_money")
 EXITS = ("StopLoss", "ProfitTarget", "FPX", "NewsFlatten", "SessionClose")
 REASONS = (
     "DailyTargetCap",
@@ -44,6 +45,7 @@ OPTIONAL_WIRE = {
     "signal_blocked": {"barMinute"},
     "trade_complete": {
         "alias",
+        "tradingMode",
         "expectedExitPrice",
         "exitSlipTicks",
         "actualFeeUSD",
@@ -140,7 +142,14 @@ EXTRA = {
     "prop_ledger": LEDGER_FIELDS,
     "exec_timing": TIMING_FIELDS,
 }
-ENUM = {"slot": SLOTS, "side": SIDES, "exitReason": EXITS, "reason": REASONS, "kind": KINDS}
+ENUM = {
+    "slot": SLOTS,
+    "side": SIDES,
+    "tradingMode": TRADING_MODES,
+    "exitReason": EXITS,
+    "reason": REASONS,
+    "kind": KINDS,
+}
 INTEGERS = set(
     "qtyRequested qtyFilled fillCount tradesCount blockedCount holdCount intendedQty cappedQty barMinute ntPid ntSessionId logicalProcessorCount maxMicros openOrders openPositions memberIndex prepAttempted prepPrepared prepFailed missingWorkingStops".split()
 )
@@ -156,7 +165,7 @@ NONNEGATIVE = (
     | (set(TIMING_FIELDS) - {"kind", "barLagMs"} - FILL_LATENCY_FIELDS)
 )
 TEXT = set(
-    "ts tradingDate bot build alias firm entrySignal detail slot side exitReason reason kind phase status reference sshdStatus updateStatus source contractMonth ntPriorityClass ntStartTimeUtc runSince".split()
+    "ts tradingDate bot build alias firm tradingMode entrySignal detail slot side exitReason reason kind phase status reference sshdStatus updateStatus source contractMonth ntPriorityClass ntStartTimeUtc runSince".split()
 )
 
 _PRIVATE = re.compile(
@@ -384,6 +393,8 @@ def validate(event, *, legacy=False):
     fields = WIRE.get(kind) or EXTRA[kind]
     if legacy and kind == "trade_complete":
         fields = fields + ["cashExpectedUSD"]
+    if kind == "trade_complete" and "tradingMode" in event and event.get("tradingMode") is not None:
+        fields = fields + ["tradingMode"]
     clean = {
         "schema": SCHEMA,
         "event": kind,
@@ -467,8 +478,14 @@ def parse_wire(line, context):
     if name not in WIRE:
         raise ValueError("missing wire fields")
     optional = OPTIONAL_WIRE.get(name, set())
+    if (
+        context.get("tradingMode") is not None
+        and data.get("tradingMode") is not None
+        and data["tradingMode"] != context["tradingMode"]
+    ):
+        raise ValueError("conflicting tradingMode")
     merged = {
-        **{k: context.get(k) for k in ("alias", "firm") if context.get(k) is not None},
+        **{k: context.get(k) for k in ("alias", "firm", "tradingMode") if context.get(k) is not None},
         **data,
         "firm": context.get("firm"),
         "event": name,

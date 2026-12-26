@@ -41,6 +41,7 @@ def arguments(argv):
     )
     for key in ("firm", "alias", "bot", "build", "reference"):
         parser.add_argument("--" + key, type=schema.label)
+    parser.add_argument("--trading-mode", choices=list(schema.TRADING_MODES), default=None)
     parser.add_argument("--trading-date", "--date", type=schema.iso_day)
     parser.add_argument(
         "--status", type=str.lower, choices=["purchase", "pass", "fail", "reset", "payout", "cost"]
@@ -67,6 +68,8 @@ def arguments(argv):
         or any((args.eval_cost_usd, args.reset_cost_usd, args.vps_cost_usd, args.payout_usd))
     ):
         parser.error("ledger only")
+    if args.trading_mode and not args.strategy_log:
+        parser.error("trading-mode requires strategy-log")
     return args
 
 
@@ -411,6 +414,8 @@ def main(argv=None):
         "build": args.build,
         "tradingDate": args.trading_date,
     }
+    if args.trading_mode is not None:
+        context["tradingMode"] = args.trading_mode
     result = dict(files=0, inserted=0, duplicates=0, ignored=0, rejected=0, unchanged=0, errors=0)
     try:
         with closing(store.connect()) as db:

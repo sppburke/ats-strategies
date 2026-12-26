@@ -460,6 +460,108 @@ class LiveCalibrationTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     _validate_execution_physics(bad_priv)
 
+    def test_execution_physics_separates_broker_sim_and_real_money_modes(self):
+        from datetime import date, timedelta
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+
+            def _make_sessions(count, *, start_offset, mode=None):
+                out = []
+                for i in range(count):
+                    day = (date(2027, 1, 1) + timedelta(days=start_offset + i)).isoformat()
+                    sess = {
+                        "tradingDate": day,
+                        "bot": "FastEval50K",
+                        "build": "v49",
+                        "trades": [{
+                            "slot": "VORB" if i % 2 == 0 else "VBreak2",
+                            "status": "MATCHED",
+                            "settlement": "CONFIRMED",
+                            "signalBar": "09:00" if i % 2 == 0 else "11:30",
+                            "liveEntryTime": f"{day} 09:00:00",
+                            "liveQty": 1,
+                            "entryVsNextOpenTicks": 1.0,
+                            "exitVsExpectedTicks": 1.0,
+                            "liveActualFeeUSD": 1.0,
+                        }],
+                    }
+                    if mode is not None:
+                        sess["tradingMode"] = mode
+                    out.append(sess)
+                return out
+
+            mixed = tdp / "mixed.json"
+            mixed.write_text(json.dumps({
+                "sessions": _make_sessions(15, start_offset=0, mode="broker_sim")
+                + _make_sessions(15, start_offset=20, mode="real_money")
+            }))
+            with self.assertRaises(ValueError):
+                build_execution_physics(mixed)
+            sim_only = build_execution_physics(mixed, trading_mode="broker_sim")
+            real_only = build_execution_physics(mixed, trading_mode="real_money")
+            self.assertEqual(sim_only["status"], "UNCALIBRATED")
+            self.assertEqual(sim_only["v48_distinct_trades"], 0)
+            self.assertEqual(real_only["status"], "UNCALIBRATED")
+            self.assertEqual(real_only["v48_distinct_trades"], 0)
+
+            unlabeled = tdp / "unlabeled.json"
+            unlabeled.write_text(json.dumps({"sessions": _make_sessions(30, start_offset=0, mode=None)}))
+            strict_unlabeled = build_execution_physics(unlabeled, trading_mode="real_money")
+            self.assertEqual(strict_unlabeled["status"], "UNCALIBRATED")
+            self.assertEqual(strict_unlabeled["v48_distinct_trades"], 0)
+
+            pure_sim = tdp / "pure_sim.json"
+            pure_sim.write_text(json.dumps({"sessions": _make_sessions(30, start_offset=0, mode="broker_sim")}))
+            cal = build_execution_physics(pure_sim, trading_mode="broker_sim")
+            self.assertEqual(cal["status"], "CALIBRATED")
+            self.assertEqual(cal["v48_distinct_trades"], 30)
+
+            # Writer never reuses a prior broker_sim snapshot for real_money or unlabeled inputs.
+            from harness.tbbo import write_execution_physics
+            out = tdp / "mode_physics.json"
+            w_sim = write_execution_physics(pure_sim, out, trading_mode="broker_sim")
+            self.assertEqual((w_sim["status"], w_sim["v48_distinct_trades"]), ("CALIBRATED", 30))
+            after_mixed = write_execution_physics(mixed, out, trading_mode="real_money")
+            self.assertEqual((after_mixed["status"], after_mixed["v48_distinct_trades"]), ("UNCALIBRATED", 0))
+            write_execution_physics(pure_sim, out, trading_mode="broker_sim")
+            after_unlabeled = write_execution_physics(unlabeled, out, trading_mode="real_money")
+            self.assertEqual((after_unlabeled["status"], after_unlabeled["v48_distinct_trades"]), ("UNCALIBRATED", 0))
+            write_execution_physics(pure_sim, out, trading_mode="broker_sim")
+            pure_real = tdp / "pure_real.json"
+            pure_real.write_text(json.dumps({"sessions": _make_sessions(30, start_offset=0, mode="real_money")}))
+            w_real = write_execution_physics(pure_real, out, trading_mode="real_money")
+            self.assertEqual((w_real["status"], w_real["v48_distinct_trades"]), ("CALIBRATED", 30))
+            self.assertNotEqual(w_sim["source_sha256"], w_real["source_sha256"])
+
+            # Mixed-mode rejection runs before pending/unsettled filtering when trading_mode=None.
+            for status, settlement, extra_mode in (
+                ("PENDING", "CONFIRMED", "real_money"),
+                ("MATCHED", "UNSETTLED", "real_money"),
+                ("PENDING", "CONFIRMED", None),
+            ):
+                extra = _make_sessions(1, start_offset=50, mode=extra_mode)
+                extra[0]["trades"][0]["status"] = status
+                extra[0]["trades"][0]["settlement"] = settlement
+                mixed_pending = tdp / f"mixed_{status}_{settlement}_{extra_mode}.json"
+                mixed_pending.write_text(json.dumps({
+                    "sessions": _make_sessions(30, start_offset=0, mode="broker_sim") + extra
+                }))
+                with self.assertRaises(ValueError):
+                    build_execution_physics(mixed_pending)
+                filtered = build_execution_physics(mixed_pending, trading_mode="broker_sim")
+                self.assertEqual((filtered["status"], filtered["v48_distinct_trades"]), ("CALIBRATED", 30))
+
+            # Idle sessions and model-only MISSED_* rows do not trigger false mixed-mode errors.
+            missed_sess = _make_sessions(1, start_offset=60, mode=None)
+            missed_sess[0]["trades"][0]["status"] = "MISSED_BLOCKED"
+            idle_sess = {"tradingDate": "2027-03-05", "idle": True, "trades": []}
+            with_misses = tdp / "with_misses.json"
+            with_misses.write_text(json.dumps({
+                "sessions": _make_sessions(30, start_offset=0, mode="broker_sim") + missed_sess + [idle_sess]
+            }))
+            miss_cal = build_execution_physics(with_misses)
+            self.assertEqual((miss_cal["status"], miss_cal["v48_distinct_trades"]), ("CALIBRATED", 30))
+
 
 if __name__ == "__main__":
     unittest.main()

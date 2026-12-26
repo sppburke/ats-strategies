@@ -33,7 +33,7 @@ All four builds include the Dec 21 NinjaTrader 8.1.9.3 primary-series fix. Expos
 
 1. On Windows, select the **inner object for the same host** from both `fleet_accounts.json.example` and `profiles.json.example`. For example, `(Get-Content -Raw .\profiles.json.example | ConvertFrom-Json).chi4 | ConvertTo-Json -Depth 8` prints the MFFU template. Remove the host wrapper before installing each file. The live parser accepts one host per file.
 2. On Linux, use the entire `fleet.json.example` for this fleet. Copy `alias.env.example` once per alias. Its active lines are for `lucid_e1`. For each other alias, replace the corresponding lines with that alias's uncommented overrides. Each key must appear exactly once. Match each binding across the three files that contain it.
-3. Select the funded preset in the strategy. Fleet checks the mode and version in the record and log. It derives the reserve from the firm. The MFFU funded example uses Preset 21, a $1,500 strategic reserve and a $1.90 round turn.
+3. Funded presets are fixed in code (`FastFunded50K v10` fixes Preset 11; `FastFunded50K_MFFU v3` fixes Preset 21). Fleet checks the mode and version in the record and log, and derives the reserve from the firm. The MFFU funded example uses Preset 21, a $1,500 strategic reserve and a $1.90 round turn.
 
 For MFFU evaluation, the trading-hours banner must report `0 < EvalRiskFrac <= 1`, `150 <= DailyTargetCap <= 890`, `0 <= DailyEntryStop <= DailyTargetCap` and integer `MaxEntriesPerSlot >= 1`, in that order. For MFFU funded, the Tier-1 calendar must include at least 12 distinct CT releases, a 3–30 minute pad and a validity date covering the Chicago trading date, including after the evening reopen.
 
@@ -117,7 +117,7 @@ Copy the user units to `~/.config/systemd/user/` only during an approved cutover
 
 ### Trading-hours pulse
 
-The service template invokes `linux/fleet_pulse.py` after each check. Until SPD-087 is deployed, `FLEET_ALERT_SLOTS` defaults to `morning` only. Healthy checks send no Telegram. Each completed morning check, including a manual recheck without wake delivery, replaces the prior verdict before notification. A busy check (exit 75) leaves it intact. The private sibling directory `~/.local/state/live_watch_fleet_pulse/` follows `FLEET_STATE_DIR` with `_pulse` appended. It holds `pulse.lock` and `pulse.json`, separate from enrollment and cursor data.
+The service template invokes `linux/fleet_pulse.py` after each check. `FLEET_ALERT_SLOTS` defaults to `morning` unless explicitly configured. Healthy checks send no Telegram. Each completed morning check, including a manual recheck without wake delivery, replaces the prior verdict before notification. A busy check (exit 75) leaves it intact. The private sibling directory `~/.local/state/live_watch_fleet_pulse/` follows `FLEET_STATE_DIR` with `_pulse` appended. It holds `pulse.lock` and `pulse.json`, separate from enrollment and cursor data.
 
 On ordinary weekdays, verify `FLEET OK morning` at 08:31 CT. The pulse timer starts at 09:02:30 CT and repeats every five minutes. The reader accepts first samples from 09:00 through 14:37:59 CT. Without today's post-08:30 OK it skips all heartbeat reads and warns once about the missing or failed check. A later OK followed by ATTENTION triggers a new warning. A failed delivery is retried on the next eligible pulse.
 

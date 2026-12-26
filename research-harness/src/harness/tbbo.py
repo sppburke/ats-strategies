@@ -824,6 +824,35 @@ def _canonical_empty_physics(*, min_required=30, min_slot_required=10, min_bucke
     }
 
 
+_VALID_TRADING_MODES = frozenset(("broker_sim", "real_money"))
+_GATE_D_ROW_STATUSES = ("MATCHED", "PENDING", "PHANTOM_SIGNAL", "PENDING_LIVE_LOG")
+_TRADING_MODE_ALIASES = {
+    "broker_sim": "broker_sim",
+    "sim": "broker_sim",
+    "simulated": "broker_sim",
+    "demo": "broker_sim",
+    "eval_sim": "broker_sim",
+    "real_money": "real_money",
+    "real": "real_money",
+    "live_real": "real_money",
+    "live_funded": "real_money",
+}
+
+
+def _normalize_trading_mode(raw):
+    if raw is None:
+        return None
+    if not isinstance(raw, str):
+        raise ValueError(f"Invalid tradingMode value: {raw!r}")
+    token = raw.strip().lower()
+    if not token:
+        return None
+    norm = _TRADING_MODE_ALIASES.get(token)
+    if norm is None:
+        raise ValueError(f"Unsupported tradingMode value: {raw!r}")
+    return norm
+
+
 def build_execution_physics(
     drift_path,
     *,
@@ -831,10 +860,17 @@ def build_execution_physics(
     min_slot_required=10,
     min_bucket_required=10,
     batch_size=None,
+    trading_mode=None,
 ):
     """Host/Slot-11 ONLY: build strictly outcome-blind execution_physics.v1 from cumulative drift JSON."""
     raw_bytes = Path(drift_path).read_bytes()
     payload = json.loads(raw_bytes.decode("utf-8"))
+
+    req_mode = None
+    if trading_mode is not None:
+        req_mode = _normalize_trading_mode(trading_mode)
+        if req_mode not in _VALID_TRADING_MODES:
+            raise ValueError(f"trading_mode must be one of {sorted(_VALID_TRADING_MODES)}, got {trading_mode!r}")
 
     min_req = int(min_required)
     min_slot = int(min_slot_required)
@@ -842,30 +878,55 @@ def build_execution_physics(
     batch = max(1, int(PUBLIC_BATCH_SIZE if batch_size is None else batch_size))
 
     grouped = {}
+    seen_modes = set()
     for session in payload.get("sessions", []):
+        if session.get("idle"):
+            continue
         day_str = session.get("tradingDate", "")
         if day_str <= LAST_PRE_V48_DATE:
             continue
         sess_bot = session.get("bot")
+        sess_raw_mode = session.get("tradingMode") if "tradingMode" in session else session.get("trading_mode")
+        sess_norm_mode = _normalize_trading_mode(sess_raw_mode)
+        if sess_norm_mode is not None:
+            seen_modes.add(sess_norm_mode)
         for tr in session.get("trades", []):
             slot = tr.get("slot")
             if slot == "Drill" or slot not in _ALLOWED_SLOTS:
                 continue
+            status = tr.get("status")
+            if status not in _GATE_D_ROW_STATUSES:
+                continue
+            tr_raw_mode = (
+                tr.get("tradingMode")
+                if "tradingMode" in tr
+                else (tr.get("trading_mode") if "trading_mode" in tr else sess_raw_mode)
+            )
+            row_mode = _normalize_trading_mode(tr_raw_mode)
+            seen_modes.add(row_mode)
             if (
                 tr.get("status") == "MATCHED"
                 and tr.get("settlement") == "CONFIRMED"
                 and is_calibrated_build(tr.get("bot", sess_bot), tr.get("build", session.get("build")))
             ):
+                if req_mode is not None and row_mode != req_mode:
+                    continue
                 sig_ref = tr.get("signalBar") or tr.get("liveEntryTime")
-                key = (day_str, slot, sig_ref)
+                key = (row_mode, day_str, slot, sig_ref)
                 sort_key = (
                     day_str,
                     _session_minute_of_signal(day_str, tr.get("signalBar"), tr.get("liveEntryTime")),
                     slot,
                     str(sig_ref or ""),
                 )
-                entry = grouped.setdefault(key, {"sort": sort_key, "slot": slot, "trades": []})
+                entry = grouped.setdefault(key, {"sort": sort_key, "slot": slot, "mode": row_mode, "trades": []})
                 entry["trades"].append(tr)
+
+    if req_mode is None and len(seen_modes) > 1:
+        raise ValueError(
+            "Cannot pool mixed deployment tradingMode rows into one execution_physics.v1 snapshot; "
+            "pass explicit trading_mode"
+        )
 
     ordered = sorted(grouped.values(), key=lambda g: g["sort"])
     published_n = (len(ordered) // batch) * batch
@@ -975,18 +1036,19 @@ def build_execution_physics(
                 sig_fee_qty += qty
                 sig_fee_usd += float(fee)
 
-        safe_digest_rows.append(
-            {
-                "slot": slot,
-                "qty": total_qty,
-                "e": e_mean,
-                "x": x_mean,
-                "fee": (sig_fee_usd / sig_fee_qty) if sig_fee_qty > 0 else None,
-                "ed": sig_ed,
-                "sub": sig_sub,
-                "bar": sig_bar,
-            }
-        )
+        digest_row = {
+            "slot": slot,
+            "qty": total_qty,
+            "e": e_mean,
+            "x": x_mean,
+            "fee": (sig_fee_usd / sig_fee_qty) if sig_fee_qty > 0 else None,
+            "ed": sig_ed,
+            "sub": sig_sub,
+            "bar": sig_bar,
+        }
+        if grp.get("mode") is not None:
+            digest_row["mode"] = grp["mode"]
+        safe_digest_rows.append(digest_row)
 
     pub_leg_entry = leg_entry if len(leg_entry) >= min_slot else []
     pub_leg_exit = leg_exit if len(leg_exit) >= min_slot else []
@@ -1070,6 +1132,7 @@ def write_execution_physics(
     min_required=PUBLIC_BATCH_SIZE,
     min_slot_required=10,
     min_bucket_required=10,
+    trading_mode=None,
 ):
     """Atomically publish validated execution_physics.v1 (fixed 30-signal cadence, byte-preserving)."""
     min_req = int(min_required)
@@ -1086,6 +1149,7 @@ def write_execution_physics(
         min_slot_required=min_slot,
         min_bucket_required=min_bkt,
         batch_size=PUBLIC_BATCH_SIZE,
+        trading_mode=trading_mode,
     )
     if target.is_file():
         try:
@@ -1095,7 +1159,8 @@ def write_execution_physics(
                 existing["min_required"] == min_req
                 and existing["min_slot_required"] == min_slot
                 and existing["min_bucket_required"] == min_bkt
-                and existing["v48_distinct_trades"] >= doc["v48_distinct_trades"]
+                and existing["v48_distinct_trades"] == doc["v48_distinct_trades"]
+                and existing["source_sha256"] == doc["source_sha256"]
             ):
                 return existing
         except Exception:

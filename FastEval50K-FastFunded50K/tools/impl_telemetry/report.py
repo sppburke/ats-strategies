@@ -835,18 +835,28 @@ def _select_parity_drift(cumulative_drift, rolling_drift, *, start=None, end=Non
 
     merged_sessions = _merged_audit_sessions(sources, since=start, until=end, prefer_complete=True)
     uncovered = _uncovered_intervals(sources, start, end)
+    explicit_modes = {
+        (d.get("scope") or {}).get("trading_mode")
+        for d in meta_docs
+        if (d.get("scope") or {}).get("trading_mode") is not None
+    }
+    combined_scope = {
+        **(base_doc.get("scope") or {}),
+        "from": src_from,
+        "through": src_through,
+        "source_from": src_from,
+        "source_through": src_through,
+    }
+    if len(explicit_modes) == 1:
+        combined_scope["trading_mode"] = next(iter(explicit_modes))
+    elif len(explicit_modes) > 1:
+        combined_scope.pop("trading_mode", None)
     combined = {
         **base_doc,
         "generatedUtc": max(gen_candidates, key=lambda g: _timestamp_ticks(g) or -1) if gen_candidates else base_doc.get("generatedUtc"),
         "incomplete_trades": max((int(d.get("incomplete_trades") or 0) for d in meta_docs), default=0),
         "unread_logs": max((int(d.get("unread_logs") or 0) for d in meta_docs), default=0),
-        "scope": {
-            **(base_doc.get("scope") or {}),
-            "from": src_from,
-            "through": src_through,
-            "source_from": src_from,
-            "source_through": src_through,
-        },
+        "scope": combined_scope,
         "sessions": merged_sessions,
     }
     return drift_audit.select(

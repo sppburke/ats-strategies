@@ -38,13 +38,21 @@ if [[ "${ATS_TELEMETRY_BARS_PULL:-1}" != 0 && -n "$bars_host" ]] && (( SECONDS <
 fi
 sources="${ATS_TELEMETRY_SOURCES:-$ATS_TELEMETRY_DIR/sources.tsv}"
 if [[ -f "$sources" ]]; then
-    while IFS=$'\t' read -r file firm alias bot extra || [[ -n "$file" ]]; do
+    while IFS=$'\t' read -r file firm alias bot mode extra || [[ -n "$file" ]]; do
         [[ -n "$file" && "$file" != '#'* ]] || continue
         if [[ -z "$bot" || -n "$extra" ]]; then
             errors=1
             continue
         fi
-        ingest_source --strategy-log "$file" --firm "$firm" --alias "$alias" --bot "$bot"
+        if [[ -n "$mode" ]]; then
+            if [[ "$mode" != "broker_sim" && "$mode" != "real_money" ]]; then
+                errors=1
+                continue
+            fi
+            ingest_source --strategy-log "$file" --firm "$firm" --alias "$alias" --bot "$bot" --trading-mode "$mode"
+        else
+            ingest_source --strategy-log "$file" --firm "$firm" --alias "$alias" --bot "$bot"
+        fi
     done < "$sources"
 elif [[ -n "${ATS_TELEMETRY_SOURCES:-}" ]]; then
     errors=1

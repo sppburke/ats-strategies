@@ -16,12 +16,12 @@ Run from this directory. The paths below refer to separate local evidence copies
 
 ```bash
 umask 077
-python3 -B ingest.py --strategy-log evidence/session.log --firm lucid --alias lane-a --bot v46 --json
+python3 -B ingest.py --strategy-log evidence/session.log --firm lucid --alias lane-a --bot FastEval50K --build v49 --json
 python3 -B ingest.py --fleet-dir ~/.local/state/live_watch_fleet/checks --json
-python3 -B ingest.py --livewatch-dir ~/.local/state/live_watch --firm lucid --alias lane-a --bot v46 --json
+python3 -B ingest.py --livewatch-dir ~/.local/state/live_watch --firm lucid --alias lane-a --bot FastEval50K --build v46 --json
 python3 -B ingest.py --ops-json evidence/ops.json --json
 python3 -B ingest.py --backfill-fill-latencies --json
-python3 -B report.py --days 7 --firm lucid --bot v46
+python3 -B report.py --days 7 --firm lucid --bot FastEval50K
 python3 -B report.py --days 30 --through 2026-12-21 --tick-usd 0.50 --win-rate-floor 0.50 --json
 python3 -B report.py --days all
 ```
@@ -153,7 +153,7 @@ python3 -B drift_audit.py --days all --legacy-log lane-a_v46.log --write-json dr
 
 **Bars.** `bars_pull.sh` reads NinjaTrader's own MNQ minute files from `ATS_TELEMETRY_SSH_HOST`, or from the first host in the pull map. `vps_bars_pull.ps1` opens only `db\minute\MNQ MM-YY\YYYYMMDD.Last.ncd` for the four quarterly contracts, with read, write and delete sharing, and writes nothing. The request covers the last 14 days, or more when the local cache ends earlier. A file is stored under `bars/ncd` only after it decodes completely, and never replaces a cached file that holds more bars. The files then extend the historical parquet into `bars/MNQ_live_1m.parquet`. The contract changes for the session after the second Friday of March, June, September and December, and one session never mixes two contracts. Every overlapping bar must equal the history in open, high, low and close and within 1% in volume. Otherwise the previous series stays in place.
 
-**Trades.** The audit reads the warehouse. Trades from before `TELEMETRY_V1` come from `snapshots/*_v46.log` and any `--legacy-log`. Other snapshots add settings, starting balances and exact fill times. One round trip counts once, whichever sources hold it. Each session starts from the recorded live balance and floor. Within the day the model follows the live balance and position, so one early stop does not turn later trades into mismatches. Separately, the audit runs an exact unconditioned sequential model replay (`model_path_net`, `model_end_room`, `live_minus_model_path`) across full comparable sessions to track total path impact alongside matched-trade execution drift, explicitly noting that missed trades caused by a HOLD are excluded from execution drift and are not execution outperformance. Reader-side `Evidence.session_eod_view(day, who)` exposes completed copies of blank post-restart rollover `session_eod` rows (`completedByReader=True`) reconstructed strictly from same-session, same-alias, same-bot evidence without mutating immutable SQLite `events`/`sessions` or `events.jsonl` (and remains excluded from downstream forensic prompt extractors). Outcome-blind `execution_physics.v1` calibration accepts verified matched fills across `v48+` (`FastEval50K >= v48`, `FastFunded50K >= v9`, `MFFU >= v2`) once `>= 30` distinct trades accumulate, capturing post-close matching target-cancel clock evidence strictly inside `[0, 5s)`, suppressing provisional EOF bounds across active and archived snapshots, reconciling same-fill intervals order-independently (permanently clearing bounds on contradiction), and requiring affirmative compatible timing-build provenance before publishing `fill_latency`.
+**Trades.** The audit reads the warehouse. Trades from before `TELEMETRY_V1` come from `snapshots/*_v46.log` and any `--legacy-log`. Other snapshots add settings, starting balances and exact fill times. One round trip counts once, whichever sources hold it. Each session starts from the recorded live balance and floor. Within the day the model follows the live balance and position, so one early stop does not turn later trades into mismatches. Separately, the audit runs an exact unconditioned sequential model replay (`model_path_net`, `model_end_room`, `live_minus_model_path`) across full comparable sessions to track total path impact alongside matched-trade execution drift, explicitly noting that missed trades caused by a HOLD are excluded from execution drift and are not execution outperformance. Reader-side `Evidence.session_eod_view(day, who)` exposes completed copies of blank post-restart rollover `session_eod` rows (`completedByReader=True`) reconstructed strictly from same-session, same-alias, same-bot evidence without mutating immutable SQLite `events`/`sessions` or `events.jsonl` (and remains excluded from downstream forensic prompt extractors). Outcome-blind `execution_physics.v1` calibration accepts verified matched fills across `v48+` (`FastEval50K >= v48`, `FastFunded50K >= v9`, `MFFU >= v2`) strictly within a single verified deployment mode (`--trading-mode broker_sim` or `--trading-mode real_money`; broker-simulated and real-money fills are never pooled, and mixed-mode inputs fail closed) once `>= 30` distinct trades accumulate, capturing post-close matching target-cancel clock evidence strictly inside `[0, 5s)`, suppressing provisional EOF bounds across active and archived snapshots, reconciling same-fill intervals order-independently (permanently clearing bounds on contradiction), and requiring affirmative compatible timing-build provenance before publishing `fill_latency`.
 
 | Status | Meaning |
 |---|---|
@@ -230,10 +230,27 @@ Create `sources.tsv` in the telemetry state directory. Each non-comment row has 
 | ATS_TELEMETRY_TICK_USD | 0.50 |
 | ATS_TELEMETRY_WIN_FLOOR | 0.50 |
 
-After configuring the installed copy, run the sync manually against local fixtures before enabling the timer.
+After configuring the installed copy, rehearse against isolated local fixtures only (initializing empty fixture files/directories and explicitly unsetting SSH/pull/shared-physics variables so a rehearsal never contacts production hosts or writes shared state) before enabling the timer:
 
 ```bash
-bash telemetry_sync.sh
+(
+  set -euo pipefail
+  FIXTURE_DIR=$(mktemp -d /tmp/ats_telemetry_fixture.XXXXXX)
+  trap 'rm -rf "$FIXTURE_DIR"' EXIT
+  mkdir -p "$FIXTURE_DIR/fleet" "$FIXTURE_DIR/livewatch"
+  : > "$FIXTURE_DIR/sources.tsv"
+  env -u ATS_TELEMETRY_SSH_HOST -u ATS_TELEMETRY_PULL_MAP \
+      -u ATS_TELEMETRY_OPS_JSON -u ATS_EXECUTION_PHYSICS_OUT \
+      ATS_TELEMETRY_DIR="$FIXTURE_DIR" \
+      ATS_TELEMETRY_SOURCES="$FIXTURE_DIR/sources.tsv" \
+      ATS_TELEMETRY_BARS_PULL=0 \
+      ATS_MACRO_CALENDAR_REFRESH=0 \
+      ATS_TELEMETRY_FLEET_DIR="$FIXTURE_DIR/fleet" \
+      ATS_TELEMETRY_LIVEWATCH_DIR="$FIXTURE_DIR/livewatch" \
+      bash telemetry_sync.sh
+)
+
+# Then enable the production user timer separately:
 systemctl --user daemon-reload
 systemctl --user enable --now ats-telemetry-daily.timer
 systemctl --user list-timers ats-telemetry-daily.timer
@@ -246,7 +263,7 @@ The user manager must be running. Weekdays at 15:15 Chicago time follow the 15:0
 - `log_pull.sh` lazily archives genuinely superseded snapshots to `snapshots/archive/<alias>_<bot>_<build>_<date>.log` (`0600`, atomic, fail-closed, skipping identical, append, and clean rolling-tail continuations). `drift_audit.py` reads archived logs with `rebuild=False` and content-only freshness, bounds cross-log open runs at their own log EOF, and accepts Fleet `ops_health.(max_micros, run_since)` fallback cap proof only when firm, alias, bot, build, session, cap, and continuous run start all agree.
 - `schema.py` parses `cash confirmed <balance>, real profit <R>[, model <M>]` explicitly while discarding absolute balances, and persists plain-log `fill_latency` records (`exec_timings`, `kind='fill_latency'`) with broker-vs-local clock bounds.
 - Both forensic timers (`systemd/ats-forensic-opus.timer` and `systemd/ats-forensic-speed.timer`) run strictly outside weekday trading hours (`Mon..Fri 00..07:25:00` and `17..23:25:00 America/Chicago`, `Persistent=false`, preserving weekend schedules), and both launchers enforce a weekday `[08:20, 17:05) CT` start block plus pre-`08:25 CT` completion deadline and allowlisted structured extraction only (zero raw log lines). `forensic_opus_agent.sh` runs strictly read-only via `claude-da3` (Claude Opus 5.6 max) with automatic failover to read-only `multicodex` (Codex Astra 6.3 Ultra).
-- `drift_audit.py --write-physics` publishes closed-schema, pooled-exit `execution_physics.v1` strictly at multiples of `30` distinct eligible signals with per-slot/per-size (`>= 10`) complementary suppression and clock-bounded (`<= 50.0 ms`) fill latency.
+- `ingest.py --strategy-log ... --trading-mode <broker_sim|real_money>` (or the optional 5th tab-separated column in `sources.tsv`) stamps deployment provenance onto ingested trades, and `drift_audit.py --write-physics` (with optional `--trading-mode <broker_sim|real_money>`) publishes closed-schema, pooled-exit `execution_physics.v1` strictly at multiples of `30` distinct eligible signals within a single deployment mode (mixed-mode documents fail closed even when opposite-mode rows are pending or unsettled; explicit `--trading-mode` excludes unclassified and opposite-mode rows and never reuses a stale cross-mode snapshot), with per-slot/per-size (`>= 10`) complementary suppression and clock-bounded (`<= 50.0 ms`) fill latency.
 
 ## Verification
 
