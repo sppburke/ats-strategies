@@ -137,6 +137,12 @@ def verified_dataset_hashes(phase: str) -> dict[str, str]:
     return hashes
 
 
+def verified_exam_hashes() -> dict[str, str]:
+    """Phase 1 bars and every context layer available to the locked strategy."""
+    return {**verified_dataset_hashes("phase1"),
+            **{f"context/{k}": v for k, v in verified_context_hashes(dev_train=False).items()}}
+
+
 def train_data_paths(*, pass1_only: bool | None = None):
     """Only this pass's bounded bars, context and manifests may be exposed to development workers."""
     root = data.train_dir(pass1_only=pass1_only)

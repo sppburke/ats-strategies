@@ -176,6 +176,10 @@ if [[ -n "$RESERVE_SPEC" && ( -z "$WORKER_PACK" || "$MODE" != "sweep" ) ]]; then
     echo "ERROR: --reserve-spec requires --mode=sweep and --worker-pack" >&2
     exit 2
 fi
+if (( PRIVATE_EXAM )) && [[ -n "$RESERVE_SPEC" ]]; then
+    echo "ERROR: --reserve-spec cannot mount --private-exam records" >&2
+    exit 2
+fi
 if [[ -n "$AGENT_HOME" && "$MODE" != "agent" ]]; then
     echo "ERROR: --agent-home requires --mode=agent" >&2
     exit 2
@@ -555,14 +559,13 @@ if (( DEV_TRAIN )) || [[ "$MODE" == quick || ( "$MODE" == sweep && "$PRIVATE_EXA
     done
 fi
 
-if (( FROZEN || SCREEN || PRIVATE_EXAM )); then
+HARNESS_REVISION=""
+if (( FROZEN || SCREEN || PRIVATE_EXAM )) || \
+    [[ -n "$RESERVE_SPEC" && "$PHASE" == phase1 && -f "$PACK_DIR/DEV_ADMISSION_RECEIPT.json" ]]; then
     # Pack outputs change between passes. Pin the harness revision independently.
-    CODE_VERSION=$(git -C "$WS" log -1 --format=%H -- src configs scripts)
-    DIRTY=$(git -C "$WS" status --porcelain -uall -- src configs scripts)
-    if [[ -n "$DIRTY" || ! "$CODE_VERSION" =~ ^[0-9a-f]{40}$ ]]; then
-        echo "ERROR: frozen evaluations require clean committed harness code" >&2
-        exit 45
-    fi
+    HARNESS_REVISION=$(PYTHONPATH="$WS/src" python3 -B -c \
+        'from harness import studies; print(studies.code_version(harness_only=True))' </dev/null) || exit 45
+    if (( FROZEN || SCREEN || PRIVATE_EXAM )); then CODE_VERSION="$HARNESS_REVISION"; fi
 fi
 
 PHASE_BINDS=()
@@ -888,6 +891,7 @@ if [[ -n "$WORKER_PACK" ]]; then
         HARNESS_PHASE="$PHASE"
         HARNESS_WORKER_PACK="$WORKER_PACK"
         HARNESS_CODE_VERSION="$CODE_VERSION"
+        HARNESS_REVISION="$HARNESS_REVISION"
         HARNESS_STUDY_S="${HARNESS_STUDY_S:-}"
         HARNESS_RESERVATION_ID="${HARNESS_RESERVATION_ID:-}"
         ACADEMIC_PAPERS_DB="$ACAD_DB"
@@ -997,19 +1001,23 @@ if [[ -n "$WORKER_PACK" ]]; then
         # Reserve atomically AFTER flock + disk + headroom + code-drift + load admission gates pass.
         # Ignore INT/TERM inside the reservation helper so a process-group signal cannot abort it after
         # persistence and bypass reconciliation; the parent still records PENDING_SIG and reconciles cleanly.
-        RES_JSON=$(trap '' INT TERM; PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B - --phase "$PHASE" "$RESERVE_SPEC" "$CODE_VERSION" "$$" "$WORKER_PACK" <<'PY'
+        RES_JSON=$(trap '' INT TERM; PYTHONPATH="$WS/src" HARNESS_STATE="$STATE" python3 -B - --phase "$PHASE" "$RESERVE_SPEC" "$CODE_VERSION" "$$" "$PACK_DIR" <<'PY'
 import json, sys
 from pathlib import Path
-from harness.datasets import verified_dataset_hashes, verified_quote_hashes
+from harness.datasets import verified_dataset_hashes, verified_exam_hashes, verified_quote_hashes
 from harness.registry import Phase1Registry
 
-phase, spec_arg, cver, pid, pack = sys.argv[2:]
+phase, spec_arg, cver, pid, pack_dir = sys.argv[2:]
+pack = Path(pack_dir)
 spec = json.loads(spec_arg) if spec_arg.lstrip().startswith("{") else json.loads(Path(spec_arg).read_text(encoding="utf-8"))
-if spec.get("phase", phase) != phase or spec["pack_id"] != pack:
+if spec.get("phase", phase) != phase or spec["pack_id"] != pack.name:
     raise SystemExit("ERROR: reservation phase or pack differs from worker")
-hashes = verified_dataset_hashes(phase)
+locked = phase == "phase1" and (pack / "DEV_ADMISSION_RECEIPT.json").exists()
+hashes = verified_exam_hashes() if locked else verified_dataset_hashes(phase)
 quotes = verified_quote_hashes(phase)
 lpath = Path(spec["pack_ledger_path"])
+if locked and lpath.resolve() != pack / "ledger/trials.jsonl":
+    raise SystemExit("ERROR: registered ledger differs from worker pack")
 pre_completed = 0
 if lpath.is_file() and lpath.stat().st_size > 0:
     pre_completed = sum(

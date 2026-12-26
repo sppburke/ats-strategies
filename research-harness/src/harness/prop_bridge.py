@@ -176,7 +176,8 @@ def _verify_reservation(design, study_s, sha, ledger_path):
         rows = stats._verified_rows(Path(ledger_path).read_bytes())
         if any(r.get("params", {}).get("reservation_id") == rid for r in rows):
             raise ValueError(f"Reservation {rid} already used in this ledger")
-    if datasets.verified_dataset_hashes(phase) != info["dataset_hashes"]:
+    hashes = datasets.verified_exam_hashes() if "exam_sha256" in design else datasets.verified_dataset_hashes(phase)
+    if hashes != info["dataset_hashes"]:
         raise ValueError("Development files differ from reserved dataset_hashes")
     return info
 
@@ -285,6 +286,8 @@ def _score(grids, sessions, design, strategy_fn, policies, study_s, descendant):
     economics = design["economics"]
     mffu = firm == "mffu"
     simulator = mffu_sim.simulate_mffu_batch if mffu else None
+    if not mffu and design["phase"] != "phase1":
+        simulator = lucid.simulate_fleet_batch
     scenarios = design["cost_scenarios"]
     params = design["arms"]["param_grid"]
     incumbent = ("incumbent_mffu_v3" if mffu else "incumbent_v9") if symbol == "MNQ" else None

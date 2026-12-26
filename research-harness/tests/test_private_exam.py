@@ -1,6 +1,7 @@
 """Unit and integration tests for 2019-2023 dev_train slicing and lead-only private_exam scoring."""
 from __future__ import annotations
 
+from functools import partial
 import hashlib
 import json
 import os
@@ -33,7 +34,7 @@ def generate_events(grid, inst, params):
 """
 
 
-def make_synthetic_feeds(root: Path) -> tuple[Path, Path]:
+def make_synthetic_feeds(root: Path, *, native=False) -> tuple[Path, Path]:
     """Small positive, causal synthetic fixture spanning warm-up, both passes and both exam halves."""
     root.mkdir(parents=True, exist_ok=True)
     sessions = []
@@ -41,12 +42,21 @@ def make_synthetic_feeds(root: Path) -> tuple[Path, Path]:
         dates = pd.bdate_range(max(data.FIRST_SESSION, f"{year}-01-01"), min(data.RESEARCH[0], f"{year}-12-31"))
         dates = dates[~dates.strftime("%Y-%m-%d").isin([*data.CME_HALF_DAYS, *data.UNADJ_DEFECTS, *data.NT_CORRUPT])]
         count = 25 if year == 2019 else 55 if year <= 2023 else 90
+        if native:
+            count = 125 if year == 2019 else 45 if year <= 2023 else 90
         sessions.extend(dates[np.linspace(0, len(dates) - 1, count, dtype=int)])
-    m = np.arange(925, 980)
+    m = np.r_[1, 61, 895:1381] if native else np.arange(925, 980)
     closed = pd.DatetimeIndex(sessions).repeat(len(m)) + pd.to_timedelta(np.tile(m - 420, len(sessions)), unit="m")
     opened = closed.tz_localize(data.CHICAGO).tz_convert("UTC") - pd.Timedelta(minutes=1)
     price = 16000.0 + np.tile(np.clip(m - 936, 0, 30), len(sessions))
     bars = pd.DataFrame(dict(open=price, high=price + 1, low=price - 1, close=price, volume=100.0))
+    if native:
+        # After a pre-cash rally, break the opening range at 960 and the prior range at 1110.
+        minute = np.tile(m, len(sessions))
+        price = 16000.0 + np.select([minute == 905, (minute >= 960) & (minute <= 963),
+                                     (minute >= 1110) & (minute <= 1112)], [25, 8, 60], 0)
+        bars = pd.DataFrame(dict(open=price, high=price + 1, low=price - 1, close=price, volume=100.0))
+        bars.loc[minute == 963, "high"] += 20
     u_src, n_src = root / data.UNADJ_DEV.name, root / data.NT_BACKADJ_DEV.name
     bars.assign(ts=opened).to_parquet(u_src, index=False)
     bars.assign(time=closed).to_parquet(n_src, index=False)
@@ -149,6 +159,13 @@ def _pins(pack: Path) -> dict[str, str]:
             "receipt_sha256": _digest(pack / "DEV_ADMISSION_RECEIPT.json")}
 
 
+def _synthetic_admission(pack, **pins):
+    manifest, mod = private_exam.load_verified_strategy(pack)
+    return dict(mode=mod.MODE, eval_mode=mod.EVAL_MODE, param_grid=mod.PARAM_GRID,
+                execution_config=lucid_bridge.execution_config(mod.generate_events), plateau_evidence={},
+                strategy_sha256=manifest["strategy.py"], measured_cost="a" * 64)
+
+
 def exercise_admitted_exam(pack: Path) -> None:
     """Host proof, after the real frozen validation and registration in an isolated synthetic checkout."""
     from harness import research_lab
@@ -242,10 +259,213 @@ def generate_events(g, inst, params):
 """
 
 
+NATIVE_STRATEGY = """
+import numpy as np
+MODE = "composite"
+EVAL_MODE = "same"
+PARAM_GRID = {"native": {"target": 60}}
+MAX_FILLS_PER_DAY = 1
+FILL_SLEEVES = (2, 3)
+
+def generate_events(grid, instrument, params):
+    return np.array([(d, 900, 1, 1, 40, 80, 915) for d in range(len(grid.days))
+                     if np.isfinite(grid.C[d, 900])], dtype=np.int64).reshape(-1, 7)
+
+def modify_native_events(grid, A, eo_inc, E_inc, params):
+    return {tuple(r[:4]): ({"stop_ticks": 40, "target_ticks": params["target"], "risk_scale_bps": 9000}
+                          if r[2] == 2 else {"keep": False}) for r in E_inc}
+"""
+
+
 class DevTrainAndPrivateExamTests(unittest.TestCase):
     def setUp(self):
         from test_tbbo import use_synthetic_archive
         use_synthetic_archive(self)
+
+    def _assert_native_roles(self, grid, mod):
+        from harness import fleet_sim, signals
+
+        A = signals.compute_yardstick(grid)
+        stock = lucid_bridge.build_phase1_tape(grid, A, None, mode="incumbent")
+        _, original = signals.build_events(grid)
+        self.assertEqual(set(original[:, 2]), {2, 3})
+        challenger, _ = lucid_bridge.build_challenger_tape(
+            grid, A, mod.generate_events, mod.PARAM_GRID["native"], mode=mod.MODE,
+            instrument=lucid_bridge.load_instrument("MNQ"),
+        )
+        self.assertEqual(set(challenger[1][:, 2]), {2, 4})
+        policy = lucid_bridge.lucid_phase1_policy()
+        with self.assertRaisesRegex(ValueError, "uncapped"):
+            lucid_bridge.price_roles(
+                grid, A, stock, challenger, lucid_bridge.SCENARIOS["base"], policy._replace(max_fills_per_day=2),
+                eval_mode="same", strategy_fn=mod.generate_events, warmup_end_date="2019-12-31",
+            )
+        day = len(A) - 1
+        for mode, eval_codes, funded_codes, gain in (
+            ("stock", [2, 3], [2, 3], 3.25),
+            ("challenger_eval_only", [4, 2], [2, 3], 3.25),
+            ("incumbent_v48", [2, 3], [4, 2], 15.0),
+            ("same", [4, 2], [4, 2], 15.0),
+        ):
+            eo, E, P, ev, pol = lucid_bridge.price_roles(
+                grid, A, stock, challenger, lucid_bridge.SCENARIOS["base"], policy,
+                eval_mode=mode, strategy_fn=mod.generate_events, warmup_end_date="2019-12-31",
+            )
+            self.assertEqual(ev.E[ev.eo[day]:, 2].tolist(), eval_codes)
+            self.assertEqual(E[eo[day]:, 2].tolist(), funded_codes)
+            self.assertEqual(ev.max_fills_per_day, int(4 in eval_codes))
+            self.assertEqual(pol.max_fills_per_day, int(4 in funded_codes))
+            k = eo[day] + funded_codes.index(2)
+            self.assertEqual(E[k, 6], 2.5)
+            self.assertEqual((P[k, 1], P[k, 2], P[k, 3]), (963, gain, 2))
+            self.assertTrue(fleet_sim.check_cross_account_hedging(np.arange(day - 30, day), A, eo, E, P, ev, pol))
+        np.testing.assert_array_equal(stock[1], original)
+
+    def test_native_single_arm_promotion(self):
+        from harness import context, phase1_frontier as frontier, prop_bridge, registry, research_lab, stats
+        from test_phase1_frontier import seed_synthetic
+        from test_phase1_orchestration import HostFlow
+
+        state = Path(os.environ["HARNESS_STATE"])
+        root, pack = state / "data", state / "packs/native_case"
+        u, n = make_synthetic_feeds(root, native=True)
+        self.enterContext(patch.multiple(data, STATE_ROOT=state, MNQ_PACK=state / "packs/mnq_fast50k",
+                                         UNADJ_DEV=u, NT_BACKADJ_DEV=n))
+        revision = "a" * 40
+        self.enterContext(patch.object(lucid_bridge.studies, "code_version", return_value=revision))
+        self.enterContext(patch.dict(os.environ, HARNESS_CODE_VERSION=revision, HARNESS_PHASE="phase1"))
+        # Keep the cold unit suite within the build sandbox. The registered study still uses its full alpha budget.
+        self.enterContext(patch.object(research_lab, "_B", 64))
+        HostFlow()._stage_quotes(root)
+        HostFlow()._write_quote_handoff(state, state)
+        data.extract_mnq_dev_train()
+        data.extract_mnq_pass1()
+        daily = root / "dev_train/context/daily_context.parquet"
+        daily.parent.mkdir()
+        pd.DataFrame({"date": ["2020-01-02", "2022-01-03"], "synthetic": [1, 2]}).to_parquet(daily)
+        data._write_manifest_entry(daily.parent / "MANIFEST.sha256", daily.name, _digest(daily))
+        context.extract_pass1_context()
+        seed_synthetic(state / "history")
+        reg = registry.Phase1Registry()
+        reg.init()
+        for folder in ("ledger", "reports"):
+            (pack / folder).mkdir(parents=True)
+        mechanism = "synthetic native"
+        claim = frontier.claim(pack, mechanism, {"components": ["range"], "inputs": ["close"]})
+        self.enterContext(patch.dict(os.environ, HARNESS_CLAIM_ID=claim))
+        (pack / "strategy.py").write_text(NATIVE_STRATEGY)
+        mod = private_exam.load_strategy_bytes(pack, _digest(pack / "strategy.py"))
+        grid = mod.PARAM_GRID
+        request = dict(mode=mod.MODE, eval_mode=mod.EVAL_MODE, arms=list(grid), param_grid=grid,
+                       settings={}, kill_rule="all_dev_gates")
+        (pack / "reports/FREEZE.json").write_text(json.dumps(request))
+        ledger = stats.TrialLedger(pack / "ledger/trials.jsonl")
+        ledger.seed_prior_trials(registry.PRIOR_MNQ_TRIALS)
+        with patch.dict(os.environ, HARNESS_DEV_TRAIN="1", HARNESS_PASS1_ONLY="1"):
+            trial = ledger.preregister(claim, "native", grid["native"], research_lab._verified_inputs()[1], revision)
+            u1, n1 = data.load_unadj_train(), data.load_nt_backadj_train()
+            self._assert_native_roles(u1, mod)
+            report = research_lab.role_attribution_report(u1, n1, mod.generate_events, grid["native"], B=32)
+            self.assertTrue(report["diagnostic_only"])
+            for feed in report["feeds"].values():
+                self.assertEqual(len(feed["chronological"]["V11"]["starts"]), 21)
+                rows = feed["blocks"][21]
+                self.assertGreater(rows["V11"]["mean"], 0)
+                self.assertAlmostEqual(rows["eval_contribution"], rows["V10"]["mean"] - rows["V00"]["mean"])
+                self.assertAlmostEqual(rows["funded_contribution"], rows["V01"]["mean"] - rows["V00"]["mean"])
+                self.assertAlmostEqual(rows["interaction"], rows["V11"]["mean"] - rows["V10"]["mean"]
+                                       - rows["V01"]["mean"] + rows["V00"]["mean"])
+            ledger.complete(trial, report, "screen")
+            frontier.finish(pack, claim, 0)
+            frontier.screen(pack)
+            research_lab._screen_request(pack)
+            frozen = frontier.freeze(pack)
+        frontier.consume(pack)
+        (pack / "DEV_ADMISSION_RECEIPT.json").touch()
+        with patch.dict(os.environ, HARNESS_DEV_TRAIN="1", HARNESS_PASS1_ONLY="0",
+                        HARNESS_FROZEN_VALIDATION_MANIFEST=str(pack / "FREEZE_TRANSITION.json")):
+            receipt = research_lab.build_dev_admission_receipt(pack)
+        frontier.finish(pack, claim, 0)
+        self.assertTrue(stats.verify_dev_plateau_evidence(pack, receipt))
+        for case in ("missing", "mixed"):
+            damaged = json.loads(json.dumps(receipt))
+            neighbors = damaged["plateau_evidence"]["neighbors"]
+            if case == "missing":
+                neighbors.pop()
+            else:
+                neighbors[0]["feeds"]["nt"]["window"][1] = "2023-12-31"
+            with self.assertRaises(ValueError):
+                stats.verify_dev_plateau_evidence(pack, damaged)
+        self.assertTrue(receipt["zero_cross_account_hedging"])
+        write_registration(pack)
+        pins = _pins(pack)
+        with patch.dict(os.environ, HARNESS_PRIVATE_EXAM="1"):
+            batch = private_exam.freeze_exam_batch({pack.name: pins["registration_sha256"]})
+            exam = private_exam.run_private_exam(pack, **pins)
+            self.assertEqual(exam["overall_verdict"], "EXAM_PASS", exam["arms"]["native"]["marks"])
+            self.assertTrue(exam["arms"]["native"]["marks"]["zero_cross_account_hedging"])
+            grade = private_exam.grade_exam_batch(batch)
+            self.assertEqual(private_exam.verify_private_exam_chain(), grade["ledger_entry_hash"])
+
+        kwargs = dict(pack_dir=pack, mechanism_key=mechanism, delta_min=500., max_ruin_prob=0.0002,
+                      max_outlay=5000., outlay_budget=2500., **pins)
+        design = lucid_bridge.build_phase1_reservation_payload(grid, list(grid), **kwargs)
+        for changes in ({"blocks": (21,)}, {"eras": dict(list(prop_bridge.INDEX_ERAS.items())[:1])},
+                        {"registration_sha256": "0" * 64}):
+            with self.assertRaises(ValueError):
+                lucid_bridge.build_phase1_reservation_payload(grid, list(grid), **(kwargs | changes))
+        for evidence in (design, exam):
+            self.assertEqual(evidence["strategy_sha256"], frozen["strategy_sha256"])
+            self.assertEqual(evidence["plateau_sha256"], registry.params_digest(receipt["plateau_evidence"]))
+            self.assertEqual(evidence["execution_config"],
+                             dict(modify_native_events=True, max_fills_per_day=1, fill_sleeves=[2, 3]))
+        self.assertEqual(design["exam_sha256"], grade["ledger_entry_hash"])
+        reservation = reg.reserve(mechanism, design, pack_id=pack.name, code_version=revision,
+                                  pack_ledger_path=ledger.path, dataset_hashes=datasets.verified_exam_hashes(),
+                                  quote_hashes=datasets.verified_quote_hashes("phase1"), **design["thresholds"])
+        rid = reservation["reservation_id"]
+        dest = pack / "reports/study.md"
+        with patch.dict(os.environ, HARNESS_RESERVATION_ID=rid, HARNESS_STUDY_S=str(reservation["study_s"])):
+            def score(**changes):
+                return lucid_bridge.run_phase1_lucid_study(
+                    "native-s4", None, None, grid, list(grid), study_s=reservation["study_s"],
+                    ledger_path=ledger.path, report_out=dest, **(kwargs | changes),
+                )
+
+            for changes in (dict(seed=13), dict(receipt_sha256="1" * 64), dict(eval_mode="incumbent_v48")):
+                with self.assertRaises(ValueError):
+                    score(**changes)
+            self.assertEqual(ledger.verify_chain(), receipt["ledger"]["head"])
+            result = score()
+            with self.assertRaisesRegex(ValueError, "already used"):
+                score()
+        self.assertEqual(result["verdict"], "CHANGE (PROVISIONAL_RETROSPECTIVE)", result["verdicts"])
+        self.assertEqual(result["lead"], "native")
+        self.assertEqual(result["ledger_head"], ledger.verify_chain())
+        reg.complete(rid, result["verdict"], {}, ledger_head=ledger.verify_chain())
+        self.assertTrue(reg.verify_chain())
+        self.assertFalse(reg.status()["open_reservations"])
+        self.assertTrue(frontier._frontier().verify_chain())
+        self.assertEqual(frontier.ledger_snapshot(pack)["open"], 0)
+        opened, closed = frontier._ledger(pack)[-2:]
+        self.assertEqual(opened["params"]["reservation_id"], rid)
+        self.assertEqual(closed["verdict"], stats.CHANGE)
+        self.assertEqual(closed["status"], "COMPLETED")
+        doc = json.loads(dest.read_text().split("```json")[1].split("```")[0])
+        for record in (doc, opened["params"], result):
+            self.assertEqual(registry.params_digest(record["design"]), registry.params_digest(design))
+            self.assertEqual(record["pack_ledger_path_sha256"],
+                             hashlib.sha256(str(ledger.path.resolve()).encode()).hexdigest())
+        cells = closed["metrics"]["primary_base"]
+        self.assertEqual(doc["primary_base"], cells)
+        self.assertEqual({(r["era"], r["L"]) for r in cells},
+                         {(era, L) for era in prop_bridge.INDEX_ERAS for L in (21, 63)})
+        for row in cells:
+            self.assertEqual(row["arm"], "native")
+            self.assertEqual(row["p_ruin"], 0)
+            for baseline in ("inc", "zero"):
+                self.assertGreaterEqual(row["delta_vs_" + baseline], 500.)
+                self.assertLessEqual(row["p_adj_vs_" + baseline], registry.alpha_for_study(reservation["study_s"]))
 
     def test_extract_and_load_dev_train_enforces_2023_cutoff(self):
         with tempfile.TemporaryDirectory() as td:
@@ -404,19 +624,81 @@ class DevTrainAndPrivateExamTests(unittest.TestCase):
             self.assertLess(dec_res["arms"]["flat"]["primary_base_mean"], 0.0)
             self.assertFalse(private_exam.default_exam_ledger_path().exists())
 
+    def test_frozen_batch_rejects_only_opposing_exposure(self):
+        source = """
+import numpy as np
+MODE = "standalone"
+EVAL_MODE = "same"
+PARAM_GRID = {arms!r}
+def generate_events(g, inst, params):
+    rows = []
+    for d in range(len(g.days)):
+        if params["cross"] and np.isfinite(g.C[d, 61]):
+            rows.append((d, 61, 1, 1, 1, 0, 65))
+        if params["cross"] and np.isfinite(g.C[d, 62]):
+            rows.append((d, 62, 2, -1, 40, 0, 65))
+        if np.isfinite(g.C[d, 120]):
+            rows.append((d, 120, 1, 1, 40, 120, 130))
+    return np.asarray(rows, dtype=np.int64).reshape(-1, 7)
+"""
+        # Flat bars keep the funded one-tick long open while evaluation skips it and sells.
+        grid = _synthetic_exam_grid("exposure", n_days=630, drift_pts=45.)
+        for prices in (grid.O, grid.H, grid.L, grid.C):
+            prices[:, 62:66] = 16000.
+        root = Path(os.environ["HARNESS_STATE"])
+        unsafe, safe = root / "unsafe", root / "safe"
+        bad, good = {"cross": {"cross": True}}, {"win": {"cross": False}}
+        first = _write_locked_pack(unsafe, source.format(arms=bad))
+        second = _write_locked_pack(safe, source.format(arms=good))
+        with (patch.dict(os.environ, HARNESS_PRIVATE_EXAM="1", HARNESS_CODE_VERSION="a" * 40),
+              patch("harness.research_lab.verify_post_freeze_measured_cost", side_effect=_synthetic_admission),
+              patch.object(data, "load_unadj_dev", return_value=grid),
+              patch.object(data, "load_nt_backadj", return_value=grid),
+              patch.object(datasets, "verified_dataset_hashes", return_value={}),
+              patch.object(datasets, "verified_context_hashes", return_value={}),
+              patch.object(private_exam, "_score_grids", partial(private_exam._score_grids, B=64))):
+            batch = private_exam.freeze_exam_batch({unsafe.name: first["registration_sha256"],
+                                                    safe.name: second["registration_sha256"]})
+            rejected = private_exam.run_private_exam(unsafe, **first)
+            self.assertEqual(rejected["overall_verdict"], "EXAM_FAIL")
+            self.assertIsNone(rejected["lead"])
+            self.assertFalse(rejected["arms"]["cross"]["admissible"])
+            self.assertFalse(rejected["arms"]["cross"]["marks"]["zero_cross_account_hedging"])
+            accepted = private_exam.run_private_exam(safe, **second)
+            grade = private_exam.grade_exam_batch(batch)
+            rows = private_exam._read_ledger_rows(private_exam.default_exam_ledger_path())
+            self.assertEqual(rows[2]["event"], "EXAM_COMPLETE")
+            self.assertEqual(rows[2]["arm_verdicts"], {"cross": "EXAM_FAIL"})
+            self.assertEqual(rows[-1]["discoveries"], {unsafe.name: rejected["ledger_entry_hash"],
+                                                       safe.name: accepted["ledger_entry_hash"]})
+            self.assertEqual(grade["total_arms"], 2)
+            self.assertEqual([g["arm"] for g in grade["passing"]], ["win"])
+            arms = {g["arm"]: g for g in grade["arms"]}
+            for correction in ("batch_bh_vs_inc", "batch_bh_vs_zero"):
+                self.assertEqual(arms["cross"][correction]["p_raw"], 1.)
+                self.assertEqual(arms["win"][correction]["threshold"], private_exam.EXAM_FDR / 2)
+
+            with (patch.object(lucid_bridge, "_paired_chronological", side_effect=ValueError("invalid interval")),
+                  self.assertRaisesRegex(ValueError, "invalid interval")):
+                private_exam.run_private_exam(safe, **second, allow_reproduce=True)
+            self.assertEqual(private_exam._read_ledger_rows(private_exam.default_exam_ledger_path())[-1]["event"],
+                             "EXAM_FAILED")
+
+        mixed = root / "mixed"
+        _write_locked_pack(mixed, source.format(arms={**bad, **good}))
+        result = _score_synthetic(mixed, grid)
+        self.assertEqual(result["passing_arms"], ["win"])
+        self.assertFalse(result["arms"]["cross"]["marks"]["zero_cross_account_hedging"])
+        self.assertEqual(result["arms"]["win"]["bh_vs_inc"]["threshold"], private_exam.EXAM_FDR / 2)
+
     def test_private_ledger_duplicate_reproduction_abort_and_frozen_batch(self):
         def arm(p, passed):
             return {"verdict": "EXAM_PASS" if passed else "EXAM_FAIL", "marks": {"bh_fdr_passed": passed},
                     "bh_fdr_passed": passed, "bh_vs_inc": {"p_raw": p}, "bh_vs_zero": {"p_raw": p}}
 
-        def admitted(pack, **pins):
-            manifest, mod = private_exam.load_verified_strategy(pack)
-            return dict(mode=mod.MODE, eval_mode=mod.EVAL_MODE, param_grid=mod.PARAM_GRID,
-                        strategy_sha256=manifest["strategy.py"], measured_cost="a" * 64)
-
         with (tempfile.TemporaryDirectory() as td,
               patch.dict(os.environ, HARNESS_STATE=td, HARNESS_PRIVATE_EXAM="1", HARNESS_CODE_VERSION="a" * 40),
-              patch("harness.research_lab.verify_post_freeze_measured_cost", side_effect=admitted),
+              patch("harness.research_lab.verify_post_freeze_measured_cost", side_effect=_synthetic_admission),
               patch.object(data, "load_unadj_dev") as primary, patch.object(data, "load_nt_backadj") as secondary,
               patch.object(datasets, "verified_dataset_hashes", return_value={}) as bars,
               patch.object(datasets, "verified_context_hashes", return_value={}) as layers,
@@ -435,6 +717,12 @@ class DevTrainAndPrivateExamTests(unittest.TestCase):
                 private_exam.freeze_exam_batch({one.name: first["registration_sha256"]})
             with self.assertRaisesRegex(ValueError, "prior"):
                 private_exam.run_private_exam(one, **first, allow_reproduce=True)
+            changed = _synthetic_admission(one)
+            changed["execution_config"]["max_fills_per_day"] = 1
+            with patch("harness.research_lab.verify_post_freeze_measured_cost", return_value=changed):
+                with self.assertRaisesRegex(ValueError, "does not match admitted"):
+                    private_exam.run_private_exam(one, **first)
+            primary.assert_not_called()
             score.return_value = {"arms": {"a": arm(0.001, True)}}
             strong = private_exam.run_private_exam(one, **first)
             with self.assertRaisesRegex(ValueError, "Duplicate"):
