@@ -134,12 +134,12 @@ Start with these:
 
 ## Concurrent prop studies
 
-**Active Phase-1 exclusive focus & runner direction (`2026-12-25`).** Active research is locked exclusively to **Phase 1 LucidPro `$50,000` (`DLL_OFF`) MNQ** (five-slot fleet beating `FastEval50K v48 + FastFunded50K v9`), launching new Stage-1 research workers via explicit `--phase phase1 --dev-train --runner multicodex --concurrency 1` (generic, unpinned `multicodex exec`, strictly capped at `1` simultaneous research agent going forward to maximize mission depth per loop; `--runner claude` and `--runner claude-da` remain available when needed; zero new `agy-neon-xhigh` launches; Slot `11` reserved for off-hours Forensic; one serialized sweep slot `HARNESS_SWEEP_SLOTS=1`). Pre-staged Phase 2 (`boxcar`, `combined`, `mffu`) and Phase 3 (standalone `MES`, `MGC`) infrastructure and existing launcher runner flags remain dormant in code ready for instant owner-directed switching; Phase 4 remains locked. Research sandboxes (`sandbox.sh`) retain zero deployment authority, and the Phase-1 single-use holdout veto remains sealed (`registry.unlock_holdout`).
+**Active Phase-1 exclusive focus & runner direction (`2026-12-25`).** Active research is locked exclusively to **Phase 1 LucidPro `$50,000` (`DLL_OFF`) MNQ** (five-slot fleet beating `FastEval50K v48 + FastFunded50K v9`), launching new Stage-1 research workers via explicit `--phase phase1 --dev-train --runner multicodex --concurrency 2` (generic, unpinned `multicodex exec` running Codex Astra 6.3 Ultra via launcher defaults, nested subagents included, up to `2` simultaneous orthogonal research agents; `--runner claude` and `--runner claude-da` remain supported in code when needed; zero new `agy-neon-xhigh` launches; Slot `11` reserved for off-hours Forensic; one serialized sweep slot `HARNESS_SWEEP_SLOTS=1`). Pre-staged Phase 2 (`boxcar`, `combined`, `mffu`) and Phase 3 (standalone `MES`, `MGC`) infrastructure and existing launcher runner flags remain dormant in code ready for instant owner-directed switching; Phase 4 remains locked. Research sandboxes (`sandbox.sh`) retain zero deployment authority, and the Phase-1 single-use holdout veto remains sealed (`registry.unlock_holdout`).
 
-From `research-harness/`, launch active Phase-1 Stage-1 workers via `--phase phase1 --dev-train --runner multicodex --concurrency 1` (Phase 2/3 flags remain ready in code for future owner-directed switches):
+From `research-harness/`, launch active Phase-1 Stage-1 workers via `--phase phase1 --dev-train --runner multicodex --concurrency 2` (Phase 2/3 flags remain ready in code for future owner-directed switches):
 
 ```bash
-scripts/run_phase1_worker.sh --phase phase1 --slot 1 --dev-train --runner multicodex --concurrency 1 --min-mem-gib 10 --pack lucid_candidate
+scripts/run_phase1_worker.sh --phase phase1 --slot 1 --dev-train --runner multicodex --concurrency 2 --min-mem-gib 10 --pack lucid_candidate
 PYTHONPATH=src python3 -B -m harness.registry --phase phase1 status
 ```
 
