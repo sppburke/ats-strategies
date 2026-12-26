@@ -4698,6 +4698,55 @@ class Issue30HardeningTests(AuditHarness):
         self.assertEqual(stop_doc["summary"]["parity_status"], "OK")
         self.assertEqual((stop_rows[0]["status"], stop_rows[0].get("reason")), ("MISSED_BLOCKED", "NotRunning"))
 
+    def test_execution_physics_separates_broker_sim_and_real_money_modes(self):
+        def _make_sessions(count, *, start_offset, mode=None):
+            out = []
+            for i in range(count):
+                day = (date(2027, 1, 1) + timedelta(days=start_offset + i)).isoformat()
+                sess = {
+                    "tradingDate": day,
+                    "bot": "FastEval50K",
+                    "build": "v49",
+                    "trades": [{
+                        "slot": "VORB" if i % 2 == 0 else "VBreak2",
+                        "status": "MATCHED",
+                        "settlement": "CONFIRMED",
+                        "signalBar": "09:00" if i % 2 == 0 else "11:30",
+                        "liveEntryTime": f"{day} 09:00:00",
+                        "liveQty": 1,
+                        "entryVsNextOpenTicks": 1.0,
+                        "exitVsExpectedTicks": 1.0,
+                        "liveActualFeeUSD": 1.0,
+                    }],
+                }
+                if mode is not None:
+                    sess["tradingMode"] = mode
+                out.append(sess)
+            return out
+
+        mixed = {
+            "sessions": _make_sessions(15, start_offset=0, mode="broker_sim")
+            + _make_sessions(15, start_offset=20, mode="real_money")
+        }
+        with self.assertRaises(ValueError):
+            drift_audit.build_execution_physics(mixed)
+        sim_only = drift_audit.build_execution_physics(mixed, trading_mode="broker_sim")
+        real_only = drift_audit.build_execution_physics(mixed, trading_mode="real_money")
+        self.assertEqual(sim_only["status"], "UNCALIBRATED")
+        self.assertEqual(sim_only["v48_distinct_trades"], 0)
+        self.assertEqual(real_only["status"], "UNCALIBRATED")
+        self.assertEqual(real_only["v48_distinct_trades"], 0)
+
+        unlabeled = {"sessions": _make_sessions(30, start_offset=0, mode=None)}
+        strict_unlabeled = drift_audit.build_execution_physics(unlabeled, trading_mode="real_money")
+        self.assertEqual(strict_unlabeled["status"], "UNCALIBRATED")
+        self.assertEqual(strict_unlabeled["v48_distinct_trades"], 0)
+
+        pure_sim = {"sessions": _make_sessions(30, start_offset=0, mode="broker_sim")}
+        cal = drift_audit.build_execution_physics(pure_sim, trading_mode="broker_sim")
+        self.assertEqual(cal["status"], "CALIBRATED")
+        self.assertEqual(cal["v48_distinct_trades"], 30)
+
 
 if __name__ == "__main__":
     unittest.main()

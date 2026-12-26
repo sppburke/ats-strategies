@@ -45,13 +45,13 @@ All four strategies trade **MNQ (1-minute `Last`, `CME US Index Futures ETH`)**,
 | [`log/`](log) | Study log (`LOG.md`) and historical handovers. |
 | [`notes/`](notes) | Shared planning notes, checklists, and archived agent notes. |
 
-## Updating Across All 3 Repositories
+## Updating Across Repositories
 
-On the working machine:
+On the working machine, build the mirror and export it into a reviewed feature-branch worktree (never push directly to `main`):
 ```bash
-bash /mnt/data/ats-strategies-backtests/NOTES/build_repo_folder.sh /tmp/repo_stage
-bash /mnt/data/ats-strategies-backtests/NOTES/save_to_repos.sh /tmp/repo_stage/FastEval50K-FastFunded50K "<commit subject>"
+bash ../ats-strategies-backtests/NOTES/build_repo_folder.sh /tmp/repo_stage
+bash ../ats-strategies-backtests/NOTES/save_to_repos.sh --export-to <feature-worktree> /tmp/repo_stage/FastEval50K-FastFunded50K
 ```
-The same `FastEval50K-FastFunded50K/` folder and top-level `PROP_FIRM_STRATEGY_MAP.md` are mirrored cleanly into all three private repositories (`ats-strategies`, `ninja-bot`, `orderflox-strategies`) until consolidated.
+Then verify all 41 frozen Monday baseline files remain unchanged, run local continuous integration and adversarial review, and publish via pull request (`dev-cycle`). Note: sibling private repositories (`ninja-bot`, `orderflox-strategies`) are mirrored on their own release cadence; check each repository's `FastEval50K-FastFunded50K/` pins independently.
 
 Private working material: do not publish.

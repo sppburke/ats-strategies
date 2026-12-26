@@ -254,6 +254,8 @@ try {
         $text = $p.ToJsonString($options) + "`n"
         [void](Read-FleetProposed $registryText $text)
         if (!$DryRun) {
+            $changing = $true
+            $configTouched = $true
             Write-Config $profilesPath $text
             if (!(Invoke-Fleet verify_live_install_fleet @())) { throw 'the MVID is pinned, but Fleet verification still fails' }
             Say 'FLEET_VERIFY=OK'
@@ -413,6 +415,7 @@ try {
 
             $text = New-ConfigText $binding $pins.dllSha256 $pins.diskMvid
             [void](Read-FleetProposed $text.registry $text.profiles)
+            if (!$SkipWindowCheck -and !(Test-BreakWindow (Get-CtNow))) { throw 'outside the 16:00-16:48 CT break before config cutover' }
             $configTouched = $true
             Write-Config $profilesPath $text.profiles
             Write-Config $registryPath $text.registry

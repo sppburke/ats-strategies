@@ -2727,18 +2727,59 @@ def is_calibrated_build(bot, build):
 
 
 _GATE_D_ROW_STATUSES = ("MATCHED", "PENDING", "PHANTOM_SIGNAL", "PENDING_LIVE_LOG")
+_VALID_TRADING_MODES = frozenset(("broker_sim", "real_money"))
+_TRADING_MODE_ALIASES = {
+    "broker_sim": "broker_sim",
+    "sim": "broker_sim",
+    "simulated": "broker_sim",
+    "demo": "broker_sim",
+    "eval_sim": "broker_sim",
+    "real_money": "real_money",
+    "real": "real_money",
+    "live_real": "real_money",
+    "live_funded": "real_money",
+}
 
 
-def _qualify_gate_d_signals(doc):
+def _normalize_trading_mode(raw):
+    if raw is None:
+        return None
+    if not isinstance(raw, str):
+        raise ValueError(f"Invalid tradingMode value: {raw!r}")
+    token = raw.strip().lower()
+    if not token:
+        return None
+    norm = _TRADING_MODE_ALIASES.get(token)
+    if norm is None:
+        raise ValueError(f"Unsupported tradingMode value: {raw!r}")
+    return norm
+
+
+def _qualify_gate_d_signals(doc, *, trading_mode=None):
     """Single shared qualification and distinct-signal grouping helper for Gate D and execution_physics.v1."""
+    req_mode = None
+    if trading_mode is not None:
+        req_mode = _normalize_trading_mode(trading_mode)
+        if req_mode not in _VALID_TRADING_MODES:
+            raise ValueError(f"trading_mode must be one of {sorted(_VALID_TRADING_MODES)}, got {trading_mode!r}")
     grouped = {}
-    excluded = {"before_v48": 0, "uncalibrated_build": 0, "pending": 0, "not_settled": 0}
+    seen_modes = set()
+    excluded = {
+        "before_v48": 0,
+        "uncalibrated_build": 0,
+        "pending": 0,
+        "not_settled": 0,
+    }
+    if req_mode is not None:
+        excluded["wrong_trading_mode"] = 0
+        excluded["unclassified_trading_mode"] = 0
     for session in doc.get("sessions", []):
         if session.get("idle"):
             continue
         day_str = session.get("tradingDate", "")
         sess_bot = session.get("bot")
         sess_build = session.get("build")
+        sess_raw_mode = session.get("tradingMode") if "tradingMode" in session else session.get("trading_mode")
         for tr in session.get("trades", []):
             slot = tr.get("slot")
             if slot == "Drill" or slot not in _ALLOWED_SLOTS:
@@ -2761,8 +2802,22 @@ def _qualify_gate_d_signals(doc):
             if tr.get("settlement") != "CONFIRMED":
                 excluded["not_settled"] += 1
                 continue
+            tr_raw_mode = (
+                tr.get("tradingMode")
+                if "tradingMode" in tr
+                else (tr.get("trading_mode") if "trading_mode" in tr else sess_raw_mode)
+            )
+            row_mode = _normalize_trading_mode(tr_raw_mode)
+            seen_modes.add(row_mode)
+            if req_mode is not None:
+                if row_mode is None:
+                    excluded["unclassified_trading_mode"] += 1
+                    continue
+                if row_mode != req_mode:
+                    excluded["wrong_trading_mode"] += 1
+                    continue
             sig_ref = tr.get("signalBar") or tr.get("liveEntryTime")
-            key = (day_str, slot, sig_ref)
+            key = (row_mode, day_str, slot, sig_ref)
             sort_key = (
                 day_str,
                 _session_minute_of_signal(day_str, tr.get("signalBar"), tr.get("liveEntryTime")),
@@ -2771,6 +2826,11 @@ def _qualify_gate_d_signals(doc):
             )
             entry = grouped.setdefault(key, {"sort": sort_key, "slot": slot, "trades": []})
             entry["trades"].append(tr)
+    if req_mode is None and len(seen_modes) > 1:
+        raise ValueError(
+            "Cannot pool mixed deployment tradingMode rows into one execution_physics.v1 snapshot; "
+            "pass explicit trading_mode"
+        )
     ordered = sorted(grouped.values(), key=lambda g: g["sort"])
     return ordered, excluded
 
@@ -2782,6 +2842,7 @@ def build_execution_physics(
     min_slot_required=10,
     min_bucket_required=10,
     batch_size=None,
+    trading_mode=None,
 ):
     """Build strictly outcome-blind execution_physics.v1 from matched drift signal rows only."""
     import hashlib
@@ -2791,7 +2852,7 @@ def build_execution_physics(
     min_bkt = int(min_bucket_required)
     batch = max(1, int(PUBLIC_BATCH_SIZE if batch_size is None else batch_size))
 
-    ordered, _ = _qualify_gate_d_signals(doc)
+    ordered, _ = _qualify_gate_d_signals(doc, trading_mode=trading_mode)
     published_n = (len(ordered) // batch) * batch
     if published_n == 0:
         out = _canonical_empty_physics(
@@ -2996,6 +3057,7 @@ def write_execution_physics(
     min_required=PUBLIC_BATCH_SIZE,
     min_slot_required=10,
     min_bucket_required=10,
+    trading_mode=None,
 ):
     """Public validated atomic physics writer enforcing fixed 30-signal cadence and byte preservation."""
     min_req = int(min_required)
@@ -3012,6 +3074,7 @@ def write_execution_physics(
         min_slot_required=min_slot,
         min_bucket_required=min_bkt,
         batch_size=PUBLIC_BATCH_SIZE,
+        trading_mode=trading_mode,
     )
     if target.is_file():
         try:
@@ -3048,6 +3111,7 @@ def main(argv=None):
     )
     parser.add_argument("--write-json", type=Path, metavar="PATH")
     parser.add_argument("--write-physics", type=Path, metavar="PATH")
+    parser.add_argument("--trading-mode", choices=sorted(_VALID_TRADING_MODES), default=None)
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true")
     output.add_argument("--markdown", action="store_true", help="default")
@@ -3061,7 +3125,7 @@ def main(argv=None):
         if args.write_json:
             store.write_private(args.write_json, text.encode() + b"\n")
         if args.write_physics:
-            write_execution_physics(doc, args.write_physics)
+            write_execution_physics(doc, args.write_physics, trading_mode=args.trading_mode)
         if args.json:
             print(text)
         else:
